@@ -1,7 +1,7 @@
 import asyncio, httpx, aiosqlite, os
 
 DB = "uptime.db"
-BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "8615967875:AAHlQOjOX-RElvN2wwVfYYah-FQ6ALe-5EA")
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 bot_username = ""
 bot_fetched = False
 

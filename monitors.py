@@ -4,7 +4,7 @@ from email.mime.text import MIMEText
 import aiosqlite
 
 DB = "uptime.db"
-BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "8615967875:AAHlQOjOX-RElvN2wwVfYYah-FQ6ALe-5EA")
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 
 async def send_telegram(token: str, chat_id: str, text: str):
   t = token or BOT_TOKEN
