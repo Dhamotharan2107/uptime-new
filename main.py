@@ -130,6 +130,15 @@ async def incidents_page(request: Request, user=Depends(get_current_user)):
 async def vault_page(request: Request, user=Depends(get_current_user)):
     return templates.TemplateResponse(request, "vault.html", {"user": user})
 
+# ── Bot Info API ──────────────────────────────────────
+@app.get("/api/bot-info")
+async def bot_info():
+    from bot import get_bot_username, BOT_TOKEN
+    if not BOT_TOKEN:
+        return {"username": None, "enabled": False}
+    uname = await get_bot_username()
+    return {"username": uname, "enabled": True}
+
 # ── Settings API ──────────────────────────────────────
 @app.get("/api/settings")
 async def get_settings(user=Depends(get_current_user)):
@@ -149,13 +158,17 @@ async def get_settings(user=Depends(get_current_user)):
 @app.post("/api/settings")
 async def save_settings(request: Request, user=Depends(get_current_user)):
     data = await request.json()
+    tk = data.get("telegram_token","")
+    ci = data.get("telegram_chat_id","")
+    new_tk = tk if tk else user.get("telegram_token","")
+    new_ci = ci if ci else user.get("telegram_chat_id","")
     async with aiosqlite.connect(DB) as db:
         await db.execute("""
             UPDATE users SET telegram_token=?, telegram_chat_id=?, slack_webhook=?,
             discord_webhook=?, webhook_url=?, email_smtp_host=?, email_smtp_port=?,
             email_smtp_user=?, email_smtp_pass=?, email_from=? WHERE id=?
         """, (
-            data.get("telegram_token",""), data.get("telegram_chat_id",""),
+            new_tk, new_ci,
             data.get("slack_webhook",""), data.get("discord_webhook",""),
             data.get("webhook_url",""), data.get("email_smtp_host",""),
             data.get("email_smtp_port",587), data.get("email_smtp_user",""),

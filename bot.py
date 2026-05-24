@@ -1,12 +1,33 @@
 import asyncio, httpx, aiosqlite, os
 
 DB = "uptime.db"
-BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "8615967875:AAHlQOjOX-RElvN2wwVfYYah-FQ6ALe-5EA")
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+bot_username = ""
+bot_fetched = False
+
+async def get_bot_username():
+    global bot_username, bot_fetched
+    if bot_fetched:
+        return bot_username
+    if not BOT_TOKEN:
+        bot_fetched = True
+        return ""
+    try:
+        async with httpx.AsyncClient(timeout=10) as c:
+            r = await c.get(f"https://api.telegram.org/bot{BOT_TOKEN}/getMe")
+            data = r.json()
+            if data.get("ok"):
+                bot_username = data["result"].get("username", "")
+    except:
+        pass
+    bot_fetched = True
+    return bot_username
 
 async def poll_bot():
     if not BOT_TOKEN:
         return
-    print(f"Telegram bot running (token: ...{BOT_TOKEN[-6:]})")
+    uname = await get_bot_username()
+    print(f"Telegram bot @{uname} running")
     offset = 0
     async with httpx.AsyncClient(timeout=35) as c:
         while True:
@@ -40,6 +61,8 @@ async def handle(upd: dict, c: httpx.AsyncClient):
     else:
         username = text
 
+    username = username.lstrip("@")
+
     if not username:
         await send(c, chat_id, "Send your username to link alerts.\nExample: `/start myusername`")
         return
@@ -53,12 +76,11 @@ async def handle(upd: dict, c: httpx.AsyncClient):
         async with aiosqlite.connect(DB) as db:
             await db.execute("UPDATE users SET telegram_chat_id=? WHERE id=?", (str(chat_id), user["id"]))
             await db.commit()
+        uname = await get_bot_username()
         await send(c, chat_id,
             f"✅ Linked to **@{user['username']}**!\n\n"
-            f"You'll now receive downtime alerts here.\n"
-            f"*(You can still set a custom bot token in Dashboard > Notifications)*"
+            f"You'll now receive downtime alerts here."
         )
-        await send(c, chat_id, f"📊 Tracking *{user['username']}* — {user.get('email','')}")
     else:
         await send(c, chat_id,
             f"❌ User '{username}' not found.\n\n"

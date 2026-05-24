@@ -270,9 +270,14 @@ nav .wrap{padding:0 12px}
 <button class="tb" onclick="switchTab('tab5',this)">Webhook</button>
 </div>
 <div class="tc o" id="tab1">
-<div class="sg"><div class="f"><label>Bot Token</label><input id="s-tk" placeholder="123456:ABCdef..."><div class="h">Get from @BotFather. Leave empty to use the global bot.</div></div><div class="f"><label>Chat ID</label><input id="s-ci" placeholder="-100123456789"><div class="h">Auto-linked via bot — or message @userinfobot to find yours</div></div></div>
-<div style="margin-top:8px;padding:8px 12px;background:rgba(34,211,238,.04);border:1px solid rgba(34,211,238,.1);border-radius:6px;font-size:11px;color:#7a85a8">
-💡 <b style="color:#22d3ee">Quick link:</b> Message the Telegram bot with your username "<b style="color:#eef2ff">{{ user.username }}</b>" to auto-link alerts — no token or chat ID needed.
+<div style="padding:16px;background:rgba(34,211,238,.04);border:1px solid rgba(34,211,238,.1);border-radius:10px;text-align:center">
+<div style="font-size:32px;margin-bottom:8px">🤖</div>
+<div style="font-size:14px;font-weight:600;color:#eef2ff;margin-bottom:4px">Telegram Alerts</div>
+<div style="font-size:12px;color:#7a85a8;line-height:1.6;margin-bottom:12px">
+Open Telegram and message <b id="tg-bot" style="color:#22d3ee">@your_bot</b> with your username <b style="color:#eef2ff">{{ user.username }}</b><br>
+No token or chat ID needed — it just works.
+</div>
+<div id="tg-status" style="font-size:12px;font-weight:600;padding:8px 16px;border-radius:6px;display:inline-block"></div>
 </div>
 </div>
 <div class="tc" id="tab2">
@@ -376,8 +381,11 @@ return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="sv"><polyl
 
 async function loadSettings(){
 const r=await fetch('/api/settings');const d=await r.json()
-document.getElementById('s-tk').value=d.telegram_token||''
-document.getElementById('s-ci').value=d.telegram_chat_id||''
+const ci=d.telegram_chat_id||''
+const ts=document.getElementById('tg-status')
+if(ci){ts.textContent='✅ Linked';ts.style.background='rgba(52,211,153,.1)';ts.style.color='#34d399'}
+else{ts.textContent='Not linked — message the bot';ts.style.background='rgba(82,88,122,.1)';ts.style.color='#7a85a8'}
+fetch('/api/bot-info').then(r=>r.json()).then(b=>{if(b.enabled&&b.username)document.getElementById('tg-bot').textContent='@'+b.username})
 document.getElementById('s-sl').value=d.slack_webhook||''
 document.getElementById('s-dc').value=d.discord_webhook||''
 document.getElementById('s-wh').value=d.webhook_url||''
@@ -389,8 +397,6 @@ document.getElementById('s-ef').value=d.email_from||''
 }
 async function saveSettings(){
 await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-telegram_token:document.getElementById('s-tk').value.trim(),
-telegram_chat_id:document.getElementById('s-ci').value.trim(),
 slack_webhook:document.getElementById('s-sl').value.trim(),
 discord_webhook:document.getElementById('s-dc').value.trim(),
 webhook_url:document.getElementById('s-wh').value.trim(),
