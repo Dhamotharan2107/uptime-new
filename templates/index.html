@@ -46,6 +46,9 @@ nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items
 .btn-s:hover{color:#eef2ff;border-color:rgba(255,255,255,.12)}
 .btn-d{color:#f87171;border:1px solid rgba(248,113,113,.15);background:transparent}
 .btn-d:hover{background:rgba(248,113,113,.06);border-color:rgba(248,113,113,.3)}
+.btn:disabled{opacity:.5;cursor:not-allowed;pointer-events:none}
+.spn{width:14px;height:14px;border:2px solid rgba(0,0,0,.15);border-top-color:#000;border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
 
 .sp{background:linear-gradient(135deg,#0f0f1e 0%,#13132a 100%);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:24px;margin-bottom:24px;display:none}
 .sp.o{display:block}
@@ -310,7 +313,7 @@ nav .wrap{padding:0 12px}
 <div class="f"><label>Maintenance Window</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="m-mf" type="datetime-local"><input id="m-mt" type="datetime-local"></div><div class="h">Alerts suppressed during this window</div></div>
 </div>
 <div class="ma2">
-<button class="btn btn-p" onclick="addMonitor()">Create Monitor</button>
+<button class="btn btn-p" id="crt-btn" onclick="addMonitor()"><span id="crt-txt">Create Monitor</span></button>
 <button class="btn btn-s" onclick="closeModal()">Cancel</button>
 </div>
 </div>
@@ -376,26 +379,29 @@ toast(d.ok?'Test sent!':'Failed')
 }
 
 async function addMonitor(){
-const d={
-name:document.getElementById('m-n').value.trim()||document.getElementById('m-u').value.trim(),
-url:document.getElementById('m-u').value.trim(),
-type:document.getElementById('m-ty').value,
-keyword:document.getElementById('m-k').value.trim(),
-port:parseInt(document.getElementById('m-p').value)||0,
-interval:parseInt(document.getElementById('m-i').value)||60,
-method:document.getElementById('m-me').value||'GET',
-expected_status:parseInt(document.getElementById('m-st').value)||0,
-custom_headers:{},
-maintenance_from:document.getElementById('m-mf').value||'',
-maintenance_to:document.getElementById('m-mt').value||'',
-}
-const h=document.getElementById('m-h').value.trim()
-if(h){try{d.custom_headers=JSON.parse(h)}catch(e){toast('Invalid JSON headers');return}}
-if(!d.url&&d.type!=='port'&&d.type!=='udp'){toast('URL required');return}
-const r=await fetch('/api/monitors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
-const x=await r.json()
-if(x.ok){closeModal();toast('Monitor added');await loadMonitors()}
-else toast(x.error)
+  const btn=document.getElementById('crt-btn'),txt=document.getElementById('crt-txt')
+  btn.disabled=true;txt.textContent='Creating...'
+  const d={
+    name:document.getElementById('m-n').value.trim()||document.getElementById('m-u').value.trim(),
+    url:document.getElementById('m-u').value.trim(),
+    type:document.getElementById('m-ty').value,
+    keyword:document.getElementById('m-k').value.trim(),
+    port:parseInt(document.getElementById('m-p').value)||0,
+    interval:parseInt(document.getElementById('m-i').value)||60,
+    method:document.getElementById('m-me').value||'GET',
+    expected_status:parseInt(document.getElementById('m-st').value)||0,
+    custom_headers:{},
+    maintenance_from:document.getElementById('m-mf').value||'',
+    maintenance_to:document.getElementById('m-mt').value||'',
+  }
+  const h=document.getElementById('m-h').value.trim()
+  if(h){try{d.custom_headers=JSON.parse(h)}catch(e){toast('Invalid JSON headers');btn.disabled=false;txt.textContent='Create Monitor';return}}
+  if(!d.url&&d.type!=='port'&&d.type!=='udp'){toast('URL required');btn.disabled=false;txt.textContent='Create Monitor';return}
+  const r=await fetch('/api/monitors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
+  const x=await r.json()
+  if(x.ok){closeModal();toast('Monitor added');await loadMonitors()}
+  else toast(x.error)
+  btn.disabled=false;txt.textContent='Create Monitor'
 }
 async function deleteMonitor(id){
 await fetch('/api/monitors/'+id,{method:'DELETE'})
