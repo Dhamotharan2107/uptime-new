@@ -236,7 +236,13 @@ async def status_page(request: Request, username: str):
             "SELECT * FROM monitors WHERE user_id=? AND is_public=1", (u["id"],)
         ) as cur:
             monitors = [dict(r) for r in await cur.fetchall()]
-    return templates.TemplateResponse(request, "status.html", {"monitors": monitors, "username": username})
+    return templates.TemplateResponse(request, "status.html", {
+        "monitors": monitors,
+        "username": username,
+        "body_class": "public-shell",
+        "active_page": "status",
+        "page_title": f"{username} · Status - OpenTrack-Manager",
+    })
 
 @app.get("/incidents")
 async def incidents_page(request: Request, user=Depends(get_current_user_raw)):
@@ -256,7 +262,13 @@ async def authenticator_page(request: Request, user=Depends(get_current_user_raw
 @app.get("/analytics")
 async def analytics_page(request: Request, user=Depends(get_current_user_raw)):
     locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "analytics.html", {"user": user, "locked": locked})
+    return templates.TemplateResponse(request, "analytics.html", {
+        "user": user,
+        "locked": locked,
+        "body_class": "app-shell",
+        "active_page": "analytics",
+        "page_title": "Analytics - OpenTrack-Manager",
+    })
 
 # â”€â”€ Security / Audit API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 @app.get("/api/security/summary")

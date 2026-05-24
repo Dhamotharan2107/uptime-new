@@ -1,10 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ username }} · Status – OpenTrack-Manager</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+{% extends "base.html" %}
+{% set body_class = "public-shell" %}
+{% set active_page = "status" %}
+{% set page_title = username ~ " · Status - OpenTrack-Manager" %}
+{% block extra_head %}
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:100vh}
@@ -76,15 +74,13 @@ body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:
 .empty{padding:40px 16px}
 }
 </style>
-<link rel="stylesheet" href="/static/ui.css">
-</head>
-<body class="public-shell">
-
+{% endblock %}
+{% block content %}
 <div class="page">
 <div class="header">
 <div class="logo-d"></div>
 <h1>System Status</h1>
-<div class="sub">{{ username }} · <span id="lu">auto-refreshes every 30s</span></div>
+<div class="sub">{{ username }} - <span id="lu">auto-refreshes every 30s</span></div>
 </div>
 
 {% if monitors %}
@@ -124,7 +120,7 @@ body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:
 <div class="empty">No public monitors configured.</div>
 {% endif %}
 </div>
-
+{% endblock %}
+{% block scripts %}
 <script>setInterval(()=>location.reload(),30000)</script>
-</body>
-</html>
+{% endblock %}

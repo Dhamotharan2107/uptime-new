@@ -1,13 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Analytics – OpenTrack-Manager</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/ui.css">
-<script>window.APP_LOCKED={{ 'true' if locked else 'false' }};</script>
-<script src="/static/app.js" defer></script>
+{% extends "base.html" %}
+{% set body_class = "app-shell" %}
+{% set active_page = "analytics" %}
+{% set page_title = "Analytics - OpenTrack-Manager" %}
+{% block extra_head %}
 <style>
 .analytics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
 .analytics-card{padding:20px;border-radius:18px;background:linear-gradient(180deg, rgba(15,19,34,.92) 0%, rgba(11,14,24,.92) 100%);border:1px solid rgba(255,255,255,.08);box-shadow:0 24px 60px rgba(0,0,0,.32)}
@@ -29,26 +24,8 @@
 @media(max-width:900px){.analytics-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:540px){.analytics-grid{grid-template-columns:1fr}}
 </style>
-</head>
-<body class="app-shell">
-<nav>
-<div class="wrap">
-<a href="/dashboard" class="logo"><span class="d"></span>OpenTrack-Manager</a>
-<div class="nav-c">
-<a href="/dashboard">Dashboard</a>
-<a href="/incidents">Incidents</a>
-<a href="/vault">Vault</a>
-<a href="/authenticator">Authenticator</a>
-<a href="/analytics" class="active">Analytics</a>
-<a href="/status/{{ user.username }}">Status</a>
-</div>
-<div class="nav-r">
-<span class="u">{{ user.username }}</span>
-<a href="/logout" class="lo">Log out</a>
-</div>
-</div>
-</nav>
-
+{% endblock %}
+{% block content %}
 <div class="p">
 <div class="page-title">
 <div>
@@ -88,7 +65,8 @@
 </div>
 
 <div id="tt"></div>
-
+{% endblock %}
+{% block scripts %}
 <script>
 function toast(m,err){
 const n=document.getElementById('tt');n.textContent=m;n.className=''
@@ -111,7 +89,7 @@ const grid=document.getElementById('metricGrid')
 grid.innerHTML=[
 metricCard('Security score',s.score||0,s.label||''),
 metricCard('Monitors',s.monitors||0,`${s.down_monitors||0} down`),
-metricCard('Vault',s.vault_entries||0,`${s.weak_passwords||0} weak · ${s.old_passwords||0} old`),
+metricCard('Vault',s.vault_entries||0,`${s.weak_passwords||0} weak / ${s.old_passwords||0} old`),
 metricCard('2FA',s.authenticator_accounts||0,`${s.missing_2fa||0} missing`)
 ].join('')
 
@@ -183,5 +161,4 @@ if(!window.APP_LOCKED){
 loadAnalytics()
 }
 </script>
-</body>
-</html>
+{% endblock %}
