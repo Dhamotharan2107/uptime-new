@@ -8,3 +8,5 @@ python-jose[cryptography]
 aiosqlite
 dnspython
 cryptography
+pyotp
+qrcode[pil]

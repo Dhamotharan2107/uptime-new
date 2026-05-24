@@ -8,6 +8,7 @@ import aiosqlite
 SECRET = "CHANGE_THIS_SECRET_KEY_2024"
 ALGO = "HS256"
 DB = "uptime.db"
+PIN_ALGO = ALGO
 
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
@@ -19,7 +20,18 @@ def create_token(user_id: int, username: str) -> str:
     expire = datetime.now(timezone.utc) + timedelta(days=7)
     return jwt.encode({"sub": str(user_id), "username": username, "exp": expire}, SECRET, algorithm=ALGO)
 
-async def get_current_user(token: Optional[str] = Cookie(None)):
+def create_pin_unlock(user_id: int, minutes: int = 5) -> str:
+    expire = datetime.now(timezone.utc) + timedelta(minutes=minutes)
+    return jwt.encode({"sub": str(user_id), "purpose": "pin_unlock", "exp": expire}, SECRET, algorithm=PIN_ALGO)
+
+def verify_pin_unlock(token: str, user_id: int) -> bool:
+    try:
+        payload = jwt.decode(token, SECRET, algorithms=[PIN_ALGO])
+        return int(payload.get("sub")) == int(user_id) and payload.get("purpose") == "pin_unlock"
+    except:
+        return False
+
+async def get_current_user_raw(token: Optional[str] = Cookie(None)):
     if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
     try:
@@ -35,3 +47,10 @@ async def get_current_user(token: Optional[str] = Cookie(None)):
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     return dict(user)
+
+async def get_current_user(token: Optional[str] = Cookie(None), pin_unlock: Optional[str] = Cookie(None)):
+    user = await get_current_user_raw(token)
+    if user.get("pin_enabled"):
+        if not pin_unlock or not verify_pin_unlock(pin_unlock, user["id"]):
+            raise HTTPException(status_code=423, detail="App locked")
+    return user

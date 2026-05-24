@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Incidents – OpenTrack-Manager</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/ui.css">
+<script>window.APP_LOCKED={{ 'true' if locked else 'false' }};</script>
+<script src="/static/app.js" defer></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:100vh}
@@ -92,8 +95,9 @@ nav .wrap{padding:0 12px}
 .m{max-width:100vw;border-radius:0;padding:20px 16px}
 }
 </style>
+<link rel="stylesheet" href="/static/ui.css">
 </head>
-<body>
+<body class="app-shell">
 
 <nav>
 <div class="wrap">
@@ -102,6 +106,8 @@ nav .wrap{padding:0 12px}
 <a href="/dashboard">Dashboard</a>
 <a href="/incidents" class="active">Incidents</a>
 <a href="/vault">Vault</a>
+<a href="/authenticator">Authenticator</a>
+<a href="/analytics">Analytics</a>
 <a href="/status/{{ user.username }}">Status</a>
 </div>
 <div class="nav-r">
@@ -159,8 +165,10 @@ ${!i.ended_at?'<div class="ia"><button class="btn btn-p" onclick="openResolve('+
 l.appendChild(c)
 })
 }
+if(!window.APP_LOCKED){
 loadIncidents()
 setInterval(loadIncidents,30000)
+}
 </script>
 </body>
 </html>

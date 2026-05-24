@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vault – OpenTrack-Manager</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/ui.css">
+<script>window.APP_LOCKED={{ 'true' if locked else 'false' }};</script>
+<script src="/static/app.js" defer></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:100vh}
@@ -27,24 +30,61 @@ nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items
 .nav-r .lo:hover{color:#eef2ff;border-color:#7a85a8}
 
 .p{max-width:1100px;margin:0 auto;padding:32px 24px}
-.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
 .ph h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
 .ph .sub{font-size:13px;color:#52587a;margin-top:2px}
+
 .btn{font-family:'Inter',sans-serif;font-size:12px;font-weight:600;padding:9px 18px;border-radius:8px;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
 .btn-p{background:#22d3ee;color:#000;box-shadow:0 0 20px rgba(34,211,238,.08)}
 .btn-p:hover{box-shadow:0 0 30px rgba(34,211,238,.2);transform:translateY(-1px)}
 .btn-s{background:transparent;color:#7a85a8;border:1px solid rgba(255,255,255,.06)}
 .btn-s:hover{color:#eef2ff;border-color:rgba(255,255,255,.12)}
 
+.search-bar{position:relative;margin-bottom:16px}
+.search-bar input{width:100%;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;color:#eef2ff;font-size:14px;padding:12px 16px 12px 42px;outline:none;font-family:'Inter',sans-serif;transition:border-color .2s}
+.search-bar input:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.06)}
+.search-bar .si{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#52587a;font-size:16px;pointer-events:none}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.toolbar .fl{font-size:11px;font-weight:500;padding:4px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.06);background:transparent;color:#7a85a8;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.toolbar .fl:hover{color:#eef2ff;border-color:#7a85a8}
+.toolbar .fl.act{background:#22d3ee;color:#000;border-color:#22d3ee;font-weight:600}
+.toolbar .fl.act:hover{box-shadow:0 0 16px rgba(34,211,238,.15)}
+
+.intel-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.intel-bar .ib{font-size:11px;font-weight:500;padding:6px 14px;border-radius:8px;border:1px solid;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;background:transparent}
+.intel-bar .ib.dup{color:#fbbf24;border-color:rgba(251,191,36,.25)}
+.intel-bar .ib.dup:hover{background:rgba(251,191,36,.06)}
+.intel-bar .ib.dup .cnt{background:rgba(251,191,36,.15);color:#fbbf24;padding:0 6px;border-radius:3px;margin-left:4px}
+.intel-bar .ib.weak{color:#f87171;border-color:rgba(248,113,113,.25)}
+.intel-bar .ib.weak:hover{background:rgba(248,113,113,.06)}
+.intel-bar .ib.weak .cnt{background:rgba(248,113,113,.15);color:#f87171;padding:0 6px;border-radius:3px;margin-left:4px}
+.intel-bar .ib.old{color:#f472b6;border-color:rgba(244,114,182,.25)}
+.intel-bar .ib.old:hover{background:rgba(244,114,182,.06)}
+.intel-bar .ib.old .cnt{background:rgba(244,114,182,.15);color:#f472b6;padding:0 6px;border-radius:3px;margin-left:4px}
+.intel-bar .ib.breach{color:#a78bfa;border-color:rgba(167,139,250,.25)}
+.intel-bar .ib.breach:hover{background:rgba(167,139,250,.06)}
+.intel-bar .ib.breach .cnt{background:rgba(167,139,250,.15);color:#a78bfa;padding:0 6px;border-radius:3px;margin-left:4px}
+
 .vl{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
-.vc{background:linear-gradient(135deg,#0f0f1e 0%,#14142a 100%);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:0;overflow:hidden;transition:all .25s}
+.vc{background:linear-gradient(135deg,#0f0f1e 0%,#14142a 100%);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:0;overflow:hidden;transition:all .25s;position:relative}
 .vc:hover{border-color:rgba(34,211,238,.12);box-shadow:0 8px 32px rgba(0,0,0,.3);transform:translateY(-2px)}
 .vc .vch{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 0;gap:8px}
 .vc .vch .vt{font-size:15px;font-weight:700;color:#eef2ff;letter-spacing:-.2px}
-.vc .vch .ti{width:6px;height:6px;border-radius:50%;background:#22d3ee;box-shadow:0 0 6px #22d3ee;flex-shrink:0}
-.vc .vu{padding:0 20px;margin:4px 0 14px}
+.vc .vch .ti{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.vc .vch .ti.safe{background:#34d399;box-shadow:0 0 6px #34d399}
+.vc .vch .ti.warn{background:#fbbf24;box-shadow:0 0 6px #fbbf24}
+.vc .vch .ti.danger{background:#f87171;box-shadow:0 0 6px #f87171}
+.vc .vu{padding:0 20px;margin:4px 0 8px}
 .vc .vu a{font-size:12px;color:#22d3ee;text-decoration:none;word-break:break-all;transition:color .2s}
 .vc .vu a:hover{color:#7dd8f2;text-decoration:underline}
+.vc .badge-row{padding:0 20px;margin-bottom:10px;display:flex;gap:4px;flex-wrap:wrap}
+.vc .badge-row .badge{font-size:8px;font-weight:700;padding:2px 7px;border-radius:4px;border:1px solid;letter-spacing:.3px}
+.vc .badge-row .badge.dup{color:#fbbf24;border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.04)}
+.vc .badge-row .badge.weak{color:#f87171;border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.04)}
+.vc .badge-row .badge.old{color:#f472b6;border-color:rgba(244,114,182,.3);background:rgba(244,114,182,.04)}
+.vc .badge-row .badge.breach{color:#a78bfa;border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.04)}
+.vc .badge-row .badge.cat{color:#22d3ee;border-color:rgba(34,211,238,.3);background:rgba(34,211,238,.04)}
 .vc .vf{padding:0 20px;display:flex;flex-direction:column;gap:8px}
 .vc .vf .vr{padding:10px 12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-radius:8px;display:flex;align-items:center;gap:8px}
 .vc .vf .vr .vk{font-size:10px;font-weight:600;color:#52587a;text-transform:uppercase;letter-spacing:.8px;min-width:65px;flex-shrink:0}
@@ -67,15 +107,29 @@ nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items
 
 .mo{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
 .mo.o{display:flex}
-.m{background:#0f0f1e;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:32px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.m{background:#0f0f1e;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:32px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.5)}
 .m .mt{font-size:18px;font-weight:800;margin-bottom:4px;color:#eef2ff;letter-spacing:-.3px}
 .m .ms{font-size:12px;color:#52587a;margin-bottom:20px}
 .mg{display:flex;flex-direction:column;gap:16px}
 .mg .f label{font-size:11px;font-weight:600;color:#7a85a8;display:block;margin-bottom:5px}
-.mg .f input,.mg .f textarea{width:100%;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;color:#eef2ff;font-size:14px;padding:10px 14px;outline:none;font-family:'Inter',sans-serif;transition:border-color .2s}
-.mg .f input:focus,.mg .f textarea:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.06)}
+.mg .f input,.mg .f select,.mg .f textarea{width:100%;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;color:#eef2ff;font-size:14px;padding:10px 14px;outline:none;font-family:'Inter',sans-serif;transition:border-color .2s}
+.mg .f input:focus,.mg .f select:focus,.mg .f textarea:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.06)}
 .mg .f textarea{min-height:70px;resize:vertical}
+.mg .f .h{font-size:9px;color:#52587a;margin-top:4px;line-height:1.3}
 .ma2{display:flex;gap:10px;margin-top:24px}
+
+.strength-bar{height:4px;border-radius:4px;margin-top:6px;transition:all .3s;overflow:hidden}
+.strength-bar .fill{height:100%;border-radius:4px;transition:all .3s}
+.strength-label{font-size:10px;font-weight:600;margin-top:3px;transition:all .3s}
+
+.gen-modal .gen-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.gen-modal .gen-options label{font-size:12px;color:#7a85a8;display:flex;align-items:center;gap:6px;cursor:pointer}
+.gen-modal .gen-options input[type=checkbox]{width:auto}
+.gen-modal .gen-result{background:rgba(34,211,238,.04);border:1px solid rgba(34,211,238,.1);border-radius:8px;padding:14px;font-size:18px;font-weight:700;text-align:center;color:#eef2ff;font-family:'SF Mono','Fira Code','Courier New',monospace;word-break:break-all;cursor:pointer;letter-spacing:1px}
+.gen-modal .gen-result:hover{background:rgba(34,211,238,.08)}
+.gen-modal .len-wrap{display:flex;align-items:center;gap:12px}
+.gen-modal .len-wrap input[type=range]{flex:1;accent-color:#22d3ee}
+.gen-modal .len-wrap .len-val{font-size:14px;font-weight:700;color:#22d3ee;min-width:24px;text-align:center}
 
 #tt{position:fixed;left:50%;bottom:24px;transform:translate(-50%,100px);background:#0f0f1e;border:1px solid rgba(34,211,238,.2);color:#22d3ee;font-size:13px;padding:12px 28px;border-radius:10px;z-index:999;opacity:0;transition:all .3s cubic-bezier(.4,0,.2,1);font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.3);white-space:nowrap}
 #tt.s{transform:translate(-50%,0);opacity:1}
@@ -99,25 +153,18 @@ nav .wrap{padding:0 12px}
 .nav-r .lo{font-size:11px;padding:4px 10px}
 .logo{font-size:15px;gap:6px}
 .logo .d{width:6px;height:6px}
-}
-@media(max-width:768px){
-.vl{grid-template-columns:1fr}
-.m{max-width:94vw;padding:24px 20px}
-.mg .f input,.mg .f textarea{font-size:16px}
-.ph h1{font-size:20px}
-}
-@media(max-width:480px){
 .p{padding:16px 12px}
 .ph{flex-direction:column;align-items:stretch}
-.btn{font-size:11px;padding:7px 12px}
 .ph .btn{justify-content:center}
+.ph h1{font-size:20px}
+.vl{grid-template-columns:1fr}
 .m{max-width:100vw;border-radius:0;padding:20px 16px}
 .m .mt{font-size:16px}
-.nav-c a{font-size:11px;padding:4px 8px}
-.nav-r .lo{font-size:11px;padding:4px 10px}
+.mg .f input,.mg .f select,.mg .f textarea{font-size:16px}
 .vc .vch{padding:14px 16px 0}
 .vc .vch .vt{font-size:14px}
 .vc .vu{padding:0 16px}
+.vc .badge-row{padding:0 16px}
 .vc .vf{padding:0 16px}
 .vc .vf .vr{padding:8px 10px}
 .vc .vf .vr .vk{min-width:55px;font-size:9px}
@@ -129,8 +176,9 @@ nav .wrap{padding:0 12px}
 #tt{font-size:12px;padding:10px 20px}
 }
 </style>
+<link rel="stylesheet" href="/static/ui.css">
 </head>
-<body>
+<body class="app-shell">
 
 <nav>
 <div class="wrap">
@@ -139,6 +187,8 @@ nav .wrap{padding:0 12px}
 <a href="/dashboard">Dashboard</a>
 <a href="/incidents">Incidents</a>
 <a href="/vault" class="active">Vault</a>
+<a href="/authenticator">Authenticator</a>
+<a href="/analytics">Analytics</a>
 <a href="/status/{{ user.username }}">Status</a>
 </div>
 <div class="nav-r">
@@ -151,17 +201,44 @@ nav .wrap{padding:0 12px}
 <div class="p">
 <div class="ph">
 <div>
-<h1>Password Vault</h1>
-<div class="sub">Securely store passwords, API keys, and notes</div>
+<h1>🔑 Password Vault</h1>
+<div class="sub">Encrypted storage for passwords, API keys, categories, and notes.</div>
 </div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="btn btn-s" onclick="openGenModal()">🎲 Generate</button>
 <button class="btn btn-p" onclick="openModal()">+ Add Entry</button>
+<button class="btn btn-s" onclick="requestEmergencyAccess()">Emergency Access</button>
+</div>
+</div>
+
+<div class="card-note">Use search and category filters to find entries faster. Sensitive values are masked by default and can be copied on demand.</div>
+
+<div class="search-bar">
+<span class="si">🔍</span>
+<input id="searchInput" placeholder="Search name, URL, username, or category..." oninput="filterEntries()">
+</div>
+
+<div class="toolbar" id="catBar">
+<button class="fl act" data-cat="all" onclick="switchCat('all',this)">All</button>
+<button class="fl" data-cat="Banking" onclick="switchCat('Banking',this)">🏦 Banking</button>
+<button class="fl" data-cat="Social" onclick="switchCat('Social',this)">🌐 Social</button>
+<button class="fl" data-cat="Work" onclick="switchCat('Work',this)">💼 Work</button>
+<button class="fl" data-cat="Gaming" onclick="switchCat('Gaming',this)">🎮 Gaming</button>
+<button class="fl" data-cat="" onclick="switchCat('',this)">📁 Other</button>
+</div>
+
+<div class="intel-bar" id="intelBar">
+<button class="ib dup" data-alert="dup" onclick="toggleFilter('dup')">🔄 Duplicates <span class="cnt" id="dupCnt">0</span></button>
+<button class="ib weak" data-alert="weak" onclick="toggleFilter('weak')">⚠️ Weak <span class="cnt" id="weakCnt">0</span></button>
+<button class="ib old" data-alert="old" onclick="toggleFilter('old')">⏰ Old <span class="cnt" id="oldCnt">0</span></button>
+<button class="ib breach" data-alert="breach" onclick="toggleFilter('breach')">🔓 Breached <span class="cnt" id="breachCnt">0</span></button>
 </div>
 
 <div class="vl" id="vl">
 <div class="em" id="ve">
 <div class="ei">🔒</div>
-<div class="et">No saved credentials</div>
-<div class="es">Click + Add Entry to store your first password</div>
+<div class="et">No saved credentials yet</div>
+<div class="es">Click + Add Entry to store your first password or API key.</div>
 </div>
 </div>
 </div>
@@ -169,7 +246,7 @@ nav .wrap{padding:0 12px}
 <div class="mo" id="mo">
 <div class="m">
 <div class="mt" id="vmt">Add Credential</div>
-<div class="ms">Store a password, API key, or note</div>
+<div class="ms">Store a password, API key, or note. Use categories to keep entries organized.</div>
 <input type="hidden" id="veid" value="">
 <div class="mg">
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -178,14 +255,40 @@ nav .wrap{padding:0 12px}
 </div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
 <div class="f"><label>Username</label><input id="vus" placeholder="admin"></div>
-<div class="f"><label>Password</label><input id="vp" type="password" placeholder="••••••••"></div>
+<div class="f"><label>Password</label><div style="position:relative"><input id="vp" type="password" placeholder="••••••••" style="padding-right:36px" oninput="checkStrength(this.value)"><button style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#7a85a8;cursor:pointer;padding:4px;font-size:12px" onclick="togPwInput('vp')">👁</button></div><div id="strengthBar" class="strength-bar" style="background:rgba(255,255,255,.04)"><div class="fill" style="width:0"></div></div><div id="strengthLabel" class="strength-label"></div></div>
 </div>
 <div class="f"><label>API Key</label><input id="vk" type="password" placeholder="sk-..."></div>
+<div class="f"><label>Category</label><select id="vcat"><option value="">None</option><option value="Banking">🏦 Banking</option><option value="Social">🌐 Social</option><option value="Work">💼 Work</option><option value="Gaming">🎮 Gaming</option></select></div>
 <div class="f"><label>Notes</label><textarea id="vno" placeholder="Optional notes..."></textarea></div>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#7a85a8;cursor:pointer"><input type="checkbox" id="vfav"> ⭐ Favorite</label>
 </div>
 <div class="ma2">
 <button class="btn btn-p" onclick="saveEntry()" id="svbtn">Save</button>
 <button class="btn btn-s" onclick="closeModal()">Cancel</button>
+</div>
+</div>
+</div>
+
+<div class="mo" id="genMo">
+<div class="m gen-modal">
+<div class="mt">🎲 Password Generator</div>
+<div class="ms">Generate a strong random password</div>
+<div class="gen-result" id="genResult" onclick="copyGenResult()">Click Generate</div>
+<div class="len-wrap">
+<span style="font-size:12px;color:#7a85a8">Length:</span>
+<input type="range" id="genLen" min="8" max="64" value="20" oninput="document.getElementById('genLenVal').textContent=this.value">
+<span class="len-val" id="genLenVal">20</span>
+</div>
+<div class="gen-options">
+<label><input type="checkbox" id="genUpper" checked> A-Z</label>
+<label><input type="checkbox" id="genLower" checked> a-z</label>
+<label><input type="checkbox" id="genDigits" checked> 0-9</label>
+<label><input type="checkbox" id="genSymbols" checked> !@#$%</label>
+</div>
+<div class="ma2">
+<button class="btn btn-p" onclick="generatePassword()">🔄 Generate</button>
+<button class="btn btn-s" onclick="copyGenResult()">📋 Copy</button>
+<button class="btn btn-s" onclick="closeGenModal()">Close</button>
 </div>
 </div>
 </div>
@@ -200,6 +303,7 @@ if(ty==='er')n.classList.add('er')
 n.classList.add('s')
 setTimeout(()=>n.classList.remove('s'),2500)
 }
+
 function openModal(){
 document.getElementById('veid').value=''
 document.getElementById('vmt').textContent='Add Credential'
@@ -209,11 +313,155 @@ document.getElementById('vus').value=''
 document.getElementById('vp').value=''
 document.getElementById('vk').value=''
 document.getElementById('vno').value=''
+document.getElementById('vcat').value=''
+document.getElementById('vfav').checked=false
 document.getElementById('svbtn').textContent='Save'
+document.getElementById('strengthBar').querySelector('.fill').style.width='0'
+document.getElementById('strengthLabel').textContent=''
 document.getElementById('mo').classList.add('o')
 }
 function closeModal(){document.getElementById('mo').classList.remove('o')}
 document.getElementById('mo').addEventListener('click',function(e){if(e.target===this)closeModal()})
+
+function openGenModal(){document.getElementById('genMo').classList.add('o');generatePassword()}
+function closeGenModal(){document.getElementById('genMo').classList.remove('o')}
+document.getElementById('genMo').addEventListener('click',function(e){if(e.target===this)closeGenModal()})
+
+let entries=[]
+let curCat='all'
+let curAlert=null
+
+function switchCat(cat,btn){
+curCat=cat;curAlert=null
+document.querySelectorAll('.toolbar .fl').forEach(b=>b.classList.toggle('act',b.dataset.cat===cat))
+document.querySelectorAll('.intel-bar .ib').forEach(b=>b.classList.remove('act'))
+filterEntries()
+}
+
+function toggleFilter(alert){
+if(curAlert===alert){curAlert=null;document.querySelector('.intel-bar .ib[data-alert="'+alert+'"]').classList.remove('act')}
+else{curAlert=alert;document.querySelectorAll('.intel-bar .ib').forEach(b=>b.classList.remove('act'));document.querySelector('.intel-bar .ib[data-alert="'+alert+'"]').classList.add('act');curCat='all';document.querySelectorAll('.toolbar .fl').forEach(b=>b.classList.remove('act'));document.querySelector('.toolbar .fl[data-cat="all"]').classList.add('act')}
+filterEntries()
+}
+
+function getPasswords(){
+return entries.map(e=>e.password||'').filter(Boolean)
+}
+
+function getDupPasswords(){
+const pws=getPasswords()
+const seen={};const dups=new Set()
+pws.forEach(pw=>{if(seen[pw])dups.add(pw);seen[pw]=1})
+return dups
+}
+
+function checkWeak(pw){return pw.length>0&&pw.length<8}
+function checkOld(d){if(!d)return false;const dt=new Date(d);if(isNaN(dt))return false;return (Date.now()-dt.getTime())>180*24*60*60*1000}
+
+async function loadVault(){
+const r=await fetch('/api/vault');entries=await r.json()
+const l=document.getElementById('vl')
+l.querySelectorAll('.vc').forEach(c=>c.remove())
+document.getElementById('ve').style.display=entries.length?'none':'block'
+const pws=getPasswords()
+const dupPws=getDupPasswords()
+let dupCount=0,weakCount=0,oldCount=0,breachCount=0
+entries.forEach(e=>{
+if(dupPws.has(e.password))dupCount++
+if(checkWeak(e.password))weakCount++
+if(checkOld(e.password_changed_at))oldCount++
+})
+document.getElementById('dupCnt').textContent=dupCount
+document.getElementById('weakCnt').textContent=weakCount
+document.getElementById('oldCnt').textContent=oldCount
+document.getElementById('breachCnt').textContent=breachCount
+entries.forEach(e=>{renderCard(e)})
+filterEntries()
+}
+
+function isDup(pw){return getDupPasswords().has(pw)}
+
+function renderCard(e){
+const l=document.getElementById('vl')
+const c=document.createElement('div');c.className='vc'
+const pwd=e.password||''
+const isDuplicate=isDup(pwd)&&pwd
+const isWeak=checkWeak(pwd)
+const isOld=checkOld(e.password_changed_at)
+let health='safe'
+if(isDuplicate||isWeak||isOld)health='warn'
+if(isWeak)health='danger'
+let badgeHtml=''
+if(e.category)badgeHtml+=`<span class="badge cat">${e.category}</span>`
+if(isDuplicate)badgeHtml+=`<span class="badge dup">🔄 Duplicate</span>`
+if(isWeak)badgeHtml+=`<span class="badge weak">⚠️ Weak</span>`
+if(isOld)badgeHtml+=`<span class="badge old">⏰ Old</span>`
+if(e.breached)badgeHtml+=`<span class="badge breach">🔓 Breached</span>`
+c.innerHTML=`
+<div class="vch">
+<div class="vt">${e.favorite?'⭐ ':''}${e.name||'Untitled'}</div>
+<span class="ti ${health}"></span>
+</div>
+${e.url?`<div class="vu"><a href="${e.url}" target="_blank" rel="noopener">↗ ${e.url}</a></div>`:'<div class="vu"></div>'}
+<div class="badge-row">${badgeHtml}</div>
+<div class="vf">
+${e.username?`<div class="vr"><span class="vk">User</span><input class="vv" value="${e.username}" readonly></div>`:''}
+${pwd?`<div class="vr"><span class="vk">Password</span><input class="vv" id="pw-${e.id}" type="password" value="${pwd}" readonly><button class="ve" onclick="togPw(this,document.getElementById('pw-${e.id}'))" title="Show/Hide"><svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg></button>`:''}
+${e.api_key?`<div class="vr"><span class="vk">API Key</span><input class="vv" id="ak-${e.id}" type="password" value="${e.api_key}" readonly><button class="ve" onclick="togPw(this,document.getElementById('ak-${e.id}'))" title="Show/Hide"><svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg></button>`:''}
+${e.notes?`<div class="vr"><span class="vk">Notes</span><span class="vv">${e.notes}</span></div>`:''}
+</div>
+<div class="va">
+<button class="vb" onclick="editEntry(${e.id})">✏️ Edit</button>
+<button class="vb dg" onclick="deleteEntry(${e.id})">🗑 Delete</button>
+<button class="vb cp" onclick="copyVal(this,'${(e.password||e.api_key||'').replace(/'/g,"\\'")}')">📋 Copy</button>
+<button class="vb" onclick="shareEntry(${e.id})">🔗 Share</button>
+</div>
+`
+l.appendChild(c)
+}
+
+async function shareEntry(id){
+const hours=parseInt(prompt('Share for how many hours?','24')||'24')||24
+const r=await fetch('/api/vault/'+id+'/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hours})})
+const d=await r.json()
+if(d.ok&&d.url){
+await navigator.clipboard.writeText(location.origin+d.url)
+alert('Share link copied:\n'+location.origin+d.url)
+toast('Share link copied','ok')
+}else toast(d.error||'Failed','er')
+}
+
+async function requestEmergencyAccess(){
+const trusted=prompt('Trusted contact email or name:')
+if(!trusted)return
+const note=prompt('Add a short note for the request:')||''
+const r=await fetch('/api/emergency/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted_contact:trusted,note})})
+const d=await r.json()
+if(d.ok)toast('Emergency access request saved','ok')
+else toast(d.error||'Failed','er')
+}
+
+function filterEntries(){
+const q=document.getElementById('searchInput').value.toLowerCase()
+const dupPws=getDupPasswords()
+const cards=document.querySelectorAll('.vc')
+cards.forEach(c=>{c.style.display='none'})
+let visible=0
+entries.forEach((e,i)=>{
+const cards=document.querySelectorAll('.vc')
+const card=cards[i]
+if(!card)return
+let show=true
+if(curCat!=='all'&&e.category!==curCat)show=false
+if(curAlert==='dup'&&!dupPws.has(e.password))show=false
+if(curAlert==='weak'&&!checkWeak(e.password))show=false
+if(curAlert==='old'&&!checkOld(e.password_changed_at))show=false
+if(q&&!e.name.toLowerCase().includes(q)&&!e.url.toLowerCase().includes(q)&&!(e.category||'').toLowerCase().includes(q))show=false
+card.style.display=show?'':'none'
+if(show)visible++
+})
+document.getElementById('ve').style.display=visible?'none':'block'
+}
 
 async function saveEntry(){
 const id=document.getElementById('veid').value
@@ -224,6 +472,8 @@ username:document.getElementById('vus').value.trim(),
 password:document.getElementById('vp').value,
 api_key:document.getElementById('vk').value,
 notes:document.getElementById('vno').value.trim(),
+category:document.getElementById('vcat').value,
+favorite:document.getElementById('vfav').checked
 }
 if(!data.name){toast('Name is required','er');return}
 const btn=document.getElementById('svbtn');const orig=btn.textContent;btn.textContent='Saving...'
@@ -232,12 +482,17 @@ const method=id?'PUT':'POST'
 try{
 const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
 const x=await r.json()
-if(x.ok){closeModal();toast(id?'Updated ✓':'Saved ✓','ok');loadVault()}
-else toast(x.error||'Failed','er')
+if(x.ok){
+closeModal();toast(id?'Updated ✓':'Saved ✓','ok');loadVault()
+if(data.password)breachCheck(data.password)
+}else toast(x.error||'Failed','er')
 }catch(e){toast('Network error','er')}
 btn.textContent=orig
 }
-async function editEntry(e){
+
+async function editEntry(id){
+const e=entries.find(x=>x.id===id)
+if(!e)return
 document.getElementById('veid').value=e.id
 document.getElementById('vmt').textContent='Edit Credential'
 document.getElementById('vn').value=e.name||''
@@ -246,49 +501,76 @@ document.getElementById('vus').value=e.username||''
 document.getElementById('vp').value=e.password||''
 document.getElementById('vk').value=e.api_key||''
 document.getElementById('vno').value=e.notes||''
+document.getElementById('vcat').value=e.category||''
+document.getElementById('vfav').checked=!!e.favorite
 document.getElementById('svbtn').textContent='Update'
+if(e.password)checkStrength(e.password)
 document.getElementById('mo').classList.add('o')
 }
+
 async function deleteEntry(id){
 await fetch('/api/vault/'+id,{method:'DELETE'})
 toast('Deleted','ok');loadVault()
 }
+
 function copyVal(el,v){
-navigator.clipboard.writeText(v).then(()=>{toast('Copied!','ok')})
+navigator.clipboard.writeText(v).then(()=>{toast('Copied!','ok');if(el)setTimeout(()=>el.style.opacity='',30000)})
 }
+
 function togPw(el,inp){
 if(inp.type==='password'){inp.type='text';el.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>'}
 else{inp.type='password';el.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>'}
 }
-async function loadVault(){
-const r=await fetch('/api/vault');const es=await r.json()
-const l=document.getElementById('vl')
-l.querySelectorAll('.vc').forEach(c=>c.remove())
-document.getElementById('ve').style.display=es.length?'none':'block'
-es.forEach(e=>{
-const c=document.createElement('div');c.className='vc'
-c.innerHTML=`
-<div class="vch">
-<div class="vt">${e.name||'Untitled'}</div>
-<span class="ti"></span>
-</div>
-${e.url?`<div class="vu"><a href="${e.url}" target="_blank" rel="noopener">↗ ${e.url}</a></div>`:'<div class="vu"></div>'}
-<div class="vf">
-${e.username?`<div class="vr"><span class="vk">User</span><input class="vv" value="${e.username}" readonly></div>`:''}
-${e.password?`<div class="vr"><span class="vk">Password</span><input class="vv" id="pw-${e.id}" type="password" value="${e.password}" readonly><button class="ve" onclick="togPw(this,document.getElementById('pw-${e.id}'))" title="Show/Hide"><svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg></button>`:''}
-${e.api_key?`<div class="vr"><span class="vk">API Key</span><input class="vv" id="ak-${e.id}" type="password" value="${e.api_key}" readonly><button class="ve" onclick="togPw(this,document.getElementById('ak-${e.id}'))" title="Show/Hide"><svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg></button>`:''}
-${e.notes?`<div class="vr"><span class="vk">Notes</span><span class="vv">${e.notes}</span></div>`:''}
-</div>
-<div class="va">
-<button class="vb" onclick="editEntry(${JSON.stringify(e).replace(/"/g,'&quot;')})">Edit</button>
-<button class="vb dg" onclick="deleteEntry(${e.id})">Delete</button>
-<button class="vb cp" onclick="copyVal(this,'${e.password||e.api_key||''}')">Copy</button>
-</div>
-`
-l.appendChild(c)
-})
+
+function togPwInput(id){
+const inp=document.getElementById(id)
+inp.type=inp.type==='password'?'text':'password'
 }
+
+async function checkStrength(pw){
+const r=await fetch('/api/password/strength',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})})
+const d=await r.json()
+const bar=document.getElementById('strengthBar')
+const fill=bar.querySelector('.fill')
+const lbl=document.getElementById('strengthLabel')
+fill.style.width=d.score+'%'
+fill.style.background=d.color
+bar.style.background='rgba(255,255,255,.04)'
+lbl.textContent=d.label
+lbl.style.color=d.color
+}
+
+async function generatePassword(){
+const data={
+length:parseInt(document.getElementById('genLen').value)||20,
+upper:document.getElementById('genUpper').checked,
+lower:document.getElementById('genLower').checked,
+digits:document.getElementById('genDigits').checked,
+symbols:document.getElementById('genSymbols').checked
+}
+const r=await fetch('/api/password/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+const d=await r.json()
+document.getElementById('genResult').textContent=d.password||'Error'
+}
+
+function copyGenResult(){
+const pw=document.getElementById('genResult').textContent
+if(pw&&pw!=='Click Generate'&&pw!=='Error'){
+navigator.clipboard.writeText(pw).then(()=>toast('Password copied!','ok'))
+}
+}
+
+async function breachCheck(pw){
+if(!pw||pw.length<8)return
+const r=await fetch('/api/password/breach-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})})
+const d=await r.json()
+if(d.breached)toast('⚠️ This password was found in '+d.count+' data breaches!','er')
+else if(d.breached===false)toast('✅ Password not found in breaches','ok')
+}
+
+if(!window.APP_LOCKED){
 loadVault()
+}
 </script>
 </body>
 </html>

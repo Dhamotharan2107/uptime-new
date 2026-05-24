@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OpenTrack-Manager — Open Source Uptime Monitoring</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/ui.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -128,7 +129,7 @@ footer{padding:24px 16px;font-size:11px}
 
 </style>
 </head>
-<body>
+<body class="public-shell">
 
 <nav>
 <div class="container">
@@ -147,11 +148,16 @@ footer{padding:24px 16px;font-size:11px}
 <div class="container" style="position:relative;z-index:2">
 <div class="hero-in">
 <div class="badge">Open source · MIT license</div>
-<h1>Know when your site<br>goes down. <span class="g">Instantly.</span></h1>
-<p>Monitor HTTP, SSL, TCP, DNS, ports, and keywords. Get alerts on Telegram, email, Slack, or Discord. Self-hosted and free.</p>
+<h1>Monitor uptime, alerts,<br>and security from one place. <span class="g">Instantly.</span></h1>
+<p>Track monitors, incidents, vault entries, and authenticator codes in a single self-hosted workspace with clean alerts and a fast workflow.</p>
 <div class="hero-btns">
 <a href="/register" class="btn btn-p">Start monitoring</a>
 <a href="/login" class="btn btn-s">Log in</a>
+</div>
+<div class="hero-metrics">
+<div class="chip">HTTP, SSL, TCP, DNS, Ping, Keyword</div>
+<div class="chip">Alerts on Telegram, Slack, Discord, Email</div>
+<div class="chip">Vault + Authenticator in one app</div>
 </div>
 </div>
 </div>
@@ -173,7 +179,7 @@ footer{padding:24px 16px;font-size:11px}
 
 <section class="ft">
 <div class="container">
-<div class="ft-h fi"><div class="t">Features</div><h2>Everything you need to stay online.</h2><p>All features are included. Self-hosted, open source, free forever.</p></div>
+<div class="ft-h fi"><div class="t">Features</div><h2>Built for operators who want fewer tabs.</h2><p>One interface for monitoring, alerts, password storage, and two-factor codes.</p></div>
 <div class="ft-grid">
 <div class="ft-card fi">
 <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 9h-2V7h2v4zm0 4h-2v-2h2v2z"/></svg></div>
@@ -211,7 +217,7 @@ footer{padding:24px 16px;font-size:11px}
 
 <section class="pr">
 <div class="container">
-<div class="ft-h fi"><div class="t">Pricing</div><h2>Simple, transparent pricing.</h2><p>No tiers, no hidden fees. Just monitoring that works.</p></div>
+<div class="ft-h fi"><div class="t">Pricing</div><h2>Simple, transparent pricing.</h2><p>Self-host it for free or run the managed option if you want less setup.</p></div>
 <div class="pr-grid fi">
 <div class="pr-card">
 <div class="pr-name">Self-hosted</div>
@@ -255,7 +261,7 @@ footer{padding:24px 16px;font-size:11px}
 
 <section class="cta">
 <div class="container">
-<h2>Start monitoring in 2 minutes.</h2>
+<h2>Set it up once, then keep everything in view.</h2>
 <p>Self-hosted or cloud. Open source. Free to start.</p>
 <a href="/register" class="btn btn-p">Create free account</a>
 <div class="fine">MIT licensed · No credit card · Unlimited monitors on self-hosted</div>

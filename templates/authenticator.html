@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Authenticator – OpenTrack-Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/ui.css">
+<script>window.APP_LOCKED={{ 'true' if locked else 'false' }};</script>
+<script src="/static/app.js" defer></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:100vh}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.06);border-radius:3px}
+
+nav{position:sticky;top:0;z-index:100;background:rgba(8,8,14,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.06)}
+nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;height:60px;justify-content:space-between}
+.logo{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;color:#eef2ff;text-decoration:none}
+.logo .d{width:7px;height:7px;border-radius:50%;background:#22d3ee;box-shadow:0 0 10px #22d3ee;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.nav-c{display:flex;align-items:center;gap:4px}
+.nav-c a{font-size:13px;font-weight:500;color:#7a85a8;padding:6px 14px;border-radius:6px;transition:all .2s;text-decoration:none}
+.nav-c a:hover{color:#eef2ff;background:rgba(255,255,255,.04)}
+.nav-c a.active{color:#22d3ee}
+.nav-r{display:flex;align-items:center;gap:10px}
+.nav-r .u{font-size:12px;color:#7a85a8}
+.nav-r .lo{font-size:12px;font-weight:600;padding:6px 16px;border-radius:6px;border:1px solid rgba(255,255,255,.08);color:#7a85a8;text-decoration:none;transition:all .2s}
+.nav-r .lo:hover{color:#eef2ff;border-color:#7a85a8}
+.nav-r .la{font-size:12px;font-weight:600;padding:6px 16px;border-radius:6px;border:1px solid rgba(255,255,255,.08);color:#7a85a8;text-decoration:none;transition:all .2s}
+.nav-r .la:hover{color:#eef2ff;border-color:#7a85a8}
+
+.p{max-width:1100px;margin:0 auto;padding:32px 24px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.ph h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.ph .sub{font-size:13px;color:#52587a;margin-top:2px}
+
+.btn{font-family:'Inter',sans-serif;font-size:12px;font-weight:600;padding:9px 18px;border-radius:8px;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-p{background:#22d3ee;color:#000;box-shadow:0 0 20px rgba(34,211,238,.08)}
+.btn-p:hover{box-shadow:0 0 30px rgba(34,211,238,.2);transform:translateY(-1px)}
+.btn-s{background:transparent;color:#7a85a8;border:1px solid rgba(255,255,255,.06)}
+.btn-s:hover{color:#eef2ff;border-color:rgba(255,255,255,.12)}
+.btn-d{color:#f87171;border:1px solid rgba(248,113,113,.15);background:transparent}
+.btn-d:hover{background:rgba(248,113,113,.06);border-color:rgba(248,113,113,.3)}
+
+.sb-wrap{display:flex;gap:16px;align-items:flex-start}
+.sb{width:200px;flex-shrink:0;position:sticky;top:92px}
+.sb .si{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;cursor:pointer;transition:all .15s;font-size:13px;color:#7a85a8;font-weight:500;border:none;background:transparent;font-family:'Inter',sans-serif;width:100%;text-align:left}
+.sb .si:hover{background:rgba(255,255,255,.04);color:#eef2ff}
+.sb .si.act{background:rgba(34,211,238,.08);color:#22d3ee}
+.sb .si .ic{width:16px;height:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb .si .cnt{font-size:10px;font-weight:700;background:rgba(255,255,255,.08);color:#7a85a8;padding:1px 6px;border-radius:4px;margin-left:auto}
+.sb .si.act .cnt{background:rgba(34,211,238,.15);color:#22d3ee}
+
+.ac{flex:1;min-width:0}
+.ac-o{display:none}
+.ac-o.act{display:block}
+
+.search-bar{position:relative;margin-bottom:20px}
+.search-bar input{width:100%;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;color:#eef2ff;font-size:14px;padding:12px 16px 12px 42px;outline:none;font-family:'Inter',sans-serif;transition:border-color .2s}
+.search-bar input:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.06)}
+.search-bar .si{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#52587a;font-size:16px;pointer-events:none}
+
+.ac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.ac-card{background:linear-gradient(135deg,#0f0f1e 0%,#14142a 100%);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:18px;transition:all .25s;position:relative;overflow:hidden}
+.ac-card:hover{border-color:rgba(34,211,238,.12);box-shadow:0 4px 24px rgba(0,0,0,.2);transform:translateY(-1px)}
+.ac-card.fav{border-color:rgba(251,191,36,.15)}
+.ac-card.fav::before{content:'★';position:absolute;top:8px;right:10px;font-size:14px;color:#fbbf24}
+.ac-card .ah{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ac-card .ah .ai{width:36px;height:36px;border-radius:8px;background:rgba(34,211,238,.08);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#22d3ee;flex-shrink:0}
+.ac-card .ah .an{flex:1;min-width:0}
+.ac-card .ah .an .anm{font-size:14px;font-weight:600;color:#eef2ff}
+.ac-card .ah .an .ais{font-size:11px;color:#52587a;margin-top:1px}
+.ac-card .acd{text-align:center;padding:12px 0;margin-bottom:8px}
+.ac-card .acd .cd{font-size:32px;font-weight:800;letter-spacing:4px;font-family:'SF Mono','Fira Code','Courier New',monospace;color:#eef2ff;cursor:pointer;transition:color .2s;user-select:all}
+.ac-card .acd .cd:hover{color:#22d3ee}
+.ac-card .acd .cd.copied{color:#34d399}
+.ac-card .acd .cr-wrap{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+.ac-card .acd .cr{border-radius:10px;background:rgba(255,255,255,.06);height:4px;position:relative;overflow:hidden;flex:1;max-width:200px}
+.ac-card .acd .cr .cr-fill{height:100%;background:#22d3ee;border-radius:10px;transition:width 1s linear}
+.ac-card .acd .cr .cr-fill.warn{background:#fbbf24}
+.ac-card .acd .cr .cr-fill.danger{background:#f87171}
+.ac-card .acd .cr-txt{font-size:11px;color:#52587a;min-width:24px;text-align:center}
+.ac-card .aa{display:flex;gap:6px;margin-top:6px}
+.ac-card .aa .ab{background:transparent;border:1px solid rgba(255,255,255,.06);border-radius:4px;color:#7a85a8;font-size:10px;padding:4px 10px;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.ac-card .aa .ab:hover{color:#eef2ff;border-color:#7a85a8}
+.ac-card .aa .ab.cp{color:#22d3ee;border-color:rgba(34,211,238,.2);margin-left:auto}
+.ac-card .aa .ab.cp:hover{background:rgba(34,211,238,.06)}
+.ac-card .aa .ab.fv{color:#fbbf24;border-color:rgba(251,191,36,.2)}
+.ac-card .aa .ab.fv:hover{background:rgba(251,191,36,.06)}
+.ac-card .aa .ab.dg{color:#f87171;border-color:rgba(248,113,113,.2)}
+.ac-card .aa .ab.dg:hover{background:rgba(248,113,113,.06);border-color:#f87171}
+
+.em{text-align:center;padding:80px 20px;color:#52587a;border:1px dashed rgba(255,255,255,.06);border-radius:12px}
+.em .ei{font-size:48px;margin-bottom:12px;opacity:.5}
+.em .et{font-size:16px;font-weight:600;margin-bottom:4px;color:#7a85a8}
+.em .es{font-size:13px}
+
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.mo.o{display:flex}
+.m{background:#0f0f1e;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:32px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.m .mt{font-size:18px;font-weight:800;margin-bottom:4px;color:#eef2ff;letter-spacing:-.3px}
+.m .ms{font-size:12px;color:#52587a;margin-bottom:20px}
+.mg{display:flex;flex-direction:column;gap:16px}
+.mg .f label{font-size:11px;font-weight:600;color:#7a85a8;display:block;margin-bottom:5px}
+.mg .f input,.mg .f select,.mg .f textarea{width:100%;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;color:#eef2ff;font-size:14px;padding:10px 14px;outline:none;font-family:'Inter',sans-serif;transition:border-color .2s}
+.mg .f input:focus,.mg .f select:focus,.mg .f textarea:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.06)}
+.mg .f .h{font-size:9px;color:#52587a;margin-top:4px;line-height:1.3}
+.ma2{display:flex;gap:10px;margin-top:24px}
+.mg .tr{display:flex;gap:0;border:1px solid rgba(255,255,255,.06);border-radius:8px;overflow:hidden}
+.mg .tb{flex:1;background:rgba(255,255,255,.02);color:#7a85a8;border:none;padding:8px 12px;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.mg .tb:hover{color:#eef2ff;background:rgba(255,255,255,.04)}
+.mg .tb.act{background:#22d3ee;color:#000;font-weight:600}
+.mg .tc{display:none}
+.mg .tc.o{display:block}
+.qr-preview{text-align:center;padding:16px}
+.qr-preview img{max-width:200px;border-radius:8px}
+
+#tt{position:fixed;left:50%;bottom:24px;transform:translate(-50%,100px);background:#0f0f1e;border:1px solid rgba(34,211,238,.2);color:#22d3ee;font-size:13px;padding:12px 28px;border-radius:10px;z-index:999;opacity:0;transition:all .3s cubic-bezier(.4,0,.2,1);font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.3);white-space:nowrap}
+#tt.s{transform:translate(-50%,0);opacity:1}
+#tt.ok{border-color:rgba(52,211,153,.3);color:#34d399}
+#tt.er{border-color:rgba(248,113,113,.3);color:#f87171}
+
+.category-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.cat-work{background:#22d3ee}
+.cat-personal{background:#34d399}
+.cat-finance{background:#fbbf24}
+.cat-social{background:#f472b6}
+.cat-other{background:#52587a}
+
+@media(max-width:900px){
+nav .wrap{padding:0 16px}
+.nav-c a{padding:6px 10px;font-size:12px}
+.sb-wrap{flex-direction:column}
+.sb{width:100%;position:static;display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.sb .si{width:auto;padding:8px 14px;font-size:12px}
+}
+@media(max-width:768px){
+nav{height:auto}
+nav .wrap{flex-wrap:wrap;padding:0 16px;height:auto;min-height:60px;gap:4px 0}
+.nav-c{order:3;width:100%;overflow-x:auto;padding:6px 0 8px;gap:2px;-webkit-overflow-scrolling:touch}
+.nav-c a{font-size:12px;padding:6px 12px;white-space:nowrap}
+.nav-r .u{display:none}
+}
+@media(max-width:480px){
+nav .wrap{padding:0 12px}
+.nav-c a{font-size:11px;padding:5px 10px}
+.nav-r .lo{font-size:11px;padding:4px 10px}
+.logo{font-size:15px;gap:6px}
+.logo .d{width:6px;height:6px}
+.p{padding:16px 12px}
+.ph{flex-direction:column;align-items:stretch}
+.ph .btn{justify-content:center}
+.ph h1{font-size:20px}
+.ac-grid{grid-template-columns:1fr}
+.m{max-width:100vw;border-radius:0;padding:20px 16px}
+.m .mt{font-size:16px}
+.mg .f input,.mg .f select,.mg .f textarea{font-size:16px}
+.ac-card .acd .cd{font-size:26px;letter-spacing:3px}
+.nav-c a{font-size:11px;padding:4px 8px}
+#tt{font-size:12px;padding:10px 20px}
+}
+</style>
+<link rel="stylesheet" href="/static/ui.css">
+</head>
+<body class="app-shell">
+
+<nav>
+<div class="wrap">
+<a href="/dashboard" class="logo"><span class="d"></span>OpenTrack-Manager</a>
+<div class="nav-c">
+<a href="/dashboard">Dashboard</a>
+<a href="/incidents">Incidents</a>
+<a href="/vault">Vault</a>
+<a href="/authenticator" class="active">Authenticator</a>
+<a href="/analytics">Analytics</a>
+<a href="/status/{{ user.username }}">Status</a>
+</div>
+<div class="nav-r">
+<span class="u">{{ user.username }}</span>
+<a href="/logout" class="lo">Log out</a>
+</div>
+</div>
+</nav>
+
+<div class="p">
+<div class="page-title">
+<div>
+<h1>🔐 Authenticator</h1>
+<div class="sub">Store TOTP accounts, pin important entries, and copy codes quickly when needed.</div>
+</div>
+<div class="actions">
+<button class="btn btn-s" onclick="openAddModal()">Add from QR</button>
+<button class="btn btn-p" onclick="openAddModal()">+ Add TOTP</button>
+<button class="btn btn-s" onclick="exportAuth()">Export</button>
+<button class="btn btn-s" onclick="importAuth()">Import</button>
+<button class="btn btn-s" onclick="generateBackupCodes()">Backup Codes</button>
+<button class="btn btn-s" id="autoCopyBtn" onclick="toggleAutoCopy()">Auto-copy: Off</button>
+</div>
+</div>
+
+<div class="card-note">Use the manual key tab for direct entry or paste an <code>otpauth://</code> URI to prefill the account details.</div>
+
+<div class="search-bar">
+<span class="si">🔍</span>
+<input id="searchInput" placeholder="Search by account or issuer..." oninput="filterAccounts()">
+</div>
+
+<div class="sb-wrap">
+<div class="sb" id="categorySidebar">
+<button class="si act" data-cat="all" onclick="switchCategory('all',this)"><span class="ic">📋</span> All<span class="cnt" id="cnt-all">0</span></button>
+<button class="si" data-cat="Work" onclick="switchCategory('Work',this)"><span class="ic">💼</span> Work<span class="cnt" id="cnt-Work">0</span></button>
+<button class="si" data-cat="Personal" onclick="switchCategory('Personal',this)"><span class="ic">👤</span> Personal<span class="cnt" id="cnt-Personal">0</span></button>
+<button class="si" data-cat="Finance" onclick="switchCategory('Finance',this)"><span class="ic">💰</span> Finance<span class="cnt" id="cnt-Finance">0</span></button>
+<button class="si" data-cat="Social" onclick="switchCategory('Social',this)"><span class="ic">🌐</span> Social<span class="cnt" id="cnt-Social">0</span></button>
+<button class="si" data-cat="" onclick="switchCategory('',this)"><span class="ic">📁</span> Uncategorized<span class="cnt" id="cnt-">0</span></button>
+</div>
+
+<div class="ac" id="acContainer">
+<div class="ac-grid" id="acGrid"></div>
+<div class="em" id="acEmpty" style="display:none">
+<div class="ei">🔑</div>
+<div class="et">No accounts found</div>
+<div class="es">Click + Add TOTP to add your first two-factor account.</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="mo" id="mo">
+<div class="m">
+<div class="mt" id="amt">Add Account</div>
+<div class="ms">Add a TOTP account manually or scan a QR code. Favorites stay pinned to the top.</div>
+<input type="hidden" id="aeid" value="">
+<div class="mg">
+<div class="tr">
+<button class="tb act" onclick="switchATab('atab1',this)">Manual Key</button>
+<button class="tb" onclick="switchATab('atab2',this)">QR Code</button>
+</div>
+<div class="tc o" id="atab1">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div class="f"><label>Account Name</label><input id="an" placeholder="user@github.com"></div>
+<div class="f"><label>Issuer</label><input id="ai" placeholder="GitHub"></div>
+</div>
+<div class="f"><label>Secret Key</label><input id="as" placeholder="JBSWY3DPEHPK3PXP" autocomplete="off"></div>
+<div class="f" style="display:none"><label>Algorithm</label><select id="aal"><option value="SHA1">SHA1</option></select></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div class="f"><label>Digits</label><select id="adg"><option value="6">6</option><option value="8">8</option></select></div>
+<div class="f"><label>Period (s)</label><select id="ape"><option value="30">30</option><option value="60">60</option></select></div>
+</div>
+<div class="f"><label>Category</label><select id="aca"><option value="">None</option><option value="Work">💼 Work</option><option value="Personal">👤 Personal</option><option value="Finance">💰 Finance</option><option value="Social">🌐 Social</option></select></div>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#7a85a8;cursor:pointer"><input type="checkbox" id="afv"> Pin to top (Favorite)</label>
+</div>
+<div class="tc" id="atab2">
+<div class="qr-preview" id="qrPreview">
+<div style="font-size:14px;color:#7a85a8;padding:20px">Paste an <code>otpauth://</code> URI below</div>
+</div>
+<div class="f"><label>otpauth URI</label><input id="aqr" placeholder="otpauth://totp/..." oninput="parseQR()"></div>
+</div>
+</div>
+<div class="ma2">
+<button class="btn btn-p" onclick="saveAccount()" id="asbtn">Add Account</button>
+<button class="btn btn-s" onclick="closeModal()">Cancel</button>
+</div>
+</div>
+</div>
+
+<div id="tt"></div>
+
+<script>
+function toast(m,ty){
+const n=document.getElementById('tt');n.textContent=m;n.className=''
+if(ty==='ok')n.classList.add('ok')
+if(ty==='er')n.classList.add('er')
+n.classList.add('s')
+setTimeout(()=>n.classList.remove('s'),2500)
+}
+
+function openAddModal(){
+document.getElementById('aeid').value=''
+document.getElementById('amt').textContent='Add Account'
+document.getElementById('an').value=''
+document.getElementById('ai').value=''
+document.getElementById('as').value=''
+document.getElementById('aqr').value=''
+document.getElementById('afv').checked=false
+document.getElementById('aca').value=''
+document.getElementById('asbtn').textContent='Add Account'
+document.getElementById('mo').classList.add('o')
+switchATab('atab1',document.querySelector('.tr .tb'))
+}
+function closeModal(){document.getElementById('mo').classList.remove('o')}
+document.getElementById('mo').addEventListener('click',function(e){if(e.target===this)closeModal()})
+
+function switchATab(id,btn){
+document.querySelectorAll('.mg .tc').forEach(x=>x.classList.remove('o'))
+document.querySelectorAll('.mg .tb').forEach(x=>x.classList.remove('act'))
+document.getElementById(id).classList.add('o');btn.classList.add('act')
+}
+
+let accounts=[]
+let curCat='all'
+
+function switchCategory(cat,btn){
+curCat=cat
+document.querySelectorAll('.sb .si').forEach(b=>b.classList.toggle('act',b.dataset.cat===cat))
+filterAccounts()
+}
+
+function filterAccounts(){
+const q=document.getElementById('searchInput').value.toLowerCase()
+const filtered=accounts.filter(a=>{
+if(curCat!=='all'&&a.category!==curCat)return false
+if(q&&!a.name.toLowerCase().includes(q)&&!a.issuer.toLowerCase().includes(q))return false
+return true
+})
+renderAccounts(filtered)
+}
+
+function renderAccounts(items){
+const grid=document.getElementById('acGrid')
+const empty=document.getElementById('acEmpty')
+grid.innerHTML=''
+if(!items.length){empty.style.display='block';return}
+empty.style.display='none'
+items.forEach(a=>{
+const fav=a.favorite?'fav':''
+const catDot=a.category?`<span class="category-dot cat-${a.category.toLowerCase()}"></span>`:''
+const issuer=a.issuer||a.name
+const initial=(a.issuer||a.name||'?')[0].toUpperCase()
+const card=document.createElement('div');card.className=`ac-card ${fav}`
+card.innerHTML=`
+<div class="ah">
+<div class="ai">${initial}</div>
+<div class="an">
+<div class="anm">${catDot}${a.name}</div>
+<div class="ais">${issuer}${a.category?` · ${a.category}`:''}</div>
+</div>
+</div>
+<div class="acd">
+<div class="cd" id="cd-${a.id}" onclick="copyCode(${a.id})">${a.current_code||'—'}</div>
+<div class="cr-wrap">
+<div class="cr"><div class="cr-fill" id="cr-${a.id}" style="width:${(a.remaining/a.period)*100}%"></div></div>
+<span class="cr-txt" id="cr-txt-${a.id}">${a.remaining}s</span>
+</div>
+</div>
+<div class="aa">
+<button class="ab cp" onclick="copyCode(${a.id})">📋 Copy</button>
+<button class="ab fv" onclick="toggleFav(${a.id})">${a.favorite?'★':'☆'}</button>
+<button class="ab" onclick="deleteAcct(${a.id})">🗑</button>
+</div>
+`
+grid.appendChild(card)
+})
+}
+
+async function loadAccounts(){
+const r=await fetch('/api/authenticator');accounts=await r.json()
+const counts={}
+accounts.forEach(a=>{const c=a.category||'';counts[c]=(counts[c]||0)+1;counts['all']=(counts['all']||0)+1})
+document.getElementById('cnt-all').textContent=counts['all']||0
+document.getElementById('cnt-Work').textContent=counts['Work']||0
+document.getElementById('cnt-Personal').textContent=counts['Personal']||0
+document.getElementById('cnt-Finance').textContent=counts['Finance']||0
+document.getElementById('cnt-Social').textContent=counts['Social']||0
+document.getElementById('cnt-').textContent=counts['']||0
+filterAccounts()
+}
+
+function parseQR(){
+const uri=document.getElementById('aqr').value.trim()
+if(!uri.startsWith('otpauth://')){
+document.getElementById('qrPreview').innerHTML='<div style="font-size:13px;color:#f87171;padding:20px">Invalid URI format</div>'
+return
+}
+try{
+const u=new URL(uri)
+const secret=u.searchParams.get('secret')||''
+const issuer=u.searchParams.get('issuer')||''
+const name=decodeURIComponent(u.pathname.slice(1).split('?')[0])
+const algo=u.searchParams.get('algorithm')||'SHA1'
+const digits=parseInt(u.searchParams.get('digits'))||6
+const period=parseInt(u.searchParams.get('period'))||30
+document.getElementById('an').value=name
+document.getElementById('ai').value=issuer
+document.getElementById('as').value=secret
+document.getElementById('aal').value=algo
+document.getElementById('adg').value=digits
+document.getElementById('ape').value=period
+switchATab('atab1',document.querySelector('.tr .tb'))
+toast('Parsed QR data','ok')
+}catch(e){toast('Invalid URI','er')}
+}
+
+async function saveAccount(){
+const id=document.getElementById('aeid').value
+const secret=document.getElementById('as').value.trim().replace(/ /g,'')
+const name=document.getElementById('an').value.trim()
+if(!name||!secret){toast('Name and secret required','er');return}
+const btn=document.getElementById('asbtn');btn.textContent='Saving...'
+const data={
+name,secret,issuer:document.getElementById('ai').value.trim(),
+algorithm:document.getElementById('aal').value,
+digits:parseInt(document.getElementById('adg').value)||6,
+period:parseInt(document.getElementById('ape').value)||30,
+category:document.getElementById('aca').value,
+favorite:document.getElementById('afv').checked
+}
+try{
+const url=id?'/api/authenticator/'+id:'/api/authenticator'
+const method=id?'PUT':'POST'
+const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+const x=await r.json()
+if(x.ok){closeModal();toast(id?'Updated ✓':'Saved ✓','ok');loadAccounts()}
+else toast(x.error||'Failed','er')
+}catch(e){toast('Network error','er')}
+btn.textContent='Add Account'
+}
+
+async function toggleFav(id){
+const r=await fetch('/api/authenticator/'+id+'/toggle-favorite',{method:'POST'})
+const x=await r.json()
+if(x.ok)loadAccounts()
+else toast(x.error||'Failed','er')
+}
+
+async function deleteAcct(id){
+if(!confirm('Delete this authenticator account?'))return
+await fetch('/api/authenticator/'+id,{method:'DELETE'})
+toast('Deleted','ok');loadAccounts()
+}
+
+function toggleAutoCopy(){
+const cur=localStorage.getItem('autoCopyOtp')==='1'
+const next=!cur
+localStorage.setItem('autoCopyOtp',next?'1':'0')
+document.getElementById('autoCopyBtn').textContent='Auto-copy: '+(next?'On':'Off')
+toast(next?'Auto-copy enabled':'Auto-copy disabled','ok')
+}
+
+async function exportAuth(){
+const r=await fetch('/api/security/export')
+const d=await r.json()
+const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'})
+const url=URL.createObjectURL(blob)
+const a=document.createElement('a')
+a.href=url
+a.download='opentrack-backup.json'
+document.body.appendChild(a)
+a.click()
+a.remove()
+URL.revokeObjectURL(url)
+toast('Export downloaded','ok')
+}
+
+async function importAuth(){
+const raw=prompt('Paste backup JSON to import:')
+if(!raw)return
+let data
+try{data=JSON.parse(raw)}catch(e){toast('Invalid JSON','er');return}
+const r=await fetch('/api/security/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+const d=await r.json()
+if(d.ok){toast(`Imported ${d.imported_authenticator||0} accounts`,`ok`);loadAccounts()}
+else toast(d.error||'Import failed','er')
+}
+
+async function generateBackupCodes(){
+const r=await fetch('/api/security/backup-codes',{method:'POST'})
+const d=await r.json()
+if(d.ok&&d.codes){
+alert('Backup codes:\n\n'+d.codes.join('\n'))
+toast('Backup codes generated','ok')
+}else toast(d.error||'Failed','er')
+}
+
+let lastCopied={}
+async function copyCode(id){
+const acc=accounts.find(a=>a.id===id)
+if(!acc||!acc.current_code)return
+try{
+await navigator.clipboard.writeText(acc.current_code)
+const el=document.getElementById('cd-'+id)
+if(el){el.classList.add('copied');setTimeout(()=>el.classList.remove('copied'),1500)}
+toast('Copied '+acc.current_code,'ok')
+lastCopied[id]=Date.now()
+}catch(e){toast('Copy failed','er')}
+}
+
+function updateTimers(){
+const now=Math.floor(Date.now()/1000)
+const grid=document.getElementById('acGrid')
+const cards=grid.querySelectorAll('.ac-card')
+cards.forEach((card,i)=>{
+const id=parseInt(card.querySelector('.cd')?.id?.replace('cd-','')||'0')
+if(!id)return
+const acc=accounts.find(a=>a.id===id)
+if(!acc)return
+try{
+const totp=window.pyotp?null:null
+const elapsed=now%acc.period
+const remaining=acc.period-elapsed
+const pct=(remaining/acc.period)*100
+const cr=document.getElementById('cr-'+id)
+const txt=document.getElementById('cr-txt-'+id)
+const cd=document.getElementById('cd-'+id)
+const prev=cd?cd.textContent:''
+if(cr){
+cr.style.width=pct+'%'
+cr.className='cr-fill'+(remaining<=5?' danger':remaining<=10?' warn':'')
+}
+if(txt)txt.textContent=remaining+'s'
+if(cd&&(!lastCopied[id]||(now*1000)-lastCopied[id]>acc.period*1000)){
+try{
+const totpObj=new TOTP(acc.secret,acc.period,acc.digits)
+const code=totpObj.generate(now)
+cd.textContent=code
+if(acc)acc.current_code=code
+if(localStorage.getItem('autoCopyOtp')==='1'&&prev&&prev!==code){
+navigator.clipboard.writeText(code).then(()=>toast('Auto-copied '+code,'ok')).catch(()=>{})
+}
+}catch(e){}
+}
+}catch(e){}
+})
+}
+
+class TOTP{
+constructor(secret,period=30,digits=6){
+this.secret=secret;this.period=period;this.digits=digits
+this.key=this._base32decode(secret)
+}
+_base32decode(s){
+const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+let bits=''
+s=s.toUpperCase().replace(/[^A-Z2-7]/g,'')
+for(let c of s){const idx=chars.indexOf(c);if(idx>=0)bits+=idx.toString(2).padStart(5,'0')}
+const bytes=[]
+for(let i=0;i<bits.length-7;i+=8)bytes.push(parseInt(bits.slice(i,i+8),2))
+return bytes
+}
+_generateHOTP(counter){
+const msg=new ArrayBuffer(8);const view=new DataView(msg)
+view.setBigUint64(0,BigInt(counter),false)
+const key=this.key
+let blockSize=64;const keyBytes=new Uint8Array(key)
+let k=keyBytes;if(k.length>blockSize){const h=this._sha1(k);k=new Uint8Array(h)}
+if(k.length<blockSize){const p=new Uint8Array(blockSize);p.set(k);k=p}
+const ipad=new Uint8Array(blockSize);const opad=new Uint8Array(blockSize)
+for(let i=0;i<blockSize;i++){ipad[i]=k[i]^0x36;opad[i]=k[i]^0x5c}
+const inner=new Uint8Array([...ipad,...new Uint8Array(msg)])
+const ih=this._sha1(inner)
+const outer=new Uint8Array([...opad,...ih])
+const h=this._sha1(outer)
+const offset=h[19]&0xf
+const code=((h[offset]&0x7f)<<24)|((h[offset+1]&0xff)<<16)|((h[offset+2]&0xff)<<8)|(h[offset+3]&0xff)
+return code
+}
+_sha1(bytes){
+let h0=0x67452301,h1=0xEFCDAB89,h2=0x98BADCFE,h3=0x10325476,h4=0xC3D2E1F0
+const data=new Uint8Array(bytes)
+const ml=data.length*8
+const padded=new Uint8Array(((data.length+9+63)/64)*64)
+padded.set(data);padded[data.length]=0x80
+const dv=new DataView(padded.buffer);dv.setBigUint64(padded.length-8,BigInt(ml),false)
+const rotl=(n,b)=>((n<<b)|(n>>>(32-b)))>>>0
+for(let i=0;i<padded.length;i+=64){
+const w=new Uint32Array(80)
+for(let j=0;j<16;j++)w[j]=dv.getUint32(i+j*4,false)
+for(let j=16;j<80;j++)w[j]=rotl(w[j-3]^w[j-8]^w[j-14]^w[j-16],1)
+let a=h0,b=h1,c=h2,d=h3,e=h4
+for(let j=0;j<80;j++){
+let f,k
+if(j<20){f=(b&c)|((~b)&d);k=0x5A827999}
+else if(j<40){f=b^c^d;k=0x6ED9EBA1}
+else if(j<60){f=(b&c)|(b&d)|(c&d);k=0x8F1BBCDC}
+else{f=b^c^d;k=0xCA62C1D6}
+const temp=(rotl(a,5)+f+e+k+w[j])>>>0
+e=d;d=c;c=rotl(b,30);b=a;a=temp
+}
+h0=(h0+a)>>>0;h1=(h1+b)>>>0;h2=(h2+c)>>>0;h3=(h3+d)>>>0;h4=(h4+e)>>>0
+}
+const r=new Uint8Array(20)
+const dv2=new DataView(r.buffer);dv2.setUint32(0,h0,false);dv2.setUint32(4,h1,false)
+dv2.setUint32(8,h2,false);dv2.setUint32(12,h3,false);dv2.setUint32(16,h4,false)
+return new Uint8Array(r)
+}
+generate(ts){
+const counter=Math.floor(ts/this.period)
+const hs=this._generateHOTP(counter)
+const code=hs%Math.pow(10,this.digits)
+return code.toString().padStart(this.digits,'0')
+}
+}
+
+if(!window.APP_LOCKED){
+loadAccounts()
+setInterval(loadAccounts,30000)
+setInterval(updateTimers,1000)
+}
+document.getElementById('autoCopyBtn').textContent='Auto-copy: '+(localStorage.getItem('autoCopyOtp')==='1'?'On':'Off')
+</script>
+</body>
+</html>

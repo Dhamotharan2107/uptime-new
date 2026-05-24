@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics – OpenTrack-Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/ui.css">
+<script>window.APP_LOCKED={{ 'true' if locked else 'false' }};</script>
+<script src="/static/app.js" defer></script>
+<style>
+.analytics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.analytics-card{padding:20px;border-radius:18px;background:linear-gradient(180deg, rgba(15,19,34,.92) 0%, rgba(11,14,24,.92) 100%);border:1px solid rgba(255,255,255,.08);box-shadow:0 24px 60px rgba(0,0,0,.32)}
+.analytics-card .k{font-size:11px;font-weight:700;color:#7f89ab;text-transform:uppercase;letter-spacing:1.4px;margin-bottom:8px}
+.analytics-card .v{font-size:34px;font-weight:800;letter-spacing:-1.6px;line-height:1}
+.analytics-card .s{font-size:12px;color:#8f98b8;margin-top:8px}
+.timeline{display:flex;flex-direction:column;gap:10px}
+.timeline-item{padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.timeline-item .t{font-size:12px;color:#8f98b8;margin-bottom:4px}
+.timeline-item .a{font-size:14px;font-weight:700;color:#eef2ff;margin-bottom:4px}
+.timeline-item .d{font-size:13px;color:#8f98b8;line-height:1.45}
+.alert-row{display:flex;flex-direction:column;gap:10px}
+.alert-item{padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.03)}
+.alert-item.success{border-color:rgba(52,211,153,.18)}
+.alert-item.warning{border-color:rgba(251,191,36,.18)}
+.alert-item.danger{border-color:rgba(248,113,113,.18)}
+.alert-item .a{font-size:14px;font-weight:700;color:#eef2ff}
+.alert-item .d{font-size:12px;color:#8f98b8;margin-top:4px}
+@media(max-width:900px){.analytics-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){.analytics-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="app-shell">
+<nav>
+<div class="wrap">
+<a href="/dashboard" class="logo"><span class="d"></span>OpenTrack-Manager</a>
+<div class="nav-c">
+<a href="/dashboard">Dashboard</a>
+<a href="/incidents">Incidents</a>
+<a href="/vault">Vault</a>
+<a href="/authenticator">Authenticator</a>
+<a href="/analytics" class="active">Analytics</a>
+<a href="/status/{{ user.username }}">Status</a>
+</div>
+<div class="nav-r">
+<span class="u">{{ user.username }}</span>
+<a href="/logout" class="lo">Log out</a>
+</div>
+</div>
+</nav>
+
+<div class="p">
+<div class="page-title">
+<div>
+<h1>Analytics</h1>
+<div class="sub">Security score, alert summary, and a combined timeline of activity across the workspace.</div>
+</div>
+<div class="actions">
+<button class="btn btn-s" onclick="loadAnalytics()">Refresh</button>
+<button class="btn btn-s" onclick="window.AppLock && window.AppLock.setupPin()">Set PIN</button>
+<button class="btn btn-s" onclick="generateBackupCodes()">Backup Codes</button>
+<button class="btn btn-s" onclick="exportBackup()">Export</button>
+<button class="btn btn-s" onclick="downloadDb()">DB Backup</button>
+<button class="btn btn-s" onclick="loadAI()">AI Summary</button>
+<button class="btn btn-p" onclick="window.location='/dashboard'">Back to dashboard</button>
+</div>
+</div>
+
+<div class="analytics-grid" id="metricGrid"></div>
+<div class="card-note">The score is rule-based right now. It combines monitor state, password quality, and 2FA coverage.</div>
+
+<div class="analytics-grid" style="grid-template-columns:1.2fr .8fr">
+<div class="analytics-card">
+<div class="k">Activity timeline</div>
+<div class="timeline" id="timeline"></div>
+</div>
+<div class="analytics-card">
+<div class="k">Security alerts</div>
+<div class="alert-row" id="alerts"></div>
+</div>
+</div>
+<div class="analytics-card" style="margin-top:12px">
+<div class="k">AI security summary</div>
+<div class="a" id="aiHeadline" style="font-size:18px;font-weight:800;color:#eef2ff;margin-bottom:6px">Not loaded</div>
+<div class="d" id="aiSummary" style="color:#8f98b8;font-size:13px;line-height:1.55">Click AI Summary to generate a rule-based or provider-backed review.</div>
+<div class="timeline" id="aiRecs" style="margin-top:12px"></div>
+</div>
+</div>
+
+<div id="tt"></div>
+
+<script>
+function toast(m,err){
+const n=document.getElementById('tt');n.textContent=m;n.className=''
+if(err)n.classList.add('e')
+n.classList.add('s')
+setTimeout(()=>n.classList.remove('s'),2500)
+}
+
+function metricCard(label,value,sub){
+return `<div class="analytics-card"><div class="k">${label}</div><div class="v">${value}</div><div class="s">${sub||''}</div></div>`
+}
+
+async function loadAnalytics(){
+const [s,a,t]=await Promise.all([
+fetch('/api/security/summary').then(r=>r.json()),
+fetch('/api/security/alerts').then(r=>r.json()),
+fetch('/api/activity').then(r=>r.json())
+])
+const grid=document.getElementById('metricGrid')
+grid.innerHTML=[
+metricCard('Security score',s.score||0,s.label||''),
+metricCard('Monitors',s.monitors||0,`${s.down_monitors||0} down`),
+metricCard('Vault',s.vault_entries||0,`${s.weak_passwords||0} weak · ${s.old_passwords||0} old`),
+metricCard('2FA',s.authenticator_accounts||0,`${s.missing_2fa||0} missing`)
+].join('')
+
+document.getElementById('alerts').innerHTML=(a||[]).map(x=>`
+<div class="alert-item ${x.type||'warning'}">
+<div class="a">${x.title||'Alert'}</div>
+<div class="d">${x.detail||''}</div>
+</div>
+`).join('') || '<div class="alert-item"><div class="a">No alerts</div><div class="d">Nothing notable found right now.</div></div>'
+
+document.getElementById('timeline').innerHTML=(t||[]).map(x=>`
+<div class="timeline-item">
+<div class="t">${x.created_at||''}</div>
+<div class="a">${x.action||'event'}</div>
+<div class="d">${x.detail||''}</div>
+</div>
+`).join('') || '<div class="timeline-item"><div class="a">No activity yet</div><div class="d">Actions will appear here once you start using the app.</div></div>'
+}
+
+async function exportBackup(){
+const r=await fetch('/api/authenticator/export')
+const d=await r.json()
+const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'})
+const url=URL.createObjectURL(blob)
+const a=document.createElement('a')
+a.href=url
+a.download='opentrack-backup.json'
+document.body.appendChild(a)
+a.click()
+a.remove()
+URL.revokeObjectURL(url)
+toast('Backup exported','ok')
+}
+
+async function downloadDb(){
+const r=await fetch('/api/backup/db')
+if(!r.ok){toast('DB download failed',true);return}
+const blob=await r.blob()
+const url=URL.createObjectURL(blob)
+const a=document.createElement('a')
+a.href=url
+a.download='uptime.db'
+document.body.appendChild(a)
+a.click()
+a.remove()
+URL.revokeObjectURL(url)
+toast('Database downloaded','ok')
+}
+
+async function generateBackupCodes(){
+const r=await fetch('/api/security/backup-codes',{method:'POST'})
+const d=await r.json()
+if(d.ok&&d.codes){
+alert('Backup codes:\n\n'+d.codes.join('\n'))
+toast('Backup codes generated','ok')
+}else toast(d.error||'Failed',true)
+}
+
+async function loadAI(){
+const r=await fetch('/api/ai/security-summary')
+const d=await r.json()
+const ai=d.analysis||{}
+document.getElementById('aiHeadline').textContent=ai.headline||'Security review'
+document.getElementById('aiSummary').textContent=ai.summary||'No analysis returned.'
+document.getElementById('aiRecs').innerHTML=(ai.recommendations||[]).map(x=>`<div class="timeline-item"><div class="a">${x}</div></div>`).join('')||'<div class="timeline-item"><div class="a">No recommendations</div></div>'
+toast('AI summary loaded','ok')
+}
+if(!window.APP_LOCKED){
+loadAnalytics()
+}
+</script>
+</body>
+</html>

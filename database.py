@@ -76,6 +76,68 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS authenticator (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                issuer TEXT DEFAULT '',
+                secret TEXT NOT NULL,
+                algorithm TEXT DEFAULT 'SHA1',
+                digits INTEGER DEFAULT 6,
+                period INTEGER DEFAULT 30,
+                category TEXT DEFAULT '',
+                favorite INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                action TEXT NOT NULL,
+                detail TEXT DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS backup_codes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                code_hash TEXT NOT NULL,
+                used_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS share_links (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                vault_id INTEGER NOT NULL,
+                token TEXT UNIQUE NOT NULL,
+                expires_at TIMESTAMP NOT NULL,
+                used_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id),
+                FOREIGN KEY(vault_id) REFERENCES vault(id)
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS emergency_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                trusted_contact TEXT DEFAULT '',
+                note TEXT DEFAULT '',
+                status TEXT DEFAULT 'requested',
+                requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                approved_at TIMESTAMP,
+                available_at TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
         for col, tbl, typ in [
             ("email_smtp_host", "users", "TEXT DEFAULT ''"),
             ("email_smtp_port", "users", "INTEGER DEFAULT 587"),
@@ -94,6 +156,13 @@ async def init_db():
             ("root_cause", "incidents", "TEXT DEFAULT ''"),
             ("response_history", "monitors", "TEXT DEFAULT '[]'"),
             ("tags", "monitors", "TEXT DEFAULT ''"),
+            ("category", "vault", "TEXT DEFAULT ''"),
+            ("password_changed_at", "vault", "TEXT DEFAULT ''"),
+            ("favorite", "vault", "INTEGER DEFAULT 0"),
+            ("master_pin_hash", "users", "TEXT DEFAULT ''"),
+            ("master_pin_salt", "users", "TEXT DEFAULT ''"),
+            ("pin_enabled", "users", "INTEGER DEFAULT 0"),
+            ("pin_timeout_minutes", "users", "INTEGER DEFAULT 5"),
         ]:
             try:
                 await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ}")
