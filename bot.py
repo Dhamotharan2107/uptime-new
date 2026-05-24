@@ -1,7 +1,7 @@
 import asyncio, httpx, aiosqlite, os
 
 DB = "uptime.db"
-BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "8615967875:AAHlQOjOX-RElvN2wwVfYYah-FQ6ALe-5EA")
 bot_username = ""
 bot_fetched = False
 
@@ -54,36 +54,39 @@ async def handle(upd: dict, c: httpx.AsyncClient):
     if not chat_id or not text:
         return
 
-    username = ""
+    payload = ""
     if text.startswith("/start"):
         parts = text.split(None, 1)
-        username = parts[1].strip() if len(parts) > 1 else ""
+        payload = parts[1].strip() if len(parts) > 1 else ""
     else:
-        username = text
+        payload = text
 
-    username = username.lstrip("@")
+    payload = payload.lstrip("@")
 
-    if not username:
+    if not payload:
         await send(c, chat_id, "Send your username to link alerts.\nExample: `/start myusername`")
         return
 
     async with aiosqlite.connect(DB) as db:
         db.row_factory = aiosqlite.Row
-        async with db.execute("SELECT * FROM users WHERE username=?", (username,)) as cur:
-            user = await cur.fetchone()
+        if payload.isdigit():
+            async with db.execute("SELECT * FROM users WHERE id=?", (int(payload),)) as cur:
+                user = await cur.fetchone()
+        else:
+            async with db.execute("SELECT * FROM users WHERE username=?", (payload,)) as cur:
+                user = await cur.fetchone()
 
     if user:
         async with aiosqlite.connect(DB) as db:
             await db.execute("UPDATE users SET telegram_chat_id=? WHERE id=?", (str(chat_id), user["id"]))
             await db.commit()
-        uname = await get_bot_username()
         await send(c, chat_id,
             f"✅ Linked to **@{user['username']}**!\n\n"
             f"You'll now receive downtime alerts here."
         )
     else:
         await send(c, chat_id,
-            f"❌ User '{username}' not found.\n\n"
+            f"❌ User '{payload}' not found.\n\n"
             f"Make sure you register at the dashboard first, then send your exact username."
         )
 

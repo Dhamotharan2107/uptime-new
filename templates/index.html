@@ -274,9 +274,9 @@ nav .wrap{padding:0 12px}
 <div style="font-size:32px;margin-bottom:8px">🤖</div>
 <div style="font-size:14px;font-weight:600;color:#eef2ff;margin-bottom:4px">Telegram Alerts</div>
 <div style="font-size:12px;color:#7a85a8;line-height:1.6;margin-bottom:12px">
-Open Telegram and message <b id="tg-bot" style="color:#22d3ee">@your_bot</b> with your username <b style="color:#eef2ff">{{ user.username }}</b><br>
-No token or chat ID needed — it just works.
+Click the button below to open Telegram and connect instantly.
 </div>
+<a id="tg-link" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:10px 20px;border-radius:8px;text-decoration:none;margin-bottom:12px">🔄 Loading bot...</a>
 <div id="tg-status" style="font-size:12px;font-weight:600;padding:8px 16px;border-radius:6px;display:inline-block"></div>
 </div>
 </div>
@@ -383,9 +383,14 @@ async function loadSettings(){
 const r=await fetch('/api/settings');const d=await r.json()
 const ci=d.telegram_chat_id||''
 const ts=document.getElementById('tg-status')
-if(ci){ts.textContent='✅ Linked';ts.style.background='rgba(52,211,153,.1)';ts.style.color='#34d399'}
-else{ts.textContent='Not linked — message the bot';ts.style.background='rgba(82,88,122,.1)';ts.style.color='#7a85a8'}
-fetch('/api/bot-info').then(r=>r.json()).then(b=>{if(b.enabled&&b.username)document.getElementById('tg-bot').textContent='@'+b.username})
+const tl=document.getElementById('tg-link')
+if(ci){ts.textContent='✅ Linked';ts.style.background='rgba(52,211,153,.1)';ts.style.color='#34d399';tl.style.display='none'}
+else{ts.textContent='⬇ Click to connect';ts.style.background='rgba(34,211,238,.1)';ts.style.color='#22d3ee';tl.style.display='inline-flex'}
+fetch('/api/bot-info').then(r=>r.json()).then(b=>{
+if(b.enabled&&b.username){
+tl.textContent='✈ Open @'+b.username;tl.href='https://t.me/'+b.username+'?start={{ user.id }}';tl.style.background='#22d3ee';tl.style.color='#000'
+}else{tl.textContent='❌ Bot not configured';tl.style.background='rgba(248,113,113,.1)';tl.style.color='#f87171';tl.style.pointerEvents='none'}
+})
 document.getElementById('s-sl').value=d.slack_webhook||''
 document.getElementById('s-dc').value=d.discord_webhook||''
 document.getElementById('s-wh').value=d.webhook_url||''
