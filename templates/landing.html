@@ -1,11 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OpenTrack-Manager — Open Source Uptime Monitoring</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/ui.css">
+﻿{% extends "base.html" %}
+{% set body_class = "public-shell" %}
+{% set active_page = "home" %}
+{% set page_title = "OpenTrack-Manager - Open Source Uptime Monitoring" %}
+{% block extra_head %}
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -126,28 +123,15 @@ nav .container{padding:0 16px}
 .cta p{font-size:14px}
 footer{padding:24px 16px;font-size:11px}
 }
-
 </style>
-</head>
-<body class="public-shell">
-
-<nav>
-<div class="container">
-<a href="/" class="logo"><span class="dot"></span>OpenTrack-Manager</a>
-<div class="nav-r">
-
-<a href="/login">Log in</a>
-<a href="/register" class="btn-nav" style="padding:8px 20px;border-radius:8px;font-size:13px;font-weight:600">Get started</a>
-</div>
-</div>
-</nav>
-
+{% endblock %}
+{% block content %}
 <section class="hero">
 <div class="hero-bg"></div>
 <div class="hero-grid"></div>
 <div class="container" style="position:relative;z-index:2">
 <div class="hero-in">
-<div class="badge">Open source · MIT license</div>
+<div class="badge">Open source | MIT license</div>
 <h1>Monitor uptime, alerts,<br>and security from one place. <span class="g">Instantly.</span></h1>
 <p>Track monitors, incidents, vault entries, and authenticator codes in a single self-hosted workspace with clean alerts and a fast workflow.</p>
 <div class="hero-btns">
@@ -264,18 +248,13 @@ footer{padding:24px 16px;font-size:11px}
 <h2>Set it up once, then keep everything in view.</h2>
 <p>Self-hosted or cloud. Open source. Free to start.</p>
 <a href="/register" class="btn btn-p">Create free account</a>
-<div class="fine">MIT licensed · No credit card · Unlimited monitors on self-hosted</div>
+<div class="fine">MIT licensed | No credit card | Unlimited monitors on self-hosted</div>
 </div>
 </section>
-
-<footer>
-Powered by <a href="/">OpenTrack-Manager</a> · Open source · MIT License
-</footer>
-
+{% endblock %}
+{% block scripts %}
 <script>
 const o=new IntersectionObserver(e=>{e.forEach(i=>{if(i.isIntersecting)i.target.classList.add('vis')})},{threshold:.1});
 document.querySelectorAll('.fi').forEach(e=>o.observe(e));
 </script>
-
-</body>
-</html>
+{% endblock %}

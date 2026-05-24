@@ -1,13 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Authenticator – OpenTrack-Manager</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/ui.css">
-<script>window.APP_LOCKED={{ 'true' if locked else 'false' }};</script>
-<script src="/static/app.js" defer></script>
+﻿{% extends "base.html" %}
+{% set body_class = "app-shell" %}
+{% set active_page = "authenticator" %}
+{% set page_title = "Authenticator - OpenTrack-Manager" %}
+{% block extra_head %}
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:100vh}
@@ -66,7 +61,7 @@ nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items
 .ac-card{background:linear-gradient(135deg,#0f0f1e 0%,#14142a 100%);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:18px;transition:all .25s;position:relative;overflow:hidden}
 .ac-card:hover{border-color:rgba(34,211,238,.12);box-shadow:0 4px 24px rgba(0,0,0,.2);transform:translateY(-1px)}
 .ac-card.fav{border-color:rgba(251,191,36,.15)}
-.ac-card.fav::before{content:'★';position:absolute;top:8px;right:10px;font-size:14px;color:#fbbf24}
+.ac-card.fav::before{content:'â˜…';position:absolute;top:8px;right:10px;font-size:14px;color:#fbbf24}
 .ac-card .ah{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .ac-card .ah .ai{width:36px;height:36px;border-radius:8px;background:rgba(34,211,238,.08);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#22d3ee;flex-shrink:0}
 .ac-card .ah .an{flex:1;min-width:0}
@@ -162,32 +157,12 @@ nav .wrap{padding:0 12px}
 #tt{font-size:12px;padding:10px 20px}
 }
 </style>
-<link rel="stylesheet" href="/static/ui.css">
-</head>
-<body class="app-shell">
-
-<nav>
-<div class="wrap">
-<a href="/dashboard" class="logo"><span class="d"></span>OpenTrack-Manager</a>
-<div class="nav-c">
-<a href="/dashboard">Dashboard</a>
-<a href="/incidents">Incidents</a>
-<a href="/vault">Vault</a>
-<a href="/authenticator" class="active">Authenticator</a>
-<a href="/analytics">Analytics</a>
-<a href="/status/{{ user.username }}">Status</a>
-</div>
-<div class="nav-r">
-<span class="u">{{ user.username }}</span>
-<a href="/logout" class="lo">Log out</a>
-</div>
-</div>
-</nav>
-
+{% endblock %}
+{% block content %}
 <div class="p">
 <div class="page-title">
 <div>
-<h1>🔐 Authenticator</h1>
+<h1>ðŸ” Authenticator</h1>
 <div class="sub">Store TOTP accounts, pin important entries, and copy codes quickly when needed.</div>
 </div>
 <div class="actions">
@@ -203,24 +178,24 @@ nav .wrap{padding:0 12px}
 <div class="card-note">Use the manual key tab for direct entry or paste an <code>otpauth://</code> URI to prefill the account details.</div>
 
 <div class="search-bar">
-<span class="si">🔍</span>
+<span class="si">ðŸ”</span>
 <input id="searchInput" placeholder="Search by account or issuer..." oninput="filterAccounts()">
 </div>
 
 <div class="sb-wrap">
 <div class="sb" id="categorySidebar">
-<button class="si act" data-cat="all" onclick="switchCategory('all',this)"><span class="ic">📋</span> All<span class="cnt" id="cnt-all">0</span></button>
-<button class="si" data-cat="Work" onclick="switchCategory('Work',this)"><span class="ic">💼</span> Work<span class="cnt" id="cnt-Work">0</span></button>
-<button class="si" data-cat="Personal" onclick="switchCategory('Personal',this)"><span class="ic">👤</span> Personal<span class="cnt" id="cnt-Personal">0</span></button>
-<button class="si" data-cat="Finance" onclick="switchCategory('Finance',this)"><span class="ic">💰</span> Finance<span class="cnt" id="cnt-Finance">0</span></button>
-<button class="si" data-cat="Social" onclick="switchCategory('Social',this)"><span class="ic">🌐</span> Social<span class="cnt" id="cnt-Social">0</span></button>
-<button class="si" data-cat="" onclick="switchCategory('',this)"><span class="ic">📁</span> Uncategorized<span class="cnt" id="cnt-">0</span></button>
+<button class="si act" data-cat="all" onclick="switchCategory('all',this)"><span class="ic">ðŸ“‹</span> All<span class="cnt" id="cnt-all">0</span></button>
+<button class="si" data-cat="Work" onclick="switchCategory('Work',this)"><span class="ic">ðŸ’¼</span> Work<span class="cnt" id="cnt-Work">0</span></button>
+<button class="si" data-cat="Personal" onclick="switchCategory('Personal',this)"><span class="ic">ðŸ‘¤</span> Personal<span class="cnt" id="cnt-Personal">0</span></button>
+<button class="si" data-cat="Finance" onclick="switchCategory('Finance',this)"><span class="ic">ðŸ’°</span> Finance<span class="cnt" id="cnt-Finance">0</span></button>
+<button class="si" data-cat="Social" onclick="switchCategory('Social',this)"><span class="ic">ðŸŒ</span> Social<span class="cnt" id="cnt-Social">0</span></button>
+<button class="si" data-cat="" onclick="switchCategory('',this)"><span class="ic">ðŸ“</span> Uncategorized<span class="cnt" id="cnt-">0</span></button>
 </div>
 
 <div class="ac" id="acContainer">
 <div class="ac-grid" id="acGrid"></div>
 <div class="em" id="acEmpty" style="display:none">
-<div class="ei">🔑</div>
+<div class="ei">ðŸ”‘</div>
 <div class="et">No accounts found</div>
 <div class="es">Click + Add TOTP to add your first two-factor account.</div>
 </div>
@@ -249,7 +224,7 @@ nav .wrap{padding:0 12px}
 <div class="f"><label>Digits</label><select id="adg"><option value="6">6</option><option value="8">8</option></select></div>
 <div class="f"><label>Period (s)</label><select id="ape"><option value="30">30</option><option value="60">60</option></select></div>
 </div>
-<div class="f"><label>Category</label><select id="aca"><option value="">None</option><option value="Work">💼 Work</option><option value="Personal">👤 Personal</option><option value="Finance">💰 Finance</option><option value="Social">🌐 Social</option></select></div>
+<div class="f"><label>Category</label><select id="aca"><option value="">None</option><option value="Work">ðŸ’¼ Work</option><option value="Personal">ðŸ‘¤ Personal</option><option value="Finance">ðŸ’° Finance</option><option value="Social">ðŸŒ Social</option></select></div>
 <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#7a85a8;cursor:pointer"><input type="checkbox" id="afv"> Pin to top (Favorite)</label>
 </div>
 <div class="tc" id="atab2">
@@ -267,7 +242,8 @@ nav .wrap{padding:0 12px}
 </div>
 
 <div id="tt"></div>
-
+{% endblock %}
+{% block scripts %}
 <script>
 function toast(m,ty){
 const n=document.getElementById('tt');n.textContent=m;n.className=''
@@ -335,20 +311,20 @@ card.innerHTML=`
 <div class="ai">${initial}</div>
 <div class="an">
 <div class="anm">${catDot}${a.name}</div>
-<div class="ais">${issuer}${a.category?` · ${a.category}`:''}</div>
+<div class="ais">${issuer}${a.category?` - ${a.category}`:''}</div>
 </div>
 </div>
 <div class="acd">
-<div class="cd" id="cd-${a.id}" onclick="copyCode(${a.id})">${a.current_code||'—'}</div>
+<div class="cd" id="cd-${a.id}" onclick="copyCode(${a.id})">${a.current_code||'-'}</div>
 <div class="cr-wrap">
 <div class="cr"><div class="cr-fill" id="cr-${a.id}" style="width:${(a.remaining/a.period)*100}%"></div></div>
 <span class="cr-txt" id="cr-txt-${a.id}">${a.remaining}s</span>
 </div>
 </div>
 <div class="aa">
-<button class="ab cp" onclick="copyCode(${a.id})">📋 Copy</button>
+<button class="ab cp" onclick="copyCode(${a.id})">ðŸ“‹ Copy</button>
 <button class="ab fv" onclick="toggleFav(${a.id})">${a.favorite?'★':'☆'}</button>
-<button class="ab" onclick="deleteAcct(${a.id})">🗑</button>
+<button class="ab" onclick="deleteAcct(${a.id})">ðŸ—‘</button>
 </div>
 `
 grid.appendChild(card)
@@ -412,7 +388,7 @@ const url=id?'/api/authenticator/'+id:'/api/authenticator'
 const method=id?'PUT':'POST'
 const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
 const x=await r.json()
-if(x.ok){closeModal();toast(id?'Updated ✓':'Saved ✓','ok');loadAccounts()}
+if(x.ok){closeModal();toast(id?'Updated':'Saved','ok');loadAccounts()}
 else toast(x.error||'Failed','er')
 }catch(e){toast('Network error','er')}
 btn.textContent='Add Account'
@@ -600,5 +576,4 @@ setInterval(updateTimers,1000)
 }
 document.getElementById('autoCopyBtn').textContent='Auto-copy: '+(localStorage.getItem('autoCopyOtp')==='1'?'On':'Off')
 </script>
-</body>
-</html>
+{% endblock %}

@@ -136,7 +136,11 @@ async def home(request: Request):
     token = request.cookies.get("token")
     if token:
         return RedirectResponse("/dashboard")
-    return templates.TemplateResponse(request, "landing.html")
+    return templates.TemplateResponse(request, "landing.html", {
+        "body_class": "public-shell",
+        "active_page": "home",
+        "page_title": "OpenTrack-Manager - Open Source Uptime Monitoring",
+    })
 
 # ── Auth Routes ──────────────────────────────────────
 @app.get("/login")
@@ -222,7 +226,13 @@ async def logout(request: Request):
 @app.get("/dashboard")
 async def dashboard(request: Request, user=Depends(get_current_user_raw)):
     locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "index.html", {"user": user, "locked": locked})
+    return templates.TemplateResponse(request, "index.html", {
+        "user": user,
+        "locked": locked,
+        "body_class": "app-shell",
+        "active_page": "dashboard",
+        "page_title": "Dashboard - OpenTrack-Manager",
+    })
 
 @app.get("/status/{username}")
 async def status_page(request: Request, username: str):
@@ -247,17 +257,35 @@ async def status_page(request: Request, username: str):
 @app.get("/incidents")
 async def incidents_page(request: Request, user=Depends(get_current_user_raw)):
     locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "incidents.html", {"user": user, "locked": locked})
+    return templates.TemplateResponse(request, "incidents.html", {
+        "user": user,
+        "locked": locked,
+        "body_class": "app-shell",
+        "active_page": "incidents",
+        "page_title": "Incidents - OpenTrack-Manager",
+    })
 
 @app.get("/vault")
 async def vault_page(request: Request, user=Depends(get_current_user_raw)):
     locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "vault.html", {"user": user, "locked": locked})
+    return templates.TemplateResponse(request, "vault.html", {
+        "user": user,
+        "locked": locked,
+        "body_class": "app-shell",
+        "active_page": "vault",
+        "page_title": "Vault - OpenTrack-Manager",
+    })
 
 @app.get("/authenticator")
 async def authenticator_page(request: Request, user=Depends(get_current_user_raw)):
     locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "authenticator.html", {"user": user, "locked": locked})
+    return templates.TemplateResponse(request, "authenticator.html", {
+        "user": user,
+        "locked": locked,
+        "body_class": "app-shell",
+        "active_page": "authenticator",
+        "page_title": "Authenticator - OpenTrack-Manager",
+    })
 
 @app.get("/analytics")
 async def analytics_page(request: Request, user=Depends(get_current_user_raw)):

@@ -1,13 +1,8 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard – OpenTrack-Manager</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/ui.css">
-<script>window.APP_LOCKED={{ 'true' if locked else 'false' }};</script>
-<script src="/static/app.js" defer></script>
+﻿{% extends "base.html" %}
+{% set body_class = "app-shell" %}
+{% set active_page = "dashboard" %}
+{% set page_title = "Dashboard - OpenTrack-Manager" %}
+{% block extra_head %}
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:100vh}
@@ -228,28 +223,8 @@ nav .wrap{padding:0 12px}
 #tt{left:16px;right:16px;bottom:16px;text-align:center;font-size:12px;padding:10px 16px}
 }
 </style>
-<link rel="stylesheet" href="/static/ui.css">
-</head>
-<body class="app-shell">
-
-<nav>
-<div class="wrap">
-<a href="/dashboard" class="logo"><span class="d"></span>OpenTrack-Manager</a>
-<div class="nav-c">
-<a href="/dashboard" class="active">Dashboard</a>
-<a href="/incidents">Incidents</a>
-<a href="/vault">Vault</a>
-<a href="/authenticator">Authenticator</a>
-<a href="/analytics">Analytics</a>
-<a href="/status/{{ user.username }}">Status</a>
-</div>
-<div class="nav-r">
-<span class="u">{{ user.username }}</span>
-<a href="/logout" class="lo">Log out</a>
-</div>
-</div>
-</nav>
-
+{% endblock %}
+{% block content %}
 <div class="p">
 <div class="page-title">
 <div>
@@ -366,7 +341,8 @@ Click the button below to open Telegram and connect instantly.
 </div>
 
 <div id="tt"></div>
-
+{% endblock %}
+{% block scripts %}
 <script>
 function toast(m,err){
 const n=document.getElementById('tt');n.textContent=m;n.classList.add('s');n.classList.toggle('e',!!err)
@@ -589,5 +565,4 @@ loadSettings();loadMonitors()
 setInterval(loadMonitors,30000)
 }
 </script>
-</body>
-</html>
+{% endblock %}
