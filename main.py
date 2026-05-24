@@ -220,17 +220,21 @@ async def add_monitor(request: Request, user=Depends(get_current_user)):
     if not url.startswith("http") and data.get("type","http") in ("http","ssl"):
         url = "https://" + url
     headers = data.get("custom_headers", {})
+    tags = data.get("tags", "")
+    if isinstance(tags, list):
+        tags = ",".join(tags)
     async with aiosqlite.connect(DB) as db:
         await db.execute("""
             INSERT INTO monitors (user_id, name, url, type, keyword, port, interval, is_public,
-                custom_headers, method, expected_status, maintenance_from, maintenance_to)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                custom_headers, method, expected_status, maintenance_from, maintenance_to, tags)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         """, (
             user["id"], data.get("name", url), url, data.get("type","http"),
             data.get("keyword",""), data.get("port", 0), data.get("interval", 60),
             1 if data.get("is_public") else 0,
             json.dumps(headers), data.get("method","GET"), data.get("expected_status", 0),
             data.get("maintenance_from",""), data.get("maintenance_to",""),
+            tags,
         ))
         await db.commit()
     return {"ok": True}
@@ -239,11 +243,14 @@ async def add_monitor(request: Request, user=Depends(get_current_user)):
 async def update_monitor(monitor_id: int, request: Request, user=Depends(get_current_user)):
     data = await request.json()
     headers = data.get("custom_headers", {})
+    tags = data.get("tags", "")
+    if isinstance(tags, list):
+        tags = ",".join(tags)
     async with aiosqlite.connect(DB) as db:
         await db.execute("""
             UPDATE monitors SET name=?, url=?, type=?, keyword=?, port=?, interval=?,
             is_public=?, custom_headers=?, method=?, expected_status=?,
-            maintenance_from=?, maintenance_to=?
+            maintenance_from=?, maintenance_to=?, tags=?
             WHERE id=? AND user_id=?
         """, (
             data.get("name",""), data.get("url",""), data.get("type","http"),
@@ -251,7 +258,7 @@ async def update_monitor(monitor_id: int, request: Request, user=Depends(get_cur
             1 if data.get("is_public") else 0, json.dumps(headers),
             data.get("method","GET"), data.get("expected_status",0),
             data.get("maintenance_from",""), data.get("maintenance_to",""),
-            monitor_id, user["id"],
+            tags, monitor_id, user["id"],
         ))
         await db.commit()
     return {"ok": True}

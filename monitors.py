@@ -187,13 +187,20 @@ async def process_monitor(m: dict):
   now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
   prev_status = m["status"]
 
+  # update response history (keep last 20)
+  history = json.loads(m.get("response_history", "[]"))
+  if elapsed is not None:
+    history.append(elapsed)
+    history = history[-20:]
+  history_json = json.dumps(history)
+
   async with aiosqlite.connect(DB) as db:
     if is_up:
       await db.execute("""
         UPDATE monitors SET status='up', last_check=?, response_time=?,
         down_since=NULL, notified=0,
-        uptime_count=uptime_count+1 WHERE id=?
-      """, (now, elapsed, m["id"]))
+        uptime_count=uptime_count+1, response_history=? WHERE id=?
+      """, (now, elapsed, history_json, m["id"]))
       if m["type"] == "ssl" and status_code:
         ssl_val = status_code if isinstance(status_code, str) else str(status_code)
         await db.execute("UPDATE monitors SET ssl_expiry=? WHERE id=?", (ssl_val, m["id"]))
@@ -212,8 +219,8 @@ async def process_monitor(m: dict):
       down_since = m["down_since"] or now
       await db.execute("""
         UPDATE monitors SET status='down', last_check=?, response_time=?,
-        down_since=?, down_count=down_count+1 WHERE id=?
-      """, (now, elapsed, down_since, m["id"]))
+        down_since=?, down_count=down_count+1, response_history=? WHERE id=?
+      """, (now, elapsed, down_since, history_json, m["id"]))
       if not m["notified"]:
         status_text = status_code if status_code else "N/A"
         await notify_all(m, f"🔴 *DOWN ALERT*\n🔗 `{m['url']}`\n❌ {status_text}\n🕐 {now}")

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard – OpenTrack-Manager</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:100vh}
@@ -30,7 +30,8 @@ nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items
 .p{max-width:1200px;margin:0 auto;padding:32px 24px}
 
 .st{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
-.st .c{background:linear-gradient(135deg,#0f0f1e 0%,#13132a 100%);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+.st .c{background:linear-gradient(135deg,#0f0f1e 0%,#13132a 100%);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:20px;position:relative;overflow:hidden;transition:all .3s}
+.st .c:hover{transform:translateY(-2px);border-color:rgba(34,211,238,.12)}
 .st .c::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(34,211,238,.3),transparent)}
 .st .c .l{font-size:11px;font-weight:600;color:#52587a;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:4px}
 .st .c .v{font-size:32px;font-weight:800;letter-spacing:-1.5px;line-height:1.1}
@@ -41,9 +42,9 @@ nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items
 .t{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
 .btn{font-family:'Inter',sans-serif;font-size:12px;font-weight:600;padding:9px 18px;border-radius:8px;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
 .btn-p{background:#22d3ee;color:#000;box-shadow:0 0 20px rgba(34,211,238,.08)}
-.btn-p:hover{box-shadow:0 0 30px rgba(34,211,238,.2)}
+.btn-p:hover{box-shadow:0 0 30px rgba(34,211,238,.2);transform:translateY(-1px)}
 .btn-s{background:transparent;color:#7a85a8;border:1px solid rgba(255,255,255,.06)}
-.btn-s:hover{color:#eef2ff;border-color:rgba(255,255,255,.12)}
+.btn-s:hover{color:#eef2ff;border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.02)}
 .btn-d{color:#f87171;border:1px solid rgba(248,113,113,.15);background:transparent}
 .btn-d:hover{background:rgba(248,113,113,.06);border-color:rgba(248,113,113,.3)}
 .btn:disabled{opacity:.5;cursor:not-allowed;pointer-events:none}
@@ -71,45 +72,55 @@ nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items
 .sh .st{font-size:11px;font-weight:600;color:#52587a;text-transform:uppercase;letter-spacing:1.5px}
 .sh .lu{font-size:11px;color:#52587a}
 
+.tg-h{display:flex;align-items:center;gap:8px;margin:24px 0 10px;padding:0 4px}
+.tg-h:first-of-type{margin-top:0}
+.tg-h .tg-d{width:3px;height:16px;border-radius:2px;background:#22d3ee;flex-shrink:0}
+.tg-h .tg-n{font-size:12px;font-weight:700;color:#eef2ff;letter-spacing:-.2px;text-transform:uppercase}
+.tg-h .tg-c{font-size:10px;font-weight:600;color:#52587a;background:rgba(255,255,255,.04);padding:2px 8px;border-radius:4px}
+
 .ml{display:flex;flex-direction:column;gap:8px}
-.mc{background:linear-gradient(135deg,#0f0f1e 0%,#10101e 100%);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:16px 20px;display:grid;grid-template-columns:10px 1fr auto auto auto;align-items:center;gap:16px;transition:all .2s}
-.mc:hover{border-color:rgba(34,211,238,.12);box-shadow:0 4px 20px rgba(0,0,0,.2)}
+.mc{background:linear-gradient(135deg,#0f0f1e 0%,#10101e 100%);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:14px 18px;display:grid;grid-template-columns:10px 1fr auto auto auto;align-items:center;gap:14px;transition:all .25s cubic-bezier(.4,0,.2,1)}
+.mc:hover{border-color:rgba(34,211,238,.15);box-shadow:0 0 0 1px rgba(34,211,238,.06),0 4px 24px rgba(0,0,0,.3);transform:translateY(-1px)}
 .mc.u{border-left:3px solid #34d399}
-.mc.d{border-left:3px solid #f87171}
+.mc.d{border-left:3px solid #f87171;background:linear-gradient(135deg,#1a0a0a 0%,#10101e 100%)}
 .mc.p{border-left:3px solid #52587a}
-.sd{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sd{width:8px;height:8px;border-radius:50%;flex-shrink:0;transition:all .3s}
 .sd.u{background:#34d399;box-shadow:0 0 8px #34d399}
-.sd.d{background:#f87171;box-shadow:0 0 8px #f87171}
+.sd.d{background:#f87171;box-shadow:0 0 8px #f87171;animation:blink-d 1.5s ease-in-out infinite}
+@keyframes blink-d{0%,100%{opacity:1}50%{opacity:.4}}
 .sd.p{background:#52587a}
-.nm{font-size:14px;font-weight:600;color:#eef2ff}
-.nu{font-size:11px;color:#52587a;margin-top:2px}
+.nm{font-size:14px;font-weight:600;color:#eef2ff;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nu{font-size:11px;color:#52587a;margin-top:2px;word-break:break-all}
 .nm2{font-size:11px;color:#52587a;margin-top:3px}
-.bg{font-size:9px;font-weight:600;padding:2px 6px;border-radius:3px;border:1px solid;margin-left:6px;vertical-align:middle}
-.b-http{color:#22d3ee;border-color:rgba(34,211,238,.3)}
-.b-ssl{color:#f472b6;border-color:rgba(244,114,182,.3)}
-.b-port{color:#a78bfa;border-color:rgba(167,139,250,.3)}
-.b-dns{color:#fbbf24;border-color:rgba(251,191,36,.3)}
-.b-ping{color:#fb923c;border-color:rgba(251,146,60,.3)}
-.b-udp{color:#34d399;border-color:rgba(52,211,153,.3)}
-.b-keyword{color:#e879f9;border-color:rgba(232,121,249,.3)}
-.uc{text-align:right;min-width:60px;font-size:12px;color:#52587a}
+.bg{font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;border:1px solid;letter-spacing:.3px}
+.b-http{color:#22d3ee;border-color:rgba(34,211,238,.3);background:rgba(34,211,238,.04)}
+.b-ssl{color:#f472b6;border-color:rgba(244,114,182,.3);background:rgba(244,114,182,.04)}
+.b-port{color:#a78bfa;border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.04)}
+.b-dns{color:#fbbf24;border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.04)}
+.b-ping{color:#fb923c;border-color:rgba(251,146,60,.3);background:rgba(251,146,60,.04)}
+.b-udp{color:#34d399;border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.04)}
+.b-keyword{color:#e879f9;border-color:rgba(232,121,249,.3);background:rgba(232,121,249,.04)}
+.tg{font-size:8px;font-weight:600;padding:1px 6px;border-radius:3px;background:rgba(255,255,255,.04);color:#7a85a8;border:1px solid rgba(255,255,255,.04)}
+.uc{text-align:right;min-width:70px;font-size:12px;color:#52587a}
 .uv{font-size:16px;font-weight:700;display:block}
 .uv.hi{color:#34d399}
 .uv.md{color:#fbbf24}
 .uv.lo{color:#f87171}
-.rc{text-align:right;min-width:60px}
+.rc{text-align:right;min-width:80px}
 .rv{font-size:14px;font-weight:600;display:block}
 .rv.fs{color:#34d399}
 .rv.md{color:#fbbf24}
 .rv.sl{color:#f87171}
-.rl{font-size:9px;color:#52587a}
+.rl{font-size:9px;color:#52587a;display:block}
+.sv{display:inline-block;vertical-align:middle;margin-left:8px}
 .ma{display:flex;gap:4px}
 .ma .bs{background:transparent;border:1px solid rgba(255,255,255,.06);border-radius:4px;color:#7a85a8;font-size:11px;padding:4px 8px;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
 .ma .bs:hover{color:#eef2ff;border-color:#7a85a8;background:rgba(255,255,255,.04)}
 .ma .bs.dg{color:#f87171;border-color:rgba(248,113,113,.2)}
 .ma .bs.dg:hover{background:rgba(248,113,113,.06);border-color:#f87171}
 
-.em{text-align:center;padding:60px 20px;color:#52587a;border:1px dashed rgba(255,255,255,.06);border-radius:12px}
+.em{text-align:center;padding:60px 20px;color:#52587a;border:1px dashed rgba(255,255,255,.06);border-radius:12px;transition:all .3s}
+.em:hover{border-color:rgba(34,211,238,.1)}
 .em .ei{font-size:32px;margin-bottom:10px;opacity:.5}
 .em .et{font-size:14px;font-weight:600;margin-bottom:2px;color:#7a85a8}
 .em .es{font-size:12px}
@@ -131,12 +142,14 @@ nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items
 .vc .va .vb.dg:hover{background:rgba(248,113,113,.06);border-color:#f87171}
 .vpw{cursor:pointer;border-bottom:1px dashed rgba(255,255,255,.15)}
 
-#tt{position:fixed;bottom:24px;right:24px;background:#0f0f1e;border:1px solid rgba(34,211,238,.2);color:#22d3ee;font-size:13px;padding:12px 24px;border-radius:10px;z-index:999;transform:translateY(100px);opacity:0;transition:all .3s cubic-bezier(.4,0,.2,1);font-weight:600}
+#tt{position:fixed;bottom:24px;right:24px;background:#0f0f1e;border:1px solid rgba(34,211,238,.2);color:#22d3ee;font-size:13px;padding:12px 24px;border-radius:10px;z-index:999;transform:translateY(100px);opacity:0;transition:all .3s cubic-bezier(.4,0,.2,1);font-weight:600;backdrop-filter:blur(8px)}
 #tt.s{transform:translateY(0);opacity:1}
+#tt.e{background:#1a0a0a;border-color:rgba(248,113,113,.2);color:#f87171}
 
 .mo{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
 .mo.o{display:flex}
-.m{background:#0f0f1e;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:32px;width:100%;max-width:540px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.m{background:#0f0f1e;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:32px;width:100%;max-width:540px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.5);animation:modalIn .25s cubic-bezier(.4,0,.2,1)}
+@keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
 .m .mt{font-size:18px;font-weight:800;margin-bottom:4px;color:#eef2ff;letter-spacing:-.3px}
 .m .ms{font-size:12px;color:#52587a;margin-bottom:20px}
 .mg{display:flex;flex-direction:column;gap:16px}
@@ -146,6 +159,13 @@ nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items
 .mg .f textarea{min-height:60px;resize:vertical}
 .mg .f .h{font-size:9px;color:#52587a;margin-top:4px;line-height:1.3}
 .ma2{display:flex;gap:10px;margin-top:24px}
+
+/* filter bar */
+.fb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.fb .fl{font-size:11px;font-weight:500;padding:4px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.06);background:transparent;color:#7a85a8;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.fb .fl:hover{color:#eef2ff;border-color:#7a85a8}
+.fb .fl.act{background:#22d3ee;color:#000;border-color:#22d3ee;font-weight:600}
+.fb .fl.act:hover{box-shadow:0 0 16px rgba(34,211,238,.15)}
 
 @media(max-width:900px){
 nav .wrap{padding:0 16px}
@@ -235,8 +255,10 @@ nav .wrap{padding:0 12px}
 <div class="t">
 <button class="btn btn-p" onclick="openModal()">+ New Monitor</button>
 <button class="btn btn-s" onclick="toggleSettings()">Notifications</button>
-<button class="btn btn-s" onclick="loadMonitors()">Refresh</button>
+<button class="btn btn-s" onclick="loadMonitors()">⟳ Refresh</button>
 </div>
+
+<div class="fb" id="fb"></div>
 
 <div class="sp" id="sp">
 <div class="t">Notification Channels</div>
@@ -268,18 +290,7 @@ nav .wrap{padding:0 12px}
 </div>
 </div>
 
-<div class="sh">
-<div class="st">Monitors</div>
-<span class="lu" id="lu">—</span>
-</div>
-
-<div class="ml" id="ml">
-<div class="em" id="em">
-<div class="ei">◎</div>
-<div class="et">No monitors yet</div>
-<div class="es">Click + New Monitor to add your first check</div>
-</div>
-</div>
+<div id="mlContainer"></div>
 
 </div>
 
@@ -301,7 +312,7 @@ nav .wrap{padding:0 12px}
 <option value="keyword">Keyword</option>
 </select></div>
 </div>
-<div class="f" id="uf"><label>URL / Host</label><input id="m-u" placeholder="https://example.com"></div>
+<div class="f" id="uf"><label>URL / Host</label><input id="m-u" placeholder="https://example.com" oninput="autoDetectType()"></div>
 <div class="f" id="pf" style="display:none"><label>Port</label><input id="m-p" type="number" placeholder="80"></div>
 <div class="f" id="kf" style="display:none"><label>Keyword</label><input id="m-k" placeholder="OK"><div class="h">Check page for this text</div></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -310,6 +321,7 @@ nav .wrap{padding:0 12px}
 </div>
 <div class="f" id="hf" style="display:none"><label>Custom Headers</label><input id="m-h" placeholder='{"Authorization":"Bearer xyz"}'></div>
 <div class="f"><label>Check Interval</label><select id="m-i"><option value="30">30 seconds</option><option value="60" selected>60 seconds</option><option value="300">5 minutes</option></select></div>
+<div class="f"><label>Tags</label><input id="m-tg" placeholder="api,production,backend"><div class="h">Comma-separated tags for grouping</div></div>
 <div class="f"><label>Maintenance Window</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="m-mf" type="datetime-local"><input id="m-mt" type="datetime-local"></div><div class="h">Alerts suppressed during this window</div></div>
 </div>
 <div class="ma2">
@@ -322,8 +334,9 @@ nav .wrap{padding:0 12px}
 <div id="tt"></div>
 
 <script>
-function toast(m){
-const n=document.getElementById('tt');n.textContent=m;n.classList.add('s');setTimeout(()=>n.classList.remove('s'),3000)
+function toast(m,err){
+const n=document.getElementById('tt');n.textContent=m;n.classList.add('s');n.classList.toggle('e',!!err)
+setTimeout(()=>n.classList.remove('s'),3000)
 }
 function openModal(){document.getElementById('mo').classList.add('o')}
 function closeModal(){document.getElementById('mo').classList.remove('o')}
@@ -342,6 +355,20 @@ document.getElementById('mef').style.display=v==='http'?'block':'none'
 document.getElementById('sf').style.display=v==='http'?'block':'none'
 document.getElementById('hf').style.display=v==='http'?'block':'none'
 document.getElementById('uf').style.display=v!=='port'&&v!=='udp'?'block':'none'
+}
+function autoDetectType(){
+const url=document.getElementById('m-u').value.trim(),sel=document.getElementById('m-ty')
+const u=url.toLowerCase()
+if(u.startsWith('https://')||u.startsWith('http://')){sel.value='http';toggleFields();return}
+if(u.startsWith('tcp://')){sel.value='port';document.getElementById('m-p').value=u.split('/')[2]?u.split(':')[1]||'80':'80';toggleFields();return}
+if(u.startsWith('udp://')){sel.value='udp';toggleFields();return}
+}
+function sparkline(data,maxW=60,h=20){
+if(!data||data.length<2)return''
+const min=Math.min(...data),max=Math.max(...data),range=max-min||1
+const w=Math.min(data.length*4,maxW),pts=data.map((v,i)=>`${(i/(data.length-1))*w},${h-((v-min)/range)*(h-4)}`).join(' ')
+const col=range<200?'#34d399':range<800?'#fbbf24':'#f87171'
+return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="sv"><polyline fill="none" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`
 }
 
 async function loadSettings(){
@@ -375,35 +402,37 @@ toast('Settings saved');document.getElementById('sp').classList.remove('o')
 async function testNotify(){
 toast('Sending test...')
 const r=await fetch('/api/notify/test',{method:'POST'});const d=await r.json()
-toast(d.ok?'Test sent!':'Failed')
+toast(d.ok?'Test sent!':'Failed',!d.ok)
 }
 
 async function addMonitor(){
-  const btn=document.getElementById('crt-btn'),txt=document.getElementById('crt-txt')
-  btn.disabled=true;txt.textContent='Creating...'
-  const d={
-    name:document.getElementById('m-n').value.trim()||document.getElementById('m-u').value.trim(),
-    url:document.getElementById('m-u').value.trim(),
-    type:document.getElementById('m-ty').value,
-    keyword:document.getElementById('m-k').value.trim(),
-    port:parseInt(document.getElementById('m-p').value)||0,
-    interval:parseInt(document.getElementById('m-i').value)||60,
-    method:document.getElementById('m-me').value||'GET',
-    expected_status:parseInt(document.getElementById('m-st').value)||0,
-    custom_headers:{},
-    maintenance_from:document.getElementById('m-mf').value||'',
-    maintenance_to:document.getElementById('m-mt').value||'',
-  }
-  const h=document.getElementById('m-h').value.trim()
-  if(h){try{d.custom_headers=JSON.parse(h)}catch(e){toast('Invalid JSON headers');btn.disabled=false;txt.textContent='Create Monitor';return}}
-  if(!d.url&&d.type!=='port'&&d.type!=='udp'){toast('URL required');btn.disabled=false;txt.textContent='Create Monitor';return}
-  const r=await fetch('/api/monitors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
-  const x=await r.json()
-  if(x.ok){closeModal();toast('Monitor added');await loadMonitors()}
-  else toast(x.error)
-  btn.disabled=false;txt.textContent='Create Monitor'
+const btn=document.getElementById('crt-btn'),txt=document.getElementById('crt-txt')
+btn.disabled=true;txt.textContent='Creating...'
+const d={
+name:document.getElementById('m-n').value.trim()||document.getElementById('m-u').value.trim(),
+url:document.getElementById('m-u').value.trim(),
+type:document.getElementById('m-ty').value,
+keyword:document.getElementById('m-k').value.trim(),
+port:parseInt(document.getElementById('m-p').value)||0,
+interval:parseInt(document.getElementById('m-i').value)||60,
+method:document.getElementById('m-me').value||'GET',
+expected_status:parseInt(document.getElementById('m-st').value)||0,
+custom_headers:{},
+maintenance_from:document.getElementById('m-mf').value||'',
+maintenance_to:document.getElementById('m-mt').value||'',
+tags:document.getElementById('m-tg').value.trim(),
+}
+const h=document.getElementById('m-h').value.trim()
+if(h){try{d.custom_headers=JSON.parse(h)}catch(e){toast('Invalid JSON headers',1);btn.disabled=false;txt.textContent='Create Monitor';return}}
+if(!d.url&&d.type!=='port'&&d.type!=='udp'){toast('URL required',1);btn.disabled=false;txt.textContent='Create Monitor';return}
+const r=await fetch('/api/monitors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
+const x=await r.json()
+if(x.ok){closeModal();toast('Monitor added');await loadMonitors()}
+else toast(x.error,1)
+btn.disabled=false;txt.textContent='Create Monitor'
 }
 async function deleteMonitor(id){
+if(!confirm('Delete this monitor?'))return
 await fetch('/api/monitors/'+id,{method:'DELETE'})
 toast('Removed');await loadMonitors()
 }
@@ -416,6 +445,22 @@ function uptimePct(m){const t=(m.uptime_count||0)+(m.down_count||0);if(!t)return
 function respClass(m){if(!m)return'';if(m<400)return'fs';if(m<1000)return'md';return'sl'}
 function uptimeClass(p){if(p>=99)return'hi';if(p>=90)return'md';return'lo'}
 function badgeClass(t){return'b-'+t}
+function parseTags(m){const t=m.tags||'';return t?t.split(',').map(s=>s.trim()).filter(Boolean):[]}
+
+let curFilter='all'
+function setFilter(f){
+curFilter=f
+document.querySelectorAll('.fb .fl').forEach(b=>b.classList.toggle('act',b.dataset.filter===f))
+const msgs=document.querySelectorAll('.tg-h,.mc')
+msgs.forEach(el=>{
+const g=el.dataset.group||''
+if(f==='all'||g===f||(!g&&f==='untagged'))el.style.display=''
+else if(el.classList.contains('mc')){
+const tags=el.dataset.tags?el.dataset.tags.split(','):[]
+el.style.display=tags.includes(f)?'':'none'
+}else el.style.display='none'
+})
+}
 
 async function loadMonitors(){
 const r=await fetch('/api/monitors');const ms=await r.json()
@@ -427,32 +472,65 @@ document.getElementById('t').textContent=ms.length
 document.getElementById('u').textContent=up
 document.getElementById('d').textContent=dn
 document.getElementById('a').textContent=av?av+'ms':'—'
-document.getElementById('lu').textContent='Updated '+new Date().toLocaleTimeString()
-const l=document.getElementById('ml')
-l.querySelectorAll('.mc').forEach(c=>c.remove())
-document.getElementById('em').style.display=ms.length?'none':'block'
+
+const fb=document.getElementById('fb')
+fb.innerHTML='<button class="fl act" data-filter="all" onclick="setFilter(\'all\')">All</button>'
+const allTags=[...new Set(ms.flatMap(m=>parseTags(m)))]
+allTags.forEach(t=>{const b=document.createElement('button');b.className='fl';b.dataset.filter=t;b.textContent=t;b.onclick=()=>setFilter(t);fb.appendChild(b)})
+fb.innerHTML+='<button class="fl" data-filter="untagged" onclick="setFilter(\'untagged\')">Untagged</button>'
+
+const groups={}
 ms.forEach(m=>{
+const tags=parseTags(m)
+if(tags.length){tags.forEach(t=>{if(!groups[t])groups[t]=[];groups[t].push(m)})}
+else{if(!groups['__untagged'])groups['__untagged']=[];groups['__untagged'].push(m)}
+})
+
+const c=document.getElementById('mlContainer')
+const hasUntagged=groups['__untagged']&&groups['__untagged'].length
+const groupNames=Object.keys(groups).filter(g=>g!=='__untagged').sort()
+let html=''
+if(!ms.length){
+html=`<div class="em" id="em"><div class="ei">◎</div><div class="et">No monitors yet</div><div class="es">Click + New Monitor to add your first check</div></div>`
+}else{
+html=`<div class="sh"><div class="st">Monitors</div><span class="lu" id="lu">Updated ${new Date().toLocaleTimeString()}</span></div>`
+groupNames.forEach(gn=>{
+const items=groups[gn]
+html+=`<div class="tg-h"><div class="tg-d"></div><div class="tg-n">${gn}</div><span class="tg-c">${items.length}</span></div>`
+items.forEach(m=>{html+=renderCard(m)})
+})
+if(hasUntagged){
+html+=`<div class="tg-h"><div class="tg-d" style="background:#52587a"></div><div class="tg-n" style="color:#7a85a8">Untagged</div><span class="tg-c">${groups['__untagged'].length}</span></div>`
+groups['__untagged'].forEach(m=>{html+=renderCard(m)})
+}
+}
+c.innerHTML=html
+}
+
+function renderCard(m){
 const p=uptimePct(m)
-const c=document.createElement('div')
-c.className='mc '+(m.status==='up'?'u':m.status==='down'?'d':'p')
-const ex=m.ssl_expiry?' | SSL: '+m.ssl_expiry:''
-c.innerHTML=`
-<div class="sd ${m.status==='up'?'u':m.status==='down'?'d':'p'}"></div>
+const tags=parseTags(m)
+const h=JSON.parse(m.response_history||'[]')
+const s=sparkline(h)
+const cls=m.status==='up'?'u':m.status==='down'?'d':'p'
+const tgHtml=tags.length?tags.map(t=>`<span class="tg">${t}</span>`).join(' '):''
+const ex=m.ssl_expiry?` | SSL: ${m.ssl_expiry}`:''
+return`<div class="mc ${cls}" data-tags="${tags.join(',')}">
+<div class="sd ${cls}"></div>
 <div>
-<div class="nm">${m.name||m.url}<span class="bg ${badgeClass(m.type)}">${m.type.toUpperCase()}</span></div>
+<div class="nm">${m.name||m.url}<span class="bg ${badgeClass(m.type)}">${m.type.toUpperCase()}</span>${tgHtml}</div>
 <div class="nu">${m.url}</div>
 <div class="nm2">${m.last_check?'Last: '+m.last_check:'Pending...'}${m.down_since?' | Down Since: '+m.down_since:''}${ex}</div>
 </div>
 <div class="uc">${p!==null?`<span class="uv ${uptimeClass(p)}">${p}%</span>uptime`:'<span class="uv" style="color:#52587a">—</span>'}</div>
-<div class="rc"><span class="rv ${respClass(m.response_time)}">${m.response_time?m.response_time+'ms':'—'}</span><span class="rl">response</span></div>
+<div class="rc"><span class="rv ${respClass(m.response_time)}">${m.response_time?m.response_time+'ms':'—'}</span><span class="rl">response${s}</span></div>
 <div class="ma">
-<button class="bs" onclick="checkNow(${m.id})">Refresh</button>
-<button class="bs dg" onclick="deleteMonitor(${m.id})">Delete</button>
+<button class="bs" onclick="checkNow(${m.id})">⟳</button>
+<button class="bs dg" onclick="deleteMonitor(${m.id})">✕</button>
 </div>
-`
-l.appendChild(c)
-})
+</div>`
 }
+
 loadSettings();loadMonitors()
 setInterval(loadMonitors,30000)
 </script>

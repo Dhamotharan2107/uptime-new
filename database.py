@@ -92,6 +92,8 @@ async def init_db():
             ("maintenance_from", "monitors", "TEXT DEFAULT ''"),
             ("maintenance_to", "monitors", "TEXT DEFAULT ''"),
             ("root_cause", "incidents", "TEXT DEFAULT ''"),
+            ("response_history", "monitors", "TEXT DEFAULT '[]'"),
+            ("tags", "monitors", "TEXT DEFAULT ''"),
         ]:
             try:
                 await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ}")
