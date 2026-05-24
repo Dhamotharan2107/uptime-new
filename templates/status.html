@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Status – {{ username }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:100vh}
+
+nav{position:sticky;top:0;z-index:100;background:rgba(8,8,14,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.06)}
+nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;height:60px;justify-content:space-between}
+.logo{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;color:#eef2ff;text-decoration:none}
+.logo .d{width:7px;height:7px;border-radius:50%;background:#22d3ee;box-shadow:0 0 10px #22d3ee;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.nav-c{display:flex;align-items:center;gap:4px}
+.nav-c a{font-size:13px;font-weight:500;color:#7a85a8;padding:6px 14px;border-radius:6px;transition:all .2s;text-decoration:none}
+.nav-c a:hover{color:#eef2ff;background:rgba(255,255,255,.04)}
+.nav-c a.active{color:#22d3ee}
+.nav-r{display:flex;align-items:center;gap:10px}
+.nav-r .u{font-size:12px;color:#7a85a8}
+.nav-r .lo{font-size:12px;font-weight:600;padding:6px 16px;border-radius:6px;border:1px solid rgba(255,255,255,.08);color:#7a85a8;text-decoration:none;transition:all .2s}
+.nav-r .lo:hover{color:#eef2ff;border-color:#7a85a8}
+
+.page{max-width:800px;margin:0 auto;padding:40px 24px}
+.header{text-align:center;margin-bottom:32px}
+.header h1{font-size:26px;font-weight:800;letter-spacing:-.5px;margin-bottom:4px}
+.header .sub{font-size:13px;color:#52587a}
+.overall{text-align:center;padding:24px;background:#0f0f1e;border:1px solid rgba(255,255,255,.06);border-radius:12px;margin-bottom:20px}
+.overall .st{font-size:16px;font-weight:700;letter-spacing:-.3px}
+.overall .st.up{color:#22c55e}
+.overall .st.down{color:#f87171}
+.mr{background:#10101e;border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;transition:border-color .3s}
+.mr:hover{border-color:rgba(34,211,238,.1)}
+.mr.up{border-left:3px solid #22c55e}
+.mr.down{border-left:3px solid #f87171}
+.mr.pending{border-left:3px solid #52587a}
+.ml{display:flex;align-items:center;gap:12px}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot.up{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.dot.down{background:#f87171;box-shadow:0 0 8px #f87171}
+.dot.pending{background:#52587a}
+.mn{font-size:14px;font-weight:600}
+.ms{font-size:12px;font-weight:600}
+.ms.up{color:#22c55e}
+.ms.down{color:#f87171}
+.ms.pending{color:#52587a}
+.empty{text-align:center;padding:60px 20px;color:#52587a;border:1px dashed rgba(255,255,255,.06);border-radius:12px;font-size:13px}
+@media(max-width:900px){
+nav .wrap{padding:0 16px}
+.nav-c a{padding:6px 10px;font-size:12px}
+}
+@media(max-width:768px){
+nav{height:auto}
+nav .wrap{flex-wrap:wrap;padding:0 16px;height:auto;min-height:60px;gap:4px 0}
+.nav-c{order:3;width:100%;overflow-x:auto;padding:6px 0 8px;gap:2px;-webkit-overflow-scrolling:touch}
+.nav-c a{font-size:12px;padding:6px 12px;white-space:nowrap}
+.page{padding:24px 16px}
+.header h1{font-size:22px}
+.header .sub{font-size:12px}
+.overall{padding:20px}
+.mr{padding:12px 14px}
+.mn{font-size:13px}
+.ms{font-size:11px}
+}
+@media(max-width:480px){
+nav .wrap{padding:0 12px}
+.nav-c a{font-size:11px;padding:5px 10px}
+.nav-r .lo{font-size:11px;padding:4px 10px}
+.logo{font-size:15px;gap:6px}
+.logo .d{width:6px;height:6px}
+.page{padding:16px 12px}
+.header h1{font-size:20px}
+.overall{padding:16px}
+.overall .st{font-size:14px}
+.mr{padding:10px 12px;flex-direction:column;align-items:flex-start;gap:6px}
+.mn{font-size:12px}
+.ms{font-size:11px}
+.empty{padding:40px 16px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+<div class="wrap">
+<a href="/dashboard" class="logo"><span class="d"></span>UptimeWatch</a>
+<div class="nav-c">
+<a href="/dashboard">Dashboard</a>
+<a href="/incidents">Incidents</a>
+<a href="/vault">Vault</a>
+<a href="/status/{{ username }}" class="active">Status</a>
+</div>
+<div class="nav-r">
+<a href="/logout" class="lo">Log out</a>
+</div>
+</div>
+</nav>
+
+<div class="page">
+<div class="header">
+<h1>System Status</h1>
+<div class="sub">{{ username }} · Auto-updates every 30s</div>
+</div>
+
+{% if monitors %}
+{% set up_count = monitors | selectattr("status", "equalto", "up") | list | length %}
+{% set all_up = up_count == monitors | length %}
+<div class="overall">
+<div class="st {{ 'up' if all_up else 'down' }}">
+{{ 'All systems operational' if all_up else 'Some systems degraded' }}
+</div>
+</div>
+{% for m in monitors %}
+<div class="mr {{ m.status or 'pending' }}">
+<div class="ml">
+<div class="dot {{ m.status or 'pending' }}"></div>
+<div class="mn">{{ m.name or m.url }}</div>
+</div>
+<div class="ms {{ m.status or 'pending' }}">
+{{ 'Operational' if m.status == 'up' else 'Down' if m.status == 'down' else 'Checking' }}
+</div>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty">No public monitors configured.</div>
+{% endif %}
+</div>
+
+<script>setInterval(()=>location.reload(),30000)</script>
+</body>
+</html>

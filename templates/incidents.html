@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Incidents – UptimeWatch</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#08080e;color:#eef2ff;min-height:100vh}
+
+nav{position:sticky;top:0;z-index:100;background:rgba(8,8,14,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.06)}
+nav .wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;height:60px;justify-content:space-between}
+.logo{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;color:#eef2ff;text-decoration:none}
+.logo .d{width:7px;height:7px;border-radius:50%;background:#22d3ee;box-shadow:0 0 10px #22d3ee;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.nav-c{display:flex;align-items:center;gap:4px}
+.nav-c a{font-size:13px;font-weight:500;color:#7a85a8;padding:6px 14px;border-radius:6px;transition:all .2s;text-decoration:none}
+.nav-c a:hover{color:#eef2ff;background:rgba(255,255,255,.04)}
+.nav-c a.active{color:#22d3ee}
+.nav-r{display:flex;align-items:center;gap:10px}
+.nav-r .u{font-size:12px;color:#7a85a8}
+.nav-r .lo{font-size:12px;font-weight:600;padding:6px 16px;border-radius:6px;border:1px solid rgba(255,255,255,.08);color:#7a85a8;text-decoration:none;transition:all .2s}
+.nav-r .lo:hover{color:#eef2ff;border-color:#7a85a8}
+
+.p{max-width:960px;margin:0 auto;padding:32px 24px}
+.p h1{font-size:24px;font-weight:800;letter-spacing:-.5px;margin-bottom:4px}
+.p .sub{font-size:13px;color:#7a85a8;margin-bottom:28px}
+
+.ic{background:#10101e;border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:20px;margin-bottom:10px;border-left:3px solid #f59e0b;transition:all .3s}
+.ic:hover{border-color:rgba(34,211,238,.1)}
+.ic.r{border-left-color:#34d399}
+.ih{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px}
+.in{font-size:14px;font-weight:600}
+.id{font-size:11px;color:#7a85a8}
+.im{font-size:13px;color:#7a85a8;margin-bottom:8px}
+.icu{font-size:13px;color:#eef2ff;background:rgba(255,255,255,.02);padding:10px 14px;border-radius:8px;margin-top:8px;border:1px solid rgba(255,255,255,.06)}
+.ia{display:flex;gap:8px;margin-top:10px}
+.bo{font-size:10px;font-weight:600;padding:3px 10px;border-radius:5px;background:rgba(245,158,11,.1);color:#f59e0b;border:1px solid rgba(245,158,11,.2)}
+.br{font-size:10px;font-weight:600;padding:3px 10px;border-radius:5px;background:rgba(52,211,153,.1);color:#34d399;border:1px solid rgba(52,211,153,.2)}
+.emp{text-align:center;padding:64px 24px;color:#7a85a8;border:1px dashed rgba(255,255,255,.06);border-radius:12px}
+.emp .ei{font-size:40px;margin-bottom:12px;opacity:.5}
+.emp .et{font-size:14px;font-weight:600}
+
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:center;justify-content:center}
+.mo.o{display:flex}
+.m{background:#10101e;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:28px;width:100%;max-width:460px}
+.m .mt{font-size:16px;font-weight:700;margin-bottom:16px;color:#22d3ee}
+.f{margin-bottom:16px}
+.f label{font-size:11px;font-weight:600;color:#7a85a8;display:block;margin-bottom:4px}
+.f textarea{width:100%;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);border-radius:8px;color:#eef2ff;font-size:14px;padding:10px 14px;outline:none;min-height:80px;resize:vertical;font-family:'Inter',sans-serif;transition:all .2s}
+.f textarea:focus{border-color:#22d3ee}
+.ma2{display:flex;gap:10px;margin-top:6px}
+.btn{font-family:'Inter',sans-serif;font-size:12px;font-weight:600;padding:9px 18px;border-radius:8px;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-p{background:#22d3ee;color:#000}
+.btn-p:hover{box-shadow:0 0 24px rgba(34,211,238,.2)}
+.btn-s{background:transparent;color:#7a85a8;border:1px solid rgba(255,255,255,.06)}
+.btn-s:hover{color:#eef2ff;border-color:#7a85a8}
+@media(max-width:900px){
+nav .wrap{padding:0 16px}
+.nav-c a{padding:6px 10px;font-size:12px}
+}
+@media(max-width:768px){
+nav{height:auto}
+nav .wrap{flex-wrap:wrap;padding:0 16px;height:auto;min-height:60px;gap:4px 0}
+.nav-c{order:3;width:100%;overflow-x:auto;padding:6px 0 8px;gap:2px;-webkit-overflow-scrolling:touch}
+.nav-c a{font-size:12px;padding:6px 12px;white-space:nowrap}
+.nav-r .u{display:none}
+.p{padding:24px 16px}
+.p h1{font-size:20px}
+.p .sub{font-size:12px;margin-bottom:20px}
+.ic{padding:16px}
+.id{font-size:10px;margin-top:4px}
+.m{max-width:94vw;padding:24px 20px}
+}
+@media(max-width:480px){
+nav .wrap{padding:0 12px}
+.nav-c a{font-size:11px;padding:5px 10px}
+.nav-r .lo{font-size:11px;padding:4px 10px}
+.logo{font-size:15px;gap:6px}
+.logo .d{width:6px;height:6px}
+.p{padding:16px 12px}
+.p h1{font-size:18px}
+.ic{padding:14px}
+.in{font-size:13px}
+.im{font-size:12px}
+.icu{font-size:12px;padding:8px 12px}
+.emp{padding:40px 16px}
+.emp .ei{font-size:30px}
+.emp .et{font-size:13px}
+.btn{font-size:11px;padding:7px 14px}
+.m{max-width:100vw;border-radius:0;padding:20px 16px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+<div class="wrap">
+<a href="/dashboard" class="logo"><span class="d"></span>UptimeWatch</a>
+<div class="nav-c">
+<a href="/dashboard">Dashboard</a>
+<a href="/incidents" class="active">Incidents</a>
+<a href="/vault">Vault</a>
+<a href="/status/{{ user.username }}">Status</a>
+</div>
+<div class="nav-r">
+<span class="u">{{ user.username }}</span>
+<a href="/logout" class="lo">Log out</a>
+</div>
+</div>
+</nav>
+
+<div class="p">
+<h1>Incidents</h1>
+<div class="sub">Track downtime events and root causes</div>
+<div id="il"></div>
+</div>
+
+<div class="mo" id="mo">
+<div class="m">
+<div class="mt">Resolve Incident</div>
+<input type="hidden" id="ri">
+<div class="f"><label>Root Cause</label><textarea id="rc" placeholder="e.g. DNS misconfiguration, server restart..."></textarea></div>
+<div class="ma2">
+<button class="btn btn-p" onclick="resolveIncident()">Resolve</button>
+<button class="btn btn-s" onclick="closeModal()">Cancel</button>
+</div>
+</div>
+</div>
+
+<script>
+function openResolve(i){document.getElementById('ri').value=i;document.getElementById('mo').classList.add('o')}
+function closeModal(){document.getElementById('mo').classList.remove('o')}
+function durationStr(s){if(!s)return'ongoing';const h=Math.floor(s/3600);const m=Math.floor((s%3600)/60);const se=s%60;if(h)return h+'h '+m+'m';if(m)return m+'m '+se+'s';return se+'s'}
+async function resolveIncident(){
+const i=document.getElementById('ri').value
+const c=document.getElementById('rc').value.trim()
+await fetch('/api/incidents/'+i+'/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({root_cause:c})})
+closeModal();document.getElementById('rc').value='';loadIncidents()
+}
+async function loadIncidents(){
+const r=await fetch('/api/incidents');const is=await r.json()
+const l=document.getElementById('il');l.innerHTML=''
+if(!is.length){l.innerHTML='<div class="emp"><div class="ei">✓</div><div class="et">No incidents recorded</div></div>';return}
+is.forEach((i,idx)=>{
+const c=document.createElement('div')
+c.style.animationDelay=(idx*.08)+'s'
+c.className='ic'+(i.ended_at?' r':'')
+c.innerHTML=`
+<div class="ih">
+<div><span class="in">${i.monitor_name||i.monitor_url}</span> <span class="${i.ended_at?'br':'bo'}">${i.ended_at?'RESOLVED':'OPEN'}</span></div>
+<div class="id">${i.started_at}${i.ended_at?' → '+i.ended_at:''}</div>
+</div>
+<div class="im">Duration: ${i.duration?durationStr(i.duration):'—'}${i.ended_at?'':' | ⚠ Still ongoing'}</div>
+${i.root_cause?'<div class="icu">🔍 Root cause: '+i.root_cause+'</div>':''}
+${!i.ended_at?'<div class="ia"><button class="btn btn-p" onclick="openResolve('+i.id+')">Resolve</button></div>':''}
+`
+l.appendChild(c)
+})
+}
+loadIncidents()
+setInterval(loadIncidents,30000)
+</script>
+</body>
+</html>
