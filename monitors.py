@@ -1,15 +1,17 @@
-import httpx, asyncio, time, socket, ssl, dns.resolver, json, smtplib
+import httpx, asyncio, time, socket, ssl, dns.resolver, json, smtplib, os
 from datetime import datetime, UTC
 from email.mime.text import MIMEText
 import aiosqlite
 
 DB = "uptime.db"
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 
 async def send_telegram(token: str, chat_id: str, text: str):
-  if not token or not chat_id: return
+  t = token or BOT_TOKEN
+  if not t or not chat_id: return
   try:
     async with httpx.AsyncClient(timeout=10) as client:
-      await client.post(f"https://api.telegram.org/bot{token}/sendMessage",
+      await client.post(f"https://api.telegram.org/bot{t}/sendMessage",
         json={"chat_id": chat_id, "text": text, "parse_mode": "Markdown"})
   except: pass
 
@@ -49,8 +51,8 @@ def send_email_sync(host: str, port: int, user: str, pwd: str, from_addr: str, t
 
 async def notify_all(u: dict, text: str):
   tasks = []
-  if u.get("telegram_token") and u.get("telegram_chat_id"):
-    tasks.append(send_telegram(u["telegram_token"], u["telegram_chat_id"], text))
+  if u.get("telegram_chat_id"):
+    tasks.append(send_telegram(u.get("telegram_token",""), u["telegram_chat_id"], text))
   if u.get("slack_webhook"):
     tasks.append(send_slack(u["slack_webhook"], text))
   if u.get("discord_webhook"):

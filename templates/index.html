@@ -270,7 +270,10 @@ nav .wrap{padding:0 12px}
 <button class="tb" onclick="switchTab('tab5',this)">Webhook</button>
 </div>
 <div class="tc o" id="tab1">
-<div class="sg"><div class="f"><label>Bot Token</label><input id="s-tk" placeholder="123456:ABCdef..."><div class="h">Get from @BotFather</div></div><div class="f"><label>Chat ID</label><input id="s-ci" placeholder="-100123456789"><div class="h">Message @userinfobot to find yours</div></div></div>
+<div class="sg"><div class="f"><label>Bot Token</label><input id="s-tk" placeholder="123456:ABCdef..."><div class="h">Get from @BotFather. Leave empty to use the global bot.</div></div><div class="f"><label>Chat ID</label><input id="s-ci" placeholder="-100123456789"><div class="h">Auto-linked via bot — or message @userinfobot to find yours</div></div></div>
+<div style="margin-top:8px;padding:8px 12px;background:rgba(34,211,238,.04);border:1px solid rgba(34,211,238,.1);border-radius:6px;font-size:11px;color:#7a85a8">
+💡 <b style="color:#22d3ee">Quick link:</b> Message the Telegram bot with your username "<b style="color:#eef2ff">{{ user.username }}</b>" to auto-link alerts — no token or chat ID needed.
+</div>
 </div>
 <div class="tc" id="tab2">
 <div class="sg">

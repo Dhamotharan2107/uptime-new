@@ -1,0 +1,75 @@
+import asyncio, httpx, aiosqlite, os
+
+DB = "uptime.db"
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "8615967875:AAHlQOjOX-RElvN2wwVfYYah-FQ6ALe-5EA")
+
+async def poll_bot():
+    if not BOT_TOKEN:
+        return
+    print(f"Telegram bot running (token: ...{BOT_TOKEN[-6:]})")
+    offset = 0
+    async with httpx.AsyncClient(timeout=35) as c:
+        while True:
+            try:
+                r = await c.get(
+                    f"https://api.telegram.org/bot{BOT_TOKEN}/getUpdates",
+                    params={"offset": offset, "timeout": 30}
+                )
+                data = r.json()
+                if data.get("ok") and data.get("result"):
+                    for upd in data["result"]:
+                        offset = upd["update_id"] + 1
+                        await handle(upd, c)
+            except Exception as e:
+                print(f"Bot poll error: {e}")
+            await asyncio.sleep(1)
+
+async def handle(upd: dict, c: httpx.AsyncClient):
+    msg = upd.get("message") or upd.get("my_chat_member", {}).get("chat") and {}
+    chat = msg.get("chat", {}) if isinstance(msg, dict) else {}
+    chat_id = chat.get("id")
+    text = (msg.get("text") or "").strip() if isinstance(msg, dict) else ""
+
+    if not chat_id or not text:
+        return
+
+    username = ""
+    if text.startswith("/start"):
+        parts = text.split(None, 1)
+        username = parts[1].strip() if len(parts) > 1 else ""
+    else:
+        username = text
+
+    if not username:
+        await send(c, chat_id, "Send your username to link alerts.\nExample: `/start myusername`")
+        return
+
+    async with aiosqlite.connect(DB) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT * FROM users WHERE username=?", (username,)) as cur:
+            user = await cur.fetchone()
+
+    if user:
+        async with aiosqlite.connect(DB) as db:
+            await db.execute("UPDATE users SET telegram_chat_id=? WHERE id=?", (str(chat_id), user["id"]))
+            await db.commit()
+        await send(c, chat_id,
+            f"✅ Linked to **@{user['username']}**!\n\n"
+            f"You'll now receive downtime alerts here.\n"
+            f"*(You can still set a custom bot token in Dashboard > Notifications)*"
+        )
+        await send(c, chat_id, f"📊 Tracking *{user['username']}* — {user.get('email','')}")
+    else:
+        await send(c, chat_id,
+            f"❌ User '{username}' not found.\n\n"
+            f"Make sure you register at the dashboard first, then send your exact username."
+        )
+
+async def send(c: httpx.AsyncClient, chat_id: int, text: str):
+    try:
+        await c.post(
+            f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+            json={"chat_id": chat_id, "text": text, "parse_mode": "Markdown"}
+        )
+    except:
+        pass

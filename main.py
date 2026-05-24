@@ -22,6 +22,8 @@ DB = "uptime.db"
 async def startup():
     await init_db()
     asyncio.create_task(monitor_worker())
+    from bot import poll_bot
+    asyncio.create_task(poll_bot())
 
 # ── CAPTCHA ──────────────────────────────────────────
 @app.get("/api/captcha")
