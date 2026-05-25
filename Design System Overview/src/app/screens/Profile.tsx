@@ -68,7 +68,7 @@ export default function Profile() {
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userEmail');
     localStorage.removeItem('userName');
-    navigate('/login');
+    window.location.href = '/logout';
   };
 
   const handleSave = () => {

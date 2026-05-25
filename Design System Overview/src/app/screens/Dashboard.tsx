@@ -1,623 +1,320 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity,
-  Accessibility,
-  ArrowUpRight,
-  BadgeCheck,
-  BrainCircuit,
-  Gauge,
-  Layers3,
-  Palette,
-  Rocket,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Key,
+  Lock,
+  Monitor,
+  RefreshCw,
+  Shield,
+  ShieldAlert,
   Sparkles,
-  MonitorSmartphone,
+  XCircle,
 } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import BottomNav from '../components/BottomNav';
 
-type FocusKey = 'all' | 'foundations' | 'components' | 'motion' | 'accessibility';
-
-type MetricCard = {
-  id: string;
+type Summary = {
+  score: number;
   label: string;
-  base: number;
-  swing: number;
-  unit: string;
-  note: string;
-  icon: typeof Sparkles;
-  accent: string;
+  monitors: number;
+  down_monitors: number;
+  vault_entries: number;
+  weak_passwords: number;
+  old_passwords: number;
+  duplicate_passwords: number;
+  missing_2fa: number;
+  authenticator_accounts: number;
 };
 
-const focusOptions: Array<{ id: FocusKey; label: string; color: string }> = [
-  { id: 'all', label: 'All systems', color: 'from-fuchsia-500 to-cyan-400' },
-  { id: 'foundations', label: 'Foundations', color: 'from-violet-500 to-fuchsia-500' },
-  { id: 'components', label: 'Components', color: 'from-cyan-500 to-blue-500' },
-  { id: 'motion', label: 'Motion', color: 'from-amber-400 to-orange-500' },
-  { id: 'accessibility', label: 'Accessibility', color: 'from-emerald-400 to-lime-500' },
-];
-
-const metricCards: MetricCard[] = [
-  {
-    id: 'tokens',
-    label: 'Design tokens',
-    base: 128,
-    swing: 9,
-    unit: 'tokens',
-    note: 'Colors, spacing, radius, and elevation stay in sync across the app.',
-    icon: Palette,
-    accent: 'from-fuchsia-500 to-violet-500',
-  },
-  {
-    id: 'components',
-    label: 'Reusable components',
-    base: 42,
-    swing: 3,
-    unit: 'parts',
-    note: 'Buttons, cards, sheets, and inputs are already normalized.',
-    icon: Layers3,
-    accent: 'from-cyan-500 to-sky-500',
-  },
-  {
-    id: 'motion',
-    label: 'Motion patterns',
-    base: 18,
-    swing: 2,
-    unit: 'states',
-    note: 'Reveal, lift, and pulse behaviors create a consistent rhythm.',
-    icon: Sparkles,
-    accent: 'from-amber-400 to-orange-500',
-  },
-  {
-    id: 'accessibility',
-    label: 'Contrast score',
-    base: 96,
-    swing: 2,
-    unit: '%',
-    note: 'Text, borders, and controls are tuned for comfortable readability.',
-    icon: Accessibility,
-    accent: 'from-emerald-400 to-lime-500',
-  },
-];
-
-const palette = [
-  {
-    name: 'Aurora Violet',
-    value: '#8B5CF6',
-    usage: 'Primary action',
-    gradient: 'from-violet-500 to-fuchsia-500',
-  },
-  {
-    name: 'Signal Cyan',
-    value: '#06B6D4',
-    usage: 'Data, charts, links',
-    gradient: 'from-cyan-500 to-sky-500',
-  },
-  {
-    name: 'Solar Amber',
-    value: '#F59E0B',
-    usage: 'Warnings, emphasis',
-    gradient: 'from-amber-400 to-orange-500',
-  },
-  {
-    name: 'Pulse Rose',
-    value: '#FB7185',
-    usage: 'Alerts and highlights',
-    gradient: 'from-rose-500 to-pink-500',
-  },
-  {
-    name: 'Mint Green',
-    value: '#34D399',
-    usage: 'Success and confirmation',
-    gradient: 'from-emerald-400 to-lime-500',
-  },
-];
-
-const motionTokens = [
-  { label: 'Fade up', value: '180ms', detail: 'Section entrances and quick confirmation states.' },
-  { label: 'Lift hover', value: '240ms', detail: 'Cards subtly float instead of snapping in place.' },
-  { label: 'Pulse ring', value: '2.4s', detail: 'Live indicators breathe without distracting the eye.' },
-  { label: 'Shimmer sweep', value: '3.5s', detail: 'Skeletons and loading surfaces feel premium.' },
-];
-
-const accessibilityTokens = [
-  { label: 'Base text contrast', value: 'AA+', detail: 'Foreground on background stays readable across themes.' },
-  { label: 'Focus states', value: 'Visible', detail: 'Inputs and buttons keep a clear outline for keyboard users.' },
-  { label: 'Tap targets', value: '48px', detail: 'Controls remain easy to hit on small screens.' },
-  { label: 'Reduced motion', value: 'Supported', detail: 'Animations are decorative and non-blocking.' },
-];
-
-const insightByFocus: Record<Exclude<FocusKey, 'all'>, string> = {
-  foundations:
-    'Foundation tokens are the strongest leverage point. Tighten spacing and elevation here before adding more components.',
-  components:
-    'Component reuse is high, but the system would benefit from stronger hierarchy on cards and action surfaces.',
-  motion:
-    'Motion is currently clean and restrained. A little more staggered timing will make the interface feel intentional.',
-  accessibility:
-    'Accessibility is in good shape. The next step is increasing semantic feedback for live state changes.',
+type MonitorRow = {
+  id: number;
+  name: string;
+  url: string;
+  status: string;
+  last_checked?: string;
+  response_time?: number;
 };
 
-function formatChange(value: number) {
-  return value > 0 ? `+${value}` : `${value}`;
-}
+type AlertItem = {
+  type: string;
+  title: string;
+  detail: string;
+};
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const userName = localStorage.getItem('userName') || 'User';
   const firstName = userName.split(' ')[0];
-  const [activeFocus, setActiveFocus] = useState<FocusKey>('all');
-  const [tick, setTick] = useState(0);
-  const [summary, setSummary] = useState<{ score: number; label: string; monitors: number; down_monitors: number; vault_entries: number; weak_passwords: number; missing_2fa: number; authenticator_accounts: number } | null>(null);
-  const [alerts, setAlerts] = useState<Array<{ type: string; title: string; detail: string }>>([]);
+
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [monitors, setMonitors] = useState<MonitorRow[]>([]);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  const load = async (showLoading = true) => {
+    if (showLoading) setLoading(true);
+    try {
+      const [summaryRes, monitorsRes, alertsRes] = await Promise.all([
+        fetch('/api/security/summary'),
+        fetch('/api/monitors'),
+        fetch('/api/security/alerts'),
+      ]);
+      if (summaryRes.ok) setSummary(await summaryRes.json());
+      if (monitorsRes.ok) setMonitors(await monitorsRes.json());
+      if (alertsRes.ok) setAlerts(await alertsRes.json());
+      setLastUpdated(new Date());
+    } finally {
+      if (showLoading) setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setTick((value) => value + 1);
-    }, 2200);
-
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        setLoading(true);
-        const [summaryRes, alertsRes] = await Promise.all([
-          fetch('/api/security/summary'),
-          fetch('/api/security/alerts'),
-        ]);
-        if (!summaryRes.ok || !alertsRes.ok) return;
-        const [summaryJson, alertsJson] = await Promise.all([summaryRes.json(), alertsRes.json()]);
-        if (!alive) return;
-        setSummary(summaryJson);
-        setAlerts(alertsJson);
-      } finally {
-        if (alive) setLoading(false);
-      }
-    };
     load();
-    return () => {
-      alive = false;
-    };
+    const interval = setInterval(() => load(false), 30000);
+    return () => clearInterval(interval);
   }, []);
 
-  const heroState = useMemo(() => {
-    const titles: Record<FocusKey, { title: string; subtitle: string; badge: string }> = {
-      all: {
-        title: 'Design System Overview',
-        subtitle: summary
-          ? `Live score ${summary.score}/100 with ${summary.monitors} monitors and ${summary.vault_entries} vault items.`
-          : 'A live snapshot of the visual language, component inventory, and motion rules that keep the product consistent.',
-        badge: summary ? summary.label : 'Live system',
-      },
-      foundations: {
-        title: 'Foundation layer',
-        subtitle:
-          'Token decisions for color, spacing, typography, and elevation define the entire product mood.',
-        badge: 'Tokens in motion',
-      },
-      components: {
-        title: 'Component library',
-        subtitle:
-          'Reusable surfaces and controls carry the product architecture across every screen.',
-        badge: 'Reusable parts',
-      },
-      motion: {
-        title: 'Motion language',
-        subtitle:
-          'Timing, easing, and layered entrance effects make the UI feel responsive without becoming noisy.',
-        badge: 'Animated states',
-      },
-      accessibility: {
-        title: 'Accessible by design',
-        subtitle:
-          'Readable contrast, obvious focus states, and comfortable tap targets keep the system inclusive.',
-        badge: 'Compliance ready',
-      },
-    };
+  const upCount = monitors.filter((m) => m.status === 'up').length;
+  const downCount = monitors.filter((m) => m.status === 'down').length;
+  const unknownCount = monitors.length - upCount - downCount;
+  const allUp = monitors.length > 0 && downCount === 0;
 
-    return titles[activeFocus];
-  }, [activeFocus, summary]);
+  const scoreColor =
+    (summary?.score ?? 0) >= 85
+      ? 'text-success'
+      : (summary?.score ?? 0) >= 65
+      ? 'text-warning'
+      : 'text-destructive';
 
-  const animatedMetrics = metricCards.map((metric, index) => {
-    const value = metric.base + Math.round(Math.sin((tick + index) / 1.7) * metric.swing);
-    const progress = Math.max(0, Math.min(100, value));
-    return { ...metric, value, progress };
-  });
-
-  const activeInsight =
-    activeFocus === 'all'
-      ? summary
-        ? `Your current posture has ${summary.down_monitors} down monitors, ${summary.weak_passwords} weak passwords, and ${summary.missing_2fa} missing 2FA items.`
-        : 'Everything is connected. Use the focus chips below to inspect the system from a different angle.'
-      : insightByFocus[activeFocus];
-
-  const reviewItems = [
-    {
-      label: 'Color depth',
-      icon: Palette,
-      value: `${96 + (tick % 4)}%`,
-      tone: 'from-fuchsia-500 to-violet-500',
-      detail: summary ? `${summary.monitors} monitors are reflected in the active visual system.` : 'Gradients and surface colors are carrying the visual hierarchy.',
-    },
-    {
-      label: 'Component reuse',
-      icon: Layers3,
-      value: `${87 + (tick % 5)}%`,
-      tone: 'from-cyan-500 to-sky-500',
-      detail: summary ? `${summary.vault_entries} vault entries and ${summary.authenticator_accounts || 0} auth records are available.` : 'Most screens can be assembled from a stable base set.',
-    },
-    {
-      label: 'Interaction polish',
-      icon: Rocket,
-      value: `${73 + (tick % 6)}%`,
-      tone: 'from-amber-400 to-orange-500',
-      detail: alerts.length ? alerts[0].title : 'Small motion cues and hover lift keep the interface feeling alive.',
-    },
-  ];
+  const alertColor = (type: string) => {
+    if (type === 'danger') return 'border-destructive/30 bg-destructive/10 text-destructive';
+    if (type === 'warning') return 'border-warning/30 bg-warning/10 text-warning';
+    return 'border-success/30 bg-success/10 text-success';
+  };
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-fuchsia-500/25 blur-3xl float-animation" />
-        <div className="absolute right-[-6rem] top-28 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl float-animation" style={{ animationDelay: '1.2s' }} />
-        <div className="absolute bottom-0 left-[-5rem] h-72 w-72 rounded-full bg-amber-400/15 blur-3xl float-animation" style={{ animationDelay: '2.1s' }} />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.08),transparent_34%),linear-gradient(180deg,rgba(8,12,24,0.92),rgba(8,12,24,1))]" />
+        <div className="absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-fuchsia-500/20 blur-3xl" />
+        <div className="absolute right-[-6rem] top-28 h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl" />
       </div>
 
-      <div className="relative z-10 space-y-6 p-4 sm:p-6">
-        <section className="relative overflow-hidden rounded-[28px] border border-white/10 bg-card/70 p-6 shadow-[0_28px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl slide-up">
-          <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(139,92,246,0.18),rgba(6,182,212,0.12),rgba(251,113,133,0.10))]" />
-          <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
-          <div className="absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/10 blur-2xl" />
+      <div className="relative z-10 space-y-5 p-4 sm:p-6">
 
-          <div className="relative grid gap-6 lg:grid-cols-[1.25fr_0.75fr] lg:items-center">
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-foreground/80">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.85)]" />
-                  {heroState.badge}
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-fuchsia-500/20 to-cyan-400/20 px-3 py-1 text-xs font-medium text-foreground/80">
-                  <BadgeCheck size={14} />
-                  Live React surface
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">
-                  Hello, {firstName}
-                </p>
-                <h1 className="max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">
-                  {heroState.title}
-                </h1>
-                <p className="max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-                  {heroState.subtitle}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {focusOptions.map((option) => {
-                  const active = activeFocus === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setActiveFocus(option.id)}
-                      className={`group inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-300 ${
-                        active
-                          ? 'border-white/20 bg-white text-background shadow-[0_0_30px_rgba(255,255,255,0.25)]'
-                          : 'border-white/10 bg-white/5 text-foreground/75 hover:border-white/20 hover:bg-white/10'
-                      }`}
-                    >
-                      <span className={`h-2 w-2 rounded-full bg-gradient-to-r ${option.color}`} />
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="relative">
-              <div className="absolute inset-0 rounded-[24px] bg-gradient-to-br from-fuchsia-500/30 via-cyan-400/10 to-amber-400/20 blur-2xl" />
-              <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-[#0c1122]/90 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                      Current focus
-                    </p>
-                    <h2 className="mt-2 text-2xl font-semibold">{heroState.badge}</h2>
-                  </div>
-                  <div className="rounded-full bg-white/5 p-3">
-                    <Sparkles className="text-cyan-300" size={22} />
-                  </div>
-                </div>
-
-                <div className="mt-6 grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl bg-white/5 p-4">
-                    <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                      <Activity size={14} />
-                      Sync
-                    </div>
-                    <div className="mt-3 text-2xl font-semibold">{98 + (tick % 2)}%</div>
-                    <p className="mt-1 text-sm text-muted-foreground">Components aligned</p>
-                  </div>
-                  <div className="rounded-2xl bg-white/5 p-4">
-                    <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                      <Gauge size={14} />
-                      Rhythm
-                    </div>
-                    <div className="mt-3 text-2xl font-semibold">{71 + (tick % 9)}%</div>
-                    <p className="mt-1 text-sm text-muted-foreground">Motion confidence</p>
-                  </div>
-                </div>
-
-                <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Last sync</span>
-                    <span>{3 + (tick % 5)}s ago</span>
-                  </div>
-                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-cyan-400 to-amber-400 transition-all duration-700"
-                      style={{ width: `${68 + (tick % 20)}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+        {/* Header */}
+        <section className="flex items-center justify-between">
+          <div>
+            <p className="text-sm text-muted">Welcome back,</p>
+            <h1 className="text-2xl font-semibold">{firstName}</h1>
           </div>
+          <button
+            onClick={() => load()}
+            className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-card-surface2 transition-transform active:scale-95"
+            title="Refresh"
+          >
+            <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+          </button>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {animatedMetrics.map((metric, index) => {
-            const Icon = metric.icon;
-            return (
-              <article
-                key={metric.id}
-                className="reveal-up rounded-[24px] border border-white/10 bg-card/75 p-5 shadow-[0_20px_45px_rgba(0,0,0,0.25)] backdrop-blur-md"
-                style={{ animationDelay: `${index * 0.08}s` }}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">{metric.label}</p>
-                    <div className="mt-2 flex items-end gap-2">
-                      <span className="text-3xl font-semibold">{metric.value}</span>
-                      <span className="pb-1 text-sm text-muted-foreground">{metric.unit}</span>
-                    </div>
-                  </div>
-                  <div className={`rounded-2xl bg-gradient-to-br ${metric.accent} p-3 shadow-[0_10px_30px_rgba(0,0,0,0.3)]`}>
-                    <Icon size={20} className="text-white" />
-                  </div>
-                </div>
-                <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className={`h-full rounded-full bg-gradient-to-r ${metric.accent} transition-all duration-1000`}
-                    style={{ width: `${metric.progress}%` }}
-                  />
-                </div>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">{metric.note}</p>
-              </article>
-            );
-          })}
-        </section>
-
-        <section className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-          <article className="rounded-[28px] border border-white/10 bg-card/75 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.25)] backdrop-blur-md slide-up">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm uppercase tracking-[0.22em] text-muted-foreground">
-                  Color system
-                </p>
-                <h2 className="mt-2 text-2xl font-semibold">High-contrast gradients with purpose</h2>
-              </div>
-              <div className="hidden rounded-full border border-white/10 bg-white/5 p-3 sm:block">
-                <Palette size={20} className="text-fuchsia-300" />
-              </div>
-            </div>
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {palette.map((item, index) => (
-                <div
-                  key={item.name}
-                  className="group overflow-hidden rounded-[22px] border border-white/10 bg-white/[0.05] p-4 transition-all duration-300 hover:-translate-y-1 hover:bg-white/[0.08]"
-                  style={{ animationDelay: `${index * 0.05}s` }}
-                >
-                  <div className={`h-24 rounded-[18px] bg-gradient-to-br ${item.gradient} shadow-[0_20px_45px_rgba(0,0,0,0.25)]`} />
-                  <div className="mt-4 flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">{item.usage}</p>
-                    </div>
-                    <span className="rounded-full border border-white/10 bg-white/5 px-2 py-1 font-mono text-xs text-foreground/80">
-                      {item.value}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="rounded-[28px] border border-white/10 bg-card/75 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.25)] backdrop-blur-md slide-up">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm uppercase tracking-[0.22em] text-muted-foreground">
-                  Live review
-                </p>
-                <h2 className="mt-2 text-2xl font-semibold">Signals worth attention</h2>
-              </div>
-              <div className="rounded-full bg-white/5 p-3">
-                <BrainCircuit size={20} className="text-cyan-300" />
-              </div>
-            </div>
-
-            <div className="mt-6 space-y-3">
-              {reviewItems.map((item, index) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={item.label}
-                    className="flex items-center gap-4 rounded-[20px] border border-white/10 bg-white/5 p-4"
-                    style={{ animationDelay: `${index * 0.06}s` }}
-                  >
-                    <div className={`rounded-2xl bg-gradient-to-br ${item.tone} p-3 shadow-[0_12px_30px_rgba(0,0,0,0.25)]`}>
-                      <Icon size={18} className="text-white" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="font-medium">{item.label}</p>
-                        <span className="text-sm font-semibold text-foreground/90">{item.value}</span>
-                      </div>
-                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.detail}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </article>
-        </section>
-
-        <section className="grid gap-4 xl:grid-cols-[0.95fr_1.05fr]">
-          <article className="rounded-[28px] border border-white/10 bg-card/75 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.25)] backdrop-blur-md slide-up">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm uppercase tracking-[0.22em] text-muted-foreground">
-                  Motion tokens
-                </p>
-                <h2 className="mt-2 text-2xl font-semibold">Deliberate animation, not decoration</h2>
-              </div>
-              <div className="rounded-full bg-white/5 p-3">
-                <Sparkles size={20} className="text-amber-300" />
-              </div>
-            </div>
-
-            <div className="mt-6 space-y-3">
-              {motionTokens.map((token, index) => (
-                <div
-                  key={token.label}
-                  className="rounded-[20px] border border-white/10 bg-white/5 p-4"
-                  style={{ animationDelay: `${index * 0.05}s` }}
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <p className="font-medium">{token.label}</p>
-                    <span className="rounded-full bg-gradient-to-r from-fuchsia-500/20 to-cyan-400/20 px-3 py-1 font-mono text-xs">
-                      {token.value}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{token.detail}</p>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="rounded-[28px] border border-white/10 bg-card/75 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.25)] backdrop-blur-md slide-up">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm uppercase tracking-[0.22em] text-muted-foreground">
-                  Accessibility
-                </p>
-                <h2 className="mt-2 text-2xl font-semibold">Checks that keep the system usable</h2>
-              </div>
-              <div className="rounded-full bg-white/5 p-3">
-                <Accessibility size={20} className="text-emerald-300" />
-              </div>
-            </div>
-
-            <div className="mt-6 space-y-3">
-              {accessibilityTokens.map((token, index) => (
-                <div
-                  key={token.label}
-                  className="rounded-[20px] border border-white/10 bg-white/5 p-4"
-                  style={{ animationDelay: `${index * 0.05}s` }}
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <p className="font-medium">{token.label}</p>
-                    <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 font-mono text-xs text-emerald-200">
-                      {token.value}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{token.detail}</p>
-                </div>
-              ))}
-            </div>
-          </article>
-        </section>
-
-        <section className="rounded-[28px] border border-white/10 bg-card/75 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.25)] backdrop-blur-md slide-up">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        {/* Overall status hero */}
+        <section className="relative overflow-hidden rounded-[24px] border border-white/10 bg-card/80 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+          <div className={`absolute inset-0 ${allUp ? 'bg-[linear-gradient(135deg,rgba(52,211,153,0.12),rgba(6,182,212,0.08))]' : 'bg-[linear-gradient(135deg,rgba(239,68,68,0.12),rgba(245,158,11,0.08))]'}`} />
+          <div className="relative flex items-center justify-between gap-4">
             <div>
-                <p className="text-sm uppercase tracking-[0.22em] text-muted-foreground">
-                  System overview
-                </p>
-              <h2 className="mt-2 text-2xl font-semibold">What the live data is saying</h2>
+              <div className="flex items-center gap-2">
+                {allUp ? (
+                  <CheckCircle2 size={22} className="text-success" />
+                ) : downCount > 0 ? (
+                  <XCircle size={22} className="text-destructive" />
+                ) : (
+                  <Clock size={22} className="text-muted" />
+                )}
+                <span className={`text-lg font-semibold ${allUp ? 'text-success' : downCount > 0 ? 'text-destructive' : 'text-muted'}`}>
+                  {monitors.length === 0
+                    ? 'No monitors yet'
+                    : allUp
+                    ? 'All systems operational'
+                    : `${downCount} monitor${downCount > 1 ? 's' : ''} down`}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-muted">
+                {lastUpdated ? `Last checked ${lastUpdated.toLocaleTimeString()}` : 'Loading...'}
+              </p>
             </div>
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-foreground/85 transition-all hover:border-white/20 hover:bg-white/10"
-              onClick={() => setActiveFocus('all')}
-            >
-              Reset focus
-              <ArrowUpRight size={16} />
-            </button>
+            <div className="text-right">
+              <div className="text-3xl font-bold">
+                {upCount}<span className="text-lg text-muted">/{monitors.length}</span>
+              </div>
+              <p className="text-xs text-muted uppercase tracking-wider">Up</p>
+            </div>
           </div>
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-            <div className="rounded-[24px] border border-white/10 bg-[linear-gradient(135deg,rgba(139,92,246,0.18),rgba(6,182,212,0.10),rgba(255,255,255,0.04))] p-5">
-              <div className="flex items-center gap-3">
-                <div className="rounded-2xl bg-white/10 p-3">
-                  <MonitorSmartphone size={20} className="text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Current view</p>
-                  <p className="text-lg font-semibold">{heroState.badge}</p>
-                </div>
-              </div>
-              <p className="mt-4 text-sm leading-7 text-foreground/80">{activeInsight}</p>
-              <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Live refresh cadence</span>
-                  <span className="font-medium">{loading ? 'Syncing...' : 'Every 2.2s'}</span>
-                </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-cyan-400 to-emerald-400 transition-all duration-700"
-                    style={{ width: `${58 + (tick % 34)}%` }}
-                  />
-                </div>
+          {monitors.length > 0 && (
+            <div className="relative mt-4 flex gap-2">
+              <div className="flex-1 overflow-hidden rounded-full bg-white/10 h-2">
+                <div
+                  className="h-full rounded-full bg-success transition-all duration-700"
+                  style={{ width: `${monitors.length ? (upCount / monitors.length) * 100 : 0}%` }}
+                />
               </div>
             </div>
-
-            <div className="space-y-3">
-              {metricCards.map((metric, index) => {
-                const Icon = metric.icon;
-                const value = metric.base + Math.round(Math.sin((tick + index) / 1.7) * metric.swing);
-                return (
-                  <div
-                    key={metric.id}
-                    className="flex items-center gap-4 rounded-[22px] border border-white/10 bg-white/5 p-4"
-                  >
-                    <div className={`rounded-2xl bg-gradient-to-br ${metric.accent} p-3`}>
-                      <Icon size={18} className="text-white" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="font-medium">{metric.label}</p>
-                        <span className="font-mono text-sm text-foreground/80">
-                          {value}
-                          {metric.unit}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>{formatChange((tick % 3) - 1)}</span>
-                        <span>{metric.note}</span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          )}
         </section>
+
+        {/* Stat cards */}
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <button
+            onClick={() => navigate('/monitors')}
+            className="rounded-[18px] border border-white/10 bg-card/75 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 active:scale-95"
+          >
+            <Monitor size={20} className="text-primary mb-2" />
+            <div className="text-2xl font-semibold">{monitors.length}</div>
+            <div className="text-xs text-muted mt-1">Monitors</div>
+          </button>
+
+          <button
+            onClick={() => navigate('/monitors')}
+            className="rounded-[18px] border border-white/10 bg-card/75 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 active:scale-95"
+          >
+            {downCount > 0 ? (
+              <AlertTriangle size={20} className="text-destructive mb-2" />
+            ) : (
+              <Activity size={20} className="text-success mb-2" />
+            )}
+            <div className={`text-2xl font-semibold ${downCount > 0 ? 'text-destructive' : 'text-success'}`}>
+              {downCount}
+            </div>
+            <div className="text-xs text-muted mt-1">Down</div>
+          </button>
+
+          <button
+            onClick={() => navigate('/vault')}
+            className="rounded-[18px] border border-white/10 bg-card/75 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 active:scale-95"
+          >
+            <Lock size={20} className="text-cyan-400 mb-2" />
+            <div className="text-2xl font-semibold">{summary?.vault_entries ?? '—'}</div>
+            <div className="text-xs text-muted mt-1">Vault items</div>
+          </button>
+
+          <button
+            onClick={() => navigate('/authenticator')}
+            className="rounded-[18px] border border-white/10 bg-card/75 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 active:scale-95"
+          >
+            <Key size={20} className="text-amber-400 mb-2" />
+            <div className="text-2xl font-semibold">{summary?.authenticator_accounts ?? '—'}</div>
+            <div className="text-xs text-muted mt-1">2FA accounts</div>
+          </button>
+        </section>
+
+        {/* Security score */}
+        {summary && (
+          <section className="rounded-[24px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {summary.score >= 65 ? (
+                  <Shield size={20} className="text-primary" />
+                ) : (
+                  <ShieldAlert size={20} className="text-destructive" />
+                )}
+                <h2 className="font-semibold">Security Score</h2>
+              </div>
+              <span className={`text-3xl font-bold ${scoreColor}`}>{summary.score}<span className="text-base text-muted font-normal">/100</span></span>
+            </div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+              <div
+                className={`h-full rounded-full transition-all duration-700 ${summary.score >= 85 ? 'bg-success' : summary.score >= 65 ? 'bg-warning' : 'bg-destructive'}`}
+                style={{ width: `${summary.score}%` }}
+              />
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                { label: 'Weak passwords', value: summary.weak_passwords, bad: summary.weak_passwords > 0 },
+                { label: 'Old passwords', value: summary.old_passwords, bad: summary.old_passwords > 0 },
+                { label: 'Duplicates', value: summary.duplicate_passwords, bad: summary.duplicate_passwords > 0 },
+                { label: 'Missing 2FA', value: summary.missing_2fa, bad: summary.missing_2fa > 0 },
+              ].map(({ label, value, bad }) => (
+                <div key={label} className={`rounded-[12px] border px-3 py-2 text-center ${bad ? 'border-destructive/20 bg-destructive/8' : 'border-white/8 bg-white/5'}`}>
+                  <div className={`text-xl font-semibold ${bad ? 'text-destructive' : 'text-success'}`}>{value}</div>
+                  <div className="text-[11px] text-muted mt-0.5">{label}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Alerts */}
+        {alerts.length > 0 && (
+          <section className="rounded-[24px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+            <div className="flex items-center gap-2 mb-4">
+              <Sparkles size={16} className="text-cyan-300" />
+              <h2 className="font-semibold text-sm uppercase tracking-wider text-muted">Security Alerts</h2>
+            </div>
+            <div className="space-y-2">
+              {alerts.map((alert, i) => (
+                <div key={i} className={`rounded-[14px] border px-4 py-3 ${alertColor(alert.type)}`}>
+                  <div className="font-medium text-sm">{alert.title}</div>
+                  <div className="text-xs mt-0.5 opacity-80">{alert.detail}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Recent monitors */}
+        {monitors.length > 0 && (
+          <section className="rounded-[24px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-semibold">Recent Monitors</h2>
+              <button
+                onClick={() => navigate('/monitors')}
+                className="text-sm text-primary hover:underline"
+              >
+                View all
+              </button>
+            </div>
+            <div className="space-y-2">
+              {monitors.slice(0, 5).map((m) => (
+                <div key={m.id} className="flex items-center gap-3 rounded-[14px] border border-white/8 bg-white/5 px-4 py-3">
+                  <div className={`h-2.5 w-2.5 rounded-full flex-shrink-0 ${m.status === 'up' ? 'bg-success shadow-[0_0_8px_rgba(52,211,153,0.6)]' : m.status === 'down' ? 'bg-destructive shadow-[0_0_8px_rgba(239,68,68,0.6)]' : 'bg-muted'} ${m.status === 'up' ? 'animate-pulse' : ''}`} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-sm">{m.name || m.url}</div>
+                    <div className="truncate text-xs text-muted">{m.url}</div>
+                  </div>
+                  {m.response_time != null && (
+                    <span className="text-xs text-muted flex-shrink-0">{m.response_time}ms</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Empty state */}
+        {!loading && monitors.length === 0 && (
+          <section className="rounded-[24px] border border-white/10 bg-card/75 p-8 text-center shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+            <Monitor size={40} className="text-muted mx-auto mb-3" />
+            <h2 className="font-semibold text-lg mb-1">No monitors yet</h2>
+            <p className="text-sm text-muted mb-4">Add your first URL or service to start monitoring uptime.</p>
+            <button
+              onClick={() => navigate('/monitors')}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+            >
+              <Monitor size={16} />
+              Add monitor
+            </button>
+          </section>
+        )}
+
+        {loading && (
+          <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-center text-muted text-sm">
+            Loading dashboard...
+          </div>
+        )}
+
       </div>
 
       <BottomNav />

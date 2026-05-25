@@ -523,11 +523,19 @@ export default function Settings() {
           {telegramStatus && <div className="mt-4 rounded-[14px] border border-white/10 bg-white/5 p-3 text-sm text-muted">{telegramStatus}</div>}
         </section>
 
-        <div className="pt-8 pb-4 text-center">
-          <div className="text-sm text-muted">OpenTracker v2.0</div>
-          <a href="https://inotech.io" target="_blank" rel="noopener noreferrer" className="text-primary text-sm hover:underline">
-            inotech.io
-          </a>
+        <div className="pt-2 pb-4 space-y-3">
+          <button
+            onClick={() => {
+              localStorage.removeItem('isLoggedIn');
+              localStorage.removeItem('userEmail');
+              localStorage.removeItem('userName');
+              window.location.href = '/logout';
+            }}
+            className="w-full flex items-center justify-center gap-2 rounded-[14px] border border-destructive/30 bg-destructive/10 py-3 text-sm font-medium text-destructive hover:bg-destructive/20 transition-colors"
+          >
+            Sign Out
+          </button>
+          <div className="text-center text-sm text-muted">UptimeWatch v2.0</div>
         </div>
       </div>
 

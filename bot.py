@@ -42,7 +42,9 @@ async def poll_bot():
                         offset = upd["update_id"] + 1
                         await handle(upd, c)
             except Exception as e:
-                print(f"Bot poll error: {e}")
+                msg = str(e)
+                if msg:
+                    print(f"Bot poll error: {e}")
             await asyncio.sleep(1)
 
 async def handle(upd: dict, c: httpx.AsyncClient):
