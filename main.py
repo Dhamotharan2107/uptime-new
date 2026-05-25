@@ -1,9 +1,9 @@
 from fastapi import FastAPI, Request, Depends, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.responses import JSONResponse
 import asyncio, os, aiosqlite, json, base64, secrets, string, hashlib, httpx, uuid, re
+from pathlib import Path
 from datetime import datetime, UTC, timedelta
 from cryptography.fernet import Fernet
 from database import init_db
@@ -14,12 +14,18 @@ import pyotp, qrcode, io
 from urllib.parse import quote
 
 os.makedirs("static", exist_ok=True)
-os.makedirs("templates", exist_ok=True)
 
-app = FastAPI()
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR / "Design System Overview" / "dist"))
+FRONTEND_INDEX = FRONTEND_DIST / "index.html"
+FRONTEND_ASSETS = FRONTEND_DIST / "assets"
+
+app = FastAPI(title="Design System Overview")
 app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="templates")
 DB = "uptime.db"
+
+if FRONTEND_ASSETS.exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_ASSETS)), name="frontend-assets")
 
 @app.on_event("startup")
 async def startup():
@@ -125,6 +131,11 @@ def security_label(score: int):
         return "Warning"
     return "Critical"
 
+def _frontend_response():
+    if not FRONTEND_INDEX.exists():
+        raise HTTPException(status_code=500, detail="Frontend build not found")
+    return FileResponse(str(FRONTEND_INDEX))
+
 # ── CAPTCHA ──────────────────────────────────────────
 @app.get("/api/captcha")
 async def captcha():
@@ -132,24 +143,17 @@ async def captcha():
 
 # ── Home / Landing ───────────────────────────────────
 @app.get("/")
-async def home(request: Request):
-    token = request.cookies.get("token")
-    if token:
-        return RedirectResponse("/dashboard")
-    return templates.TemplateResponse(request, "landing.html", {
-        "body_class": "public-shell",
-        "active_page": "home",
-        "page_title": "OpenTrack-Manager - Open Source Uptime Monitoring",
-    })
+async def home():
+    return _frontend_response()
 
 # ── Auth Routes ──────────────────────────────────────
 @app.get("/login")
-async def login_page(request: Request):
-    return templates.TemplateResponse(request, "login.html")
+async def login_page():
+    return _frontend_response()
 
 @app.get("/register")
-async def register_page(request: Request):
-    return templates.TemplateResponse(request, "register.html")
+async def register_page():
+    return _frontend_response()
 
 @app.post("/api/register")
 async def register(request: Request):
@@ -224,18 +228,31 @@ async def logout(request: Request):
 
 # ── Dashboard ────────────────────────────────────────
 @app.get("/dashboard")
-async def dashboard(request: Request, user=Depends(get_current_user_raw)):
-    locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "index.html", {
-        "user": user,
-        "locked": locked,
-        "body_class": "app-shell",
-        "active_page": "dashboard",
-        "page_title": "Dashboard - OpenTrack-Manager",
-    })
+async def dashboard():
+    return _frontend_response()
 
 @app.get("/status/{username}")
-async def status_page(request: Request, username: str):
+async def status_page(username: str):
+    return _frontend_response()
+
+@app.get("/incidents")
+async def incidents_page():
+    return _frontend_response()
+
+@app.get("/vault")
+async def vault_page():
+    return _frontend_response()
+
+@app.get("/authenticator")
+async def authenticator_page():
+    return _frontend_response()
+
+@app.get("/analytics")
+async def analytics_page():
+    return _frontend_response()
+
+@app.get("/api/status/{username}")
+async def public_status(username: str):
     async with aiosqlite.connect(DB) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute("SELECT id FROM users WHERE username=?", (username,)) as cur:
@@ -246,59 +263,8 @@ async def status_page(request: Request, username: str):
             "SELECT * FROM monitors WHERE user_id=? AND is_public=1", (u["id"],)
         ) as cur:
             monitors = [dict(r) for r in await cur.fetchall()]
-    return templates.TemplateResponse(request, "status.html", {
-        "monitors": monitors,
-        "username": username,
-        "body_class": "public-shell",
-        "active_page": "status",
-        "page_title": f"{username} · Status - OpenTrack-Manager",
-    })
+    return {"username": username, "monitors": monitors}
 
-@app.get("/incidents")
-async def incidents_page(request: Request, user=Depends(get_current_user_raw)):
-    locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "incidents.html", {
-        "user": user,
-        "locked": locked,
-        "body_class": "app-shell",
-        "active_page": "incidents",
-        "page_title": "Incidents - OpenTrack-Manager",
-    })
-
-@app.get("/vault")
-async def vault_page(request: Request, user=Depends(get_current_user_raw)):
-    locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "vault.html", {
-        "user": user,
-        "locked": locked,
-        "body_class": "app-shell",
-        "active_page": "vault",
-        "page_title": "Vault - OpenTrack-Manager",
-    })
-
-@app.get("/authenticator")
-async def authenticator_page(request: Request, user=Depends(get_current_user_raw)):
-    locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "authenticator.html", {
-        "user": user,
-        "locked": locked,
-        "body_class": "app-shell",
-        "active_page": "authenticator",
-        "page_title": "Authenticator - OpenTrack-Manager",
-    })
-
-@app.get("/analytics")
-async def analytics_page(request: Request, user=Depends(get_current_user_raw)):
-    locked = bool(user.get("pin_enabled")) and not verify_pin_unlock(request.cookies.get("pin_unlock") or "", user["id"])
-    return templates.TemplateResponse(request, "analytics.html", {
-        "user": user,
-        "locked": locked,
-        "body_class": "app-shell",
-        "active_page": "analytics",
-        "page_title": "Analytics - OpenTrack-Manager",
-    })
-
-# â”€â”€ Security / Audit API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 @app.get("/api/security/summary")
 async def security_summary(user=Depends(get_current_user)):
     async with aiosqlite.connect(DB) as db:
@@ -1084,3 +1050,4 @@ async def breach_check(request: Request):
     except:
         pass
     return {"breached": None, "count": 0, "error": "Could not check"}
+
