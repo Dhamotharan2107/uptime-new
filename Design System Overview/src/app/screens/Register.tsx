@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { LockKeyhole, Mail, Lock, Eye, EyeOff, User } from 'lucide-react';
 
@@ -12,14 +12,6 @@ export default function Register() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const captchaToken = useRef('');
-
-  useEffect(() => {
-    fetch('/api/captcha')
-      .then((r) => r.json())
-      .then((d) => { captchaToken.current = d.token || ''; })
-      .catch(() => {});
-  }, []);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,16 +29,12 @@ export default function Register() {
           username,
           email,
           password,
-          captcha_token: captchaToken.current,
           honeypot: '',
         }),
       });
       const data = await res.json();
       if (!data.ok) {
         setError(data.error || 'Registration failed');
-        const r = await fetch('/api/captcha');
-        const d = await r.json();
-        captchaToken.current = d.token || '';
         return;
       }
       navigate('/login');

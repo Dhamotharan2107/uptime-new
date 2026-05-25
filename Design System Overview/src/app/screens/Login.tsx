@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { LockKeyhole, User, Lock, Eye, EyeOff } from 'lucide-react';
 
@@ -9,14 +9,6 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const captchaToken = useRef('');
-
-  useEffect(() => {
-    fetch('/api/captcha')
-      .then((r) => r.json())
-      .then((d) => { captchaToken.current = d.token || ''; })
-      .catch(() => {});
-  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,16 +21,12 @@ export default function Login() {
         body: JSON.stringify({
           username,
           password,
-          captcha_token: captchaToken.current,
           honeypot: '',
         }),
       });
       const data = await res.json();
       if (!data.ok) {
         setError(data.error || 'Login failed');
-        const r = await fetch('/api/captcha');
-        const d = await r.json();
-        captchaToken.current = d.token || '';
         return;
       }
       localStorage.setItem('isLoggedIn', 'true');

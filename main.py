@@ -9,7 +9,7 @@ from cryptography.fernet import Fernet
 from database import init_db
 from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw
 from monitors import monitor_worker, send_telegram, send_slack, send_discord, send_webhook, send_email_sync
-from captcha import generate as gen_captcha, verify as verify_captcha
+from captcha import generate as gen_captcha
 import pyotp, qrcode, io
 from urllib.parse import quote
 
@@ -161,14 +161,11 @@ async def register(request: Request):
     username = (data.get("username") or "").strip()
     email = (data.get("email") or "").strip()
     password = (data.get("password") or "").strip()
-    captcha_token = data.get("captcha_token") or ""
     honeypot = data.get("honeypot") or ""
     if not username or not email or not password:
         return {"ok": False, "error": "All fields required"}
     if honeypot:
         return {"ok": False, "error": "Request blocked"}
-    if not verify_captcha(captcha_token, ""):
-        return {"ok": False, "error": "Please try again"}
     try:
         async with aiosqlite.connect(DB) as db:
             await db.execute(
@@ -194,12 +191,9 @@ async def login(request: Request):
     data = await request.json()
     username = data.get("username", "").strip()
     password = data.get("password", "").strip()
-    captcha_token = data.get("captcha_token", "")
     honeypot = data.get("honeypot") or ""
     if honeypot:
         return {"ok": False, "error": "Request blocked"}
-    if not verify_captcha(captcha_token, ""):
-        return {"ok": False, "error": "Please try again"}
     async with aiosqlite.connect(DB) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute("SELECT * FROM users WHERE username=? OR email=?", (username, username)) as cur:
