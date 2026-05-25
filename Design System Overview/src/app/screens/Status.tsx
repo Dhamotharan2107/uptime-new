@@ -53,13 +53,13 @@ export default function Status() {
   const down = monitors.filter((monitor) => (monitor.status || '').toLowerCase() === 'down').length;
 
   return (
-    <div className="min-h-screen bg-background pb-24 text-foreground">
+    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-cyan-400/15 blur-3xl" />
         <div className="absolute right-[-5rem] top-40 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
       </div>
 
-      <div className="relative z-10 p-6 space-y-6">
+      <div className="relative z-10 space-y-6 p-4 sm:p-6">
         <section className="rounded-[28px] border border-white/10 bg-card/75 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.25)] backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>

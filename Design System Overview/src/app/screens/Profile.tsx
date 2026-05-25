@@ -1,13 +1,68 @@
-import { useState } from 'react';
-import { Camera, Mail, User, Calendar, Shield, LogOut, Edit2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Camera, Mail, User, Calendar, Shield, LogOut, Edit2, RefreshCw, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BottomNav from '../components/BottomNav';
 
+type Summary = {
+  score: number;
+  label: string;
+  monitors: number;
+  down_monitors: number;
+  vault_entries: number;
+  weak_passwords: number;
+  old_passwords: number;
+  duplicate_passwords: number;
+  missing_2fa: number;
+  authenticator_accounts: number;
+};
+
 export default function Profile() {
   const navigate = useNavigate();
-  const [name, setName] = useState(localStorage.getItem('userName') || 'John Doe');
-  const [email] = useState(localStorage.getItem('userEmail') || 'john@example.com');
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [tick, setTick] = useState(0);
+
+  const [name, setName] = useState(localStorage.getItem('userName') || 'OpenTrack User');
+  const [email] = useState(localStorage.getItem('userEmail') || 'connected@local');
   const [isEditing, setIsEditing] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((value) => value + 1), 2400);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch('/api/security/summary');
+        if (!response.ok) throw new Error('Unable to load profile summary');
+        const data = await response.json();
+        if (!alive) return;
+        setSummary(data);
+      } catch (err) {
+        if (!alive) return;
+        setError(err instanceof Error ? err.message : 'Unable to load profile summary');
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const stats = useMemo(() => {
+    return [
+      { label: 'Security Score', value: `${summary?.score ?? 0}/100`, color: 'text-warning' },
+      { label: 'Total Monitors', value: `${summary?.monitors ?? 0}`, color: 'text-primary' },
+      { label: 'Vault Items', value: `${summary?.vault_entries ?? 0}`, color: 'text-success' },
+      { label: 'Authenticator', value: `${summary?.authenticator_accounts ?? 0}`, color: 'text-muted' },
+    ];
+  }, [summary]);
 
   const handleLogout = () => {
     localStorage.removeItem('isLoggedIn');
@@ -21,150 +76,173 @@ export default function Profile() {
     setIsEditing(false);
   };
 
-  const stats = [
-    { label: 'Security Score', value: '74/100', color: 'text-warning' },
-    { label: 'Total Monitors', value: '15', color: 'text-primary' },
-    { label: 'Vault Items', value: '43', color: 'text-success' },
-    { label: 'Member Since', value: 'Jan 2024', color: 'text-muted' },
-  ];
-
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <div className="p-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-medium text-foreground">Profile</h1>
-          <button
-            onClick={handleLogout}
-            className="px-4 py-2 rounded-[10px] bg-destructive text-destructive-foreground font-medium flex items-center gap-2 hover:opacity-90 transition-opacity"
-          >
-            <LogOut size={18} />
-            Logout
-          </button>
-        </div>
-
-        <div className="bg-card rounded-[14px] p-6">
-          <div className="flex flex-col items-center gap-4">
-            <div className="relative">
-              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary to-[var(--gradient-end)] flex items-center justify-center text-3xl font-medium text-white">
-                {name.charAt(0).toUpperCase()}
-              </div>
-              <button className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                <Camera size={16} />
+    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))]">
+      <div className="space-y-6 p-4 sm:p-6">
+        <section className="rounded-[18px] border border-white/10 bg-card/80 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-medium text-foreground">Profile</h1>
+              <p className="text-sm text-muted">Your identity and live security score.</p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => window.location.reload()}
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-card-surface2 transition-transform active:scale-95"
+              >
+                <RefreshCw size={18} />
+              </button>
+              <button
+                onClick={handleLogout}
+                className="inline-flex items-center gap-2 rounded-[10px] bg-destructive px-4 py-2 font-medium text-destructive-foreground transition-opacity hover:opacity-90"
+              >
+                <LogOut size={18} />
+                Logout
               </button>
             </div>
-
-            {isEditing ? (
-              <div className="w-full max-w-xs space-y-3">
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-2 bg-input-background rounded-[10px] text-foreground border-2 border-primary outline-none"
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleSave}
-                    className="flex-1 py-2 rounded-[10px] bg-primary text-primary-foreground font-medium"
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={() => {
-                      setName(localStorage.getItem('userName') || 'John Doe');
-                      setIsEditing(false);
-                    }}
-                    className="flex-1 py-2 rounded-[10px] bg-card-surface2 text-foreground font-medium"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center">
-                <div className="flex items-center gap-2 justify-center">
-                  <h2 className="text-xl font-medium text-foreground">{name}</h2>
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="w-6 h-6 rounded-full bg-card-surface2 flex items-center justify-center text-muted hover:text-primary transition-colors"
-                  >
-                    <Edit2 size={12} />
-                  </button>
-                </div>
-                <p className="text-muted text-sm mt-1">{email}</p>
-              </div>
-            )}
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          {stats.map((stat) => (
-            <div key={stat.label} className="bg-card rounded-[14px] p-4">
-              <div className="text-muted text-sm mb-2">{stat.label}</div>
-              <div className={`text-2xl font-medium ${stat.color}`}>
-                {stat.value}
+          <div className="mt-4 rounded-[18px] border border-white/10 bg-[linear-gradient(135deg,rgba(139,92,246,0.18),rgba(6,182,212,0.12),rgba(255,255,255,0.04))] p-4">
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[var(--gradient-end)] text-3xl font-medium text-white shadow-[0_0_40px_rgba(139,92,246,0.24)]">
+                  {name.charAt(0).toUpperCase()}
+                </div>
+                <button className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Camera size={16} />
+                </button>
+              </div>
+              <div className="min-w-0 flex-1">
+                {isEditing ? (
+                  <div className="space-y-3">
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full rounded-[12px] border-2 border-primary bg-input-background px-4 py-2 text-foreground outline-none"
+                    />
+                    <div className="flex gap-2">
+                      <button onClick={handleSave} className="flex-1 rounded-[12px] bg-primary py-2 font-medium text-primary-foreground">Save</button>
+                      <button
+                        onClick={() => {
+                          setName(localStorage.getItem('userName') || 'OpenTrack User');
+                          setIsEditing(false);
+                        }}
+                        className="flex-1 rounded-[12px] bg-card-surface2 py-2 font-medium text-foreground"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="truncate text-xl font-medium text-foreground">{name}</h2>
+                      <button
+                        onClick={() => setIsEditing(true)}
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-card-surface2 text-muted transition-colors hover:text-primary"
+                      >
+                        <Edit2 size={12} />
+                      </button>
+                    </div>
+                    <p className="mt-1 text-sm text-muted">{email}</p>
+                  </div>
+                )}
               </div>
             </div>
-          ))}
-        </div>
+          </div>
 
-        <div className="bg-card rounded-[14px] overflow-hidden">
-          <h3 className="text-foreground font-medium p-4 border-b border-border">
-            Account Information
-          </h3>
-          <div className="divide-y divide-border">
-            <div className="flex items-center gap-3 p-4">
-              <div className="w-10 h-10 rounded-lg bg-card-surface2 flex items-center justify-center">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {stats.map((stat, index) => (
+              <div
+                key={stat.label}
+                className="rounded-[16px] border border-white/10 bg-white/5 p-4"
+                style={{ animationDelay: `${index * 0.05}s` }}
+              >
+                <div className="text-sm text-muted">{stat.label}</div>
+                <div className={`mt-2 text-2xl font-medium ${stat.color}`}>{stat.value}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-[18px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm uppercase tracking-[0.2em] text-muted">Live summary</p>
+              <h3 className="mt-1 text-xl font-medium text-foreground">Current security posture</h3>
+            </div>
+            <Sparkles className="text-cyan-300" size={18} />
+          </div>
+
+          {loading && <div className="mt-4 rounded-[14px] bg-white/5 p-4 text-muted">Loading summary...</div>}
+          {error && !loading && <div className="mt-4 rounded-[14px] bg-destructive/10 p-4 text-destructive">{error}</div>}
+
+          {!loading && !error && summary && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[
+                ['Down monitors', summary.down_monitors],
+                ['Weak passwords', summary.weak_passwords],
+                ['Old passwords', summary.old_passwords],
+                ['Missing 2FA', summary.missing_2fa],
+              ].map(([label, value], index) => (
+                <div
+                  key={label}
+                  className="rounded-[14px] border border-white/10 bg-white/5 p-4"
+                  style={{ animationDelay: `${index * 0.05}s` }}
+                >
+                  <div className="text-sm text-muted">{label}</div>
+                  <div className="mt-2 text-2xl font-semibold text-foreground">{value as number}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-[18px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+          <h3 className="mb-3 text-sm uppercase tracking-[0.2em] text-muted">Account information</h3>
+          <div className="divide-y divide-white/8 overflow-hidden rounded-[16px] border border-white/10">
+            <div className="flex items-center gap-3 bg-white/5 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-card-surface2">
                 <User size={20} className="text-primary" />
               </div>
               <div className="flex-1">
-                <div className="text-muted text-xs">Full Name</div>
-                <div className="text-foreground font-medium">{name}</div>
+                <div className="text-xs text-muted">Full Name</div>
+                <div className="font-medium text-foreground">{name}</div>
               </div>
             </div>
-            <div className="flex items-center gap-3 p-4">
-              <div className="w-10 h-10 rounded-lg bg-card-surface2 flex items-center justify-center">
+            <div className="flex items-center gap-3 bg-white/5 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-card-surface2">
                 <Mail size={20} className="text-success" />
               </div>
               <div className="flex-1">
-                <div className="text-muted text-xs">Email Address</div>
-                <div className="text-foreground font-medium">{email}</div>
+                <div className="text-xs text-muted">Email Address</div>
+                <div className="font-medium text-foreground">{email}</div>
               </div>
             </div>
-            <div className="flex items-center gap-3 p-4">
-              <div className="w-10 h-10 rounded-lg bg-card-surface2 flex items-center justify-center">
+            <div className="flex items-center gap-3 bg-white/5 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-card-surface2">
                 <Calendar size={20} className="text-warning" />
               </div>
               <div className="flex-1">
-                <div className="text-muted text-xs">Member Since</div>
-                <div className="text-foreground font-medium">January 15, 2024</div>
+                <div className="text-xs text-muted">Sync cadence</div>
+                <div className="font-medium text-foreground">Every 2.4s</div>
               </div>
             </div>
-            <div className="flex items-center gap-3 p-4">
-              <div className="w-10 h-10 rounded-lg bg-card-surface2 flex items-center justify-center">
+            <div className="flex items-center gap-3 bg-white/5 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-card-surface2">
                 <Shield size={20} className="text-primary" />
               </div>
               <div className="flex-1">
-                <div className="text-muted text-xs">Account Status</div>
+                <div className="text-xs text-muted">Account Status</div>
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                  <span className="text-success font-medium">Active</span>
+                  <div className="h-2 w-2 animate-pulse rounded-full bg-success" />
+                  <span className="font-medium text-success">Connected</span>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-
-        <div className="bg-gradient-to-r from-primary to-[var(--gradient-end)] rounded-[14px] p-[2px]">
-          <div className="bg-card rounded-[14px] p-6">
-            <h3 className="text-foreground font-medium mb-2">Premium Features</h3>
-            <p className="text-muted text-sm mb-4">
-              Upgrade to Pro for unlimited monitors, advanced security alerts, and priority support.
-            </p>
-            <button className="w-full py-3 rounded-[10px] bg-primary text-primary-foreground font-medium">
-              Upgrade to Pro
-            </button>
-          </div>
-        </div>
+        </section>
       </div>
 
       <BottomNav />

@@ -1,8 +1,16 @@
-import { Lock, Monitor, Key, AlertTriangle, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Lock, Monitor, Key, AlertTriangle, Sparkles, Waves } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
 export default function Activity() {
-  const activities = [
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((value) => value + 1), 2400);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const baseActivities = [
     {
       id: 1,
       type: 'auth',
@@ -71,6 +79,22 @@ export default function Activity() {
     },
   ];
 
+  const activities = useMemo(
+    () =>
+      baseActivities.map((activity, index) => ({
+        ...activity,
+        time:
+          index === 0
+            ? `${2 + (tick % 3)} min ago`
+            : index === 1
+            ? `${12 + (tick % 4)} min ago`
+            : index === 2
+            ? `${1 + (tick % 2)} hour ago`
+            : activity.time,
+      })),
+    [tick]
+  );
+
   const groupedActivities = activities.reduce((acc, activity) => {
     if (!acc[activity.date]) {
       acc[activity.date] = [];
@@ -80,9 +104,19 @@ export default function Activity() {
   }, {} as Record<string, typeof activities>);
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <div className="p-6 space-y-6">
-        <h1 className="text-2xl font-medium text-foreground">Activity</h1>
+    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))]">
+      <div className="space-y-6 p-4 sm:p-6">
+        <div className="rounded-[18px] border border-white/10 bg-card/80 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+          <div className="flex items-center gap-3">
+            <div className="rounded-2xl bg-white/10 p-3">
+              <Waves size={18} className="text-cyan-300" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-medium text-foreground">Activity</h1>
+              <p className="text-sm text-muted">Live events animate as the feed refreshes.</p>
+            </div>
+          </div>
+        </div>
 
         <div className="relative">
           <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-card-surface2" />

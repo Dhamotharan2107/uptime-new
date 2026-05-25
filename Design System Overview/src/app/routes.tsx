@@ -10,6 +10,7 @@ import Settings from "./screens/Settings";
 import Profile from "./screens/Profile";
 import Notes from "./screens/Notes";
 import Status from "./screens/Status";
+import LockScreen from "./screens/LockScreen";
 
 const isAuthenticated = () => {
   return localStorage.getItem('isLoggedIn') === 'true';
@@ -39,6 +40,10 @@ export const router = createBrowserRouter([
   {
     path: "/status/:username",
     Component: Status,
+  },
+  {
+    path: "/lock",
+    Component: LockScreen,
   },
   {
     path: "/dashboard",

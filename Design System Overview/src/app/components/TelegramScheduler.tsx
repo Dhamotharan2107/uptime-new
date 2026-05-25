@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bell, Clock, X, Calendar } from 'lucide-react';
 
 interface TelegramSchedulerProps {
+  telegramReady: boolean;
   onClose: () => void;
   onSchedule: (alert: ScheduledAlert) => void;
 }
@@ -15,7 +16,7 @@ export interface ScheduledAlert {
   enabled: boolean;
 }
 
-export default function TelegramScheduler({ onClose, onSchedule }: TelegramSchedulerProps) {
+export default function TelegramScheduler({ telegramReady, onClose, onSchedule }: TelegramSchedulerProps) {
   const [message, setMessage] = useState('');
   const [scheduleType, setScheduleType] = useState<'once' | 'daily' | 'weekly'>('daily');
   const [time, setTime] = useState('09:00');
@@ -27,10 +28,7 @@ export default function TelegramScheduler({ onClose, onSchedule }: TelegramSched
       return;
     }
 
-    const telegramBotToken = localStorage.getItem('telegramBotToken');
-    const telegramChatId = localStorage.getItem('telegramChatId');
-
-    if (!telegramBotToken || !telegramChatId) {
+    if (!telegramReady) {
       alert('Please configure Telegram bot in Settings first');
       return;
     }
@@ -50,48 +48,42 @@ export default function TelegramScheduler({ onClose, onSchedule }: TelegramSched
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-card rounded-[14px] p-6 space-y-6 scale-in"
+        className="w-full max-w-md space-y-6 rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20">
               <Bell size={20} className="text-primary" />
             </div>
-            <h3 className="text-xl font-medium text-foreground">
-              Schedule Telegram Alert
-            </h3>
+            <h3 className="text-xl font-medium text-foreground">Schedule Telegram Alert</h3>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-card-surface2 flex items-center justify-center"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-card-surface2"
           >
-            <X size={20} className="text-foreground" />
+            <X size={18} className="text-foreground" />
           </button>
         </div>
 
         <div className="space-y-4">
           <div>
-            <label className="block text-foreground text-sm font-medium mb-2">
-              Alert Message
-            </label>
+            <label className="mb-2 block text-sm font-medium text-foreground">Alert Message</label>
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Enter your alert message..."
               rows={3}
-              className="w-full px-4 py-3 bg-input-background rounded-[10px] text-foreground placeholder-muted border-2 border-transparent focus:border-primary outline-none transition-colors resize-none"
+              className="w-full resize-none rounded-[14px] border border-white/10 bg-input-background px-4 py-3 text-foreground outline-none transition-colors focus:border-primary"
             />
           </div>
 
           <div>
-            <label className="block text-foreground text-sm font-medium mb-2">
-              Schedule Type
-            </label>
+            <label className="mb-2 block text-sm font-medium text-foreground">Schedule Type</label>
             <div className="grid grid-cols-3 gap-2">
               {[
                 { value: 'once', label: 'Once', icon: Calendar },
@@ -103,7 +95,7 @@ export default function TelegramScheduler({ onClose, onSchedule }: TelegramSched
                   <button
                     key={type.value}
                     onClick={() => setScheduleType(type.value as any)}
-                    className={`px-4 py-3 rounded-[10px] font-medium transition-all flex flex-col items-center gap-1 ${
+                    className={`flex flex-col items-center gap-1 rounded-[14px] px-4 py-3 font-medium transition-all ${
                       scheduleType === type.value
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-card-surface2 text-muted'
@@ -119,40 +111,34 @@ export default function TelegramScheduler({ onClose, onSchedule }: TelegramSched
 
           {scheduleType === 'once' && (
             <div>
-              <label className="block text-foreground text-sm font-medium mb-2">
-                Date
-              </label>
+              <label className="mb-2 block text-sm font-medium text-foreground">Date</label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 min={new Date().toISOString().split('T')[0]}
-                className="w-full px-4 py-3 bg-input-background rounded-[10px] text-foreground border-2 border-transparent focus:border-primary outline-none transition-colors"
+                className="w-full rounded-[14px] border border-white/10 bg-input-background px-4 py-3 text-foreground outline-none transition-colors focus:border-primary"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-foreground text-sm font-medium mb-2">
-              Time
-            </label>
+            <label className="mb-2 block text-sm font-medium text-foreground">Time</label>
             <input
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="w-full px-4 py-3 bg-input-background rounded-[10px] text-foreground border-2 border-transparent focus:border-primary outline-none transition-colors"
+              className="w-full rounded-[14px] border border-white/10 bg-input-background px-4 py-3 text-foreground outline-none transition-colors focus:border-primary"
             />
           </div>
 
-          <div className="bg-card-surface2 rounded-[10px] p-4">
-            <h4 className="text-foreground font-medium mb-2 text-sm flex items-center gap-2">
+          <div className="rounded-[16px] border border-white/10 bg-white/5 p-4">
+            <h4 className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
               <Bell size={16} className="text-primary" />
               Alert Preview
             </h4>
-            <p className="text-muted text-xs">
-              {message || 'Your message will appear here'}
-            </p>
-            <p className="text-muted text-xs mt-2">
+            <p className="text-xs text-muted">{message || 'Your message will appear here'}</p>
+            <p className="mt-2 text-xs text-muted">
               {scheduleType === 'once' && `On ${date} at ${time}`}
               {scheduleType === 'daily' && `Every day at ${time}`}
               {scheduleType === 'weekly' && `Every week at ${time}`}
@@ -163,13 +149,13 @@ export default function TelegramScheduler({ onClose, onSchedule }: TelegramSched
         <div className="flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 py-3 rounded-[10px] bg-card-surface2 text-foreground font-medium"
+            className="flex-1 rounded-[14px] bg-card-surface2 py-3 font-medium text-foreground"
           >
             Cancel
           </button>
           <button
             onClick={handleSchedule}
-            className="flex-1 py-3 rounded-[10px] bg-primary text-primary-foreground font-medium"
+            className="flex-1 rounded-[14px] bg-primary py-3 font-medium text-primary-foreground"
           >
             Schedule Alert
           </button>

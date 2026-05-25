@@ -1,7 +1,20 @@
-import { useState, useEffect } from 'react';
-import { Search, Copy, Check, QrCode, Plus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Copy, Plus, QrCode, RefreshCw, Search, ShieldCheck, Sparkles } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 import QRScanner from '../components/QRScanner';
+
+type AuthAccount = {
+  id: number;
+  name?: string;
+  issuer?: string;
+  secret?: string;
+  otp_uri?: string;
+  category?: string;
+  favorite?: boolean;
+  current_code?: string;
+  remaining?: number;
+  period?: number;
+};
 
 export default function Authenticator() {
   const [filter, setFilter] = useState('all');
@@ -9,77 +22,83 @@ export default function Authenticator() {
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [showScanner, setShowScanner] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [accounts, setAccounts] = useState<AuthAccount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) return 30;
-        return prev - 1;
-      });
+    const timer = window.setInterval(() => {
+      setTick((value) => value + 1);
+      setTimeLeft((prev) => (prev <= 1 ? 30 : prev - 1));
     }, 1000);
-
-    return () => clearInterval(timer);
+    return () => window.clearInterval(timer);
   }, []);
 
-  const accounts = [
-    {
-      id: 1,
-      icon: '📧',
-      name: 'Gmail',
-      issuer: 'Google',
-      code: '482 916',
-      category: 'personal',
-      pinned: true,
-    },
-    {
-      id: 2,
-      icon: '💼',
-      name: 'Slack',
-      issuer: 'Workspace',
-      code: '739 245',
-      category: 'work',
-      pinned: true,
-    },
-    {
-      id: 3,
-      icon: '🐙',
-      name: 'GitHub',
-      issuer: 'john-dev',
-      code: '158 672',
-      category: 'work',
-      pinned: false,
-    },
-    {
-      id: 4,
-      icon: '🔐',
-      name: 'AWS Console',
-      issuer: 'Root Account',
-      code: '924 381',
-      category: 'work',
-      pinned: false,
-    },
-    {
-      id: 5,
-      icon: '🏦',
-      name: 'Bank',
-      issuer: 'Checking',
-      code: '567 803',
-      category: 'finance',
-      pinned: false,
-    },
-  ];
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch('/api/authenticator');
+        if (!response.ok) throw new Error('Unable to load authenticator');
+        const data = await response.json();
+        if (!alive) return;
+        setAccounts(Array.isArray(data) ? data : []);
+        const nextRemaining = Array.isArray(data) && data.length
+          ? Math.min(...data.map((account) => Number(account.remaining || account.period || 30)))
+          : 30;
+        setTimeLeft(nextRemaining || 30);
+      } catch (err) {
+        if (!alive) return;
+        setError(err instanceof Error ? err.message : 'Unable to load authenticator');
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
 
-  const filteredAccounts = accounts.filter((a) => {
-    if (filter === 'all') return true;
-    return a.category === filter.toLowerCase();
-  });
+    load();
+    const refresh = window.setInterval(load, 8000);
+    return () => {
+      alive = false;
+      window.clearInterval(refresh);
+    };
+  }, []);
 
-  const pinnedAccounts = filteredAccounts.filter((a) => a.pinned);
-  const otherAccounts = filteredAccounts.filter((a) => !a.pinned);
+  const visibleAccounts = useMemo(() => {
+    return accounts.map((account, index) => {
+      const code = account.current_code || '--- ---';
+      const period = Number(account.period || 30);
+      const remaining = Number(account.remaining || period);
+      return {
+        ...account,
+        code,
+        remaining,
+        progress: Math.max(0, (remaining / period) * 100),
+        accent: index % 3 === 0 ? 'from-fuchsia-500/18 to-violet-500/18' : index % 3 === 1 ? 'from-cyan-500/18 to-sky-500/18' : 'from-emerald-500/18 to-lime-500/18',
+      };
+    });
+  }, [accounts]);
 
-  const copyCode = (id: number) => {
+  const filteredAccounts = useMemo(() => {
+    return visibleAccounts.filter((account) => {
+      const text = `${account.name || ''} ${account.issuer || ''} ${account.category || ''}`.toLowerCase();
+      const matchesSearch = !searchQuery || text.includes(searchQuery.toLowerCase());
+      const matchesFilter = filter === 'all' || (account.category || 'all').toLowerCase() === filter.toLowerCase();
+      return matchesSearch && matchesFilter;
+    });
+  }, [filter, searchQuery, visibleAccounts]);
+
+  const pinnedAccounts = filteredAccounts.filter((a) => a.favorite);
+  const otherAccounts = filteredAccounts.filter((a) => !a.favorite);
+  const ringColor = timeLeft < 5 ? 'var(--destructive)' : 'var(--primary)';
+
+  const copyCode = async (id: number, code?: string) => {
+    if (!code) return;
+    await navigator.clipboard.writeText(code.replace(/\s/g, ''));
     setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    window.setTimeout(() => setCopiedId(null), 1800);
   };
 
   const handleQRScan = (data: string) => {
@@ -88,61 +107,67 @@ export default function Authenticator() {
     alert(`QR Code scanned: ${data}`);
   };
 
-  const progressPercentage = (timeLeft / 30) * 100;
-  const isLowTime = timeLeft < 5;
-  const ringColor = isLowTime ? 'var(--destructive)' : 'var(--primary)';
+  const summaryCards = [
+    { title: 'Accounts', value: visibleAccounts.length, detail: 'Live TOTP entries' },
+    { title: 'Favorite', value: pinnedAccounts.length, detail: 'Pinned for fast access' },
+    { title: 'Sync', value: `${timeLeft}s`, detail: 'Until next refresh' },
+  ];
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <div className="p-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-medium text-foreground">Authenticator</h1>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setShowAddMenu(true)}
-              className="w-10 h-10 rounded-[10px] bg-primary flex items-center justify-center"
-            >
-              <Plus size={20} className="text-primary-foreground" />
-            </button>
-            <div className="relative w-12 h-12">
-              <svg className="w-12 h-12 transform -rotate-90">
-                <circle
-                  cx="24"
-                  cy="24"
-                  r="20"
-                  stroke="var(--card-surface2)"
-                  strokeWidth="4"
-                  fill="none"
-                />
-                <circle
-                  cx="24"
-                  cy="24"
-                  r="20"
-                  stroke={ringColor}
-                  strokeWidth="4"
-                  fill="none"
-                  strokeDasharray={`${2 * Math.PI * 20 * (progressPercentage / 100)} ${
-                    2 * Math.PI * 20
-                  }`}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="absolute inset-0 flex items-center justify-center text-sm font-medium text-foreground">
-                {timeLeft}
+    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
+        <div className="absolute right-[-5rem] top-24 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
+      </div>
+
+      <div className="relative z-10 space-y-6 p-4 sm:p-6">
+        <section className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-card/90 via-card/80 to-white/5 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-md">
+          <div className="flex items-start justify-between gap-4">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-foreground/70">
+                <Sparkles size={14} className="text-cyan-300" />
+                Authy-style 2FA hub
               </div>
+              <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Authenticator</h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+                The codes below are the live values returned by your backend. They refresh automatically, copy instantly, and stay visually balanced on mobile.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => window.location.reload()}
+                className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-transform active:scale-95"
+              >
+                <RefreshCw size={18} />
+              </button>
+              <button
+                onClick={() => setShowAddMenu(true)}
+                className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
+              >
+                <Plus size={20} className="text-primary-foreground" />
+              </button>
             </div>
           </div>
-        </div>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            {summaryCards.map((card, index) => (
+              <div key={card.title} className="rounded-[18px] border border-white/10 bg-white/5 p-4" style={{ animationDelay: `${index * 0.05}s` }}>
+                <div className="text-xs uppercase tracking-[0.22em] text-muted">{card.title}</div>
+                <div className="mt-2 text-2xl font-semibold">{card.value}</div>
+                <div className="mt-1 text-sm text-muted">{card.detail}</div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <div className="relative">
-          <Search
-            size={20}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
-          />
+          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search accounts..."
-            className="w-full pl-12 pr-4 py-3 bg-input-background rounded-[10px] text-foreground placeholder-muted border-none outline-none"
+            className="w-full rounded-[14px] border-none bg-card-surface2 py-3 pl-12 pr-4 text-foreground outline-none"
           />
         </div>
 
@@ -151,10 +176,8 @@ export default function Authenticator() {
             <button
               key={f}
               onClick={() => setFilter(f.toLowerCase())}
-              className={`px-4 py-2 rounded-[6px] text-sm font-medium whitespace-nowrap transition-colors ${
-                filter === f.toLowerCase()
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-card-surface2 text-muted'
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                filter === f.toLowerCase() ? 'bg-primary text-primary-foreground' : 'bg-card-surface2 text-muted'
               }`}
             >
               {f}
@@ -162,176 +185,182 @@ export default function Authenticator() {
           ))}
         </div>
 
-        {pinnedAccounts.length > 0 && (
-          <div>
-            <h3 className="text-muted text-sm mb-3">Pinned</h3>
-            <div className="grid grid-cols-2 gap-3">
-              {pinnedAccounts.map((account) => (
-                <div
-                  key={account.id}
-                  className="bg-card rounded-[14px] p-4 relative"
-                >
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="w-12 h-12 rounded-lg bg-card-surface2 flex items-center justify-center text-2xl">
-                      {account.icon}
-                    </div>
-                    <div className="text-center">
-                      <div className="text-foreground font-medium text-sm mb-0.5">
-                        {account.name}
-                      </div>
-                      <div className="text-muted text-xs">{account.issuer}</div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary text-xs">
-                        {account.category}
-                      </span>
-                    </div>
-                    <div
-                      className="text-3xl font-medium text-foreground tracking-wider"
-                      style={{ fontFamily: 'var(--font-family-mono)' }}
-                    >
-                      {account.code}
-                    </div>
-                    <div className="w-full h-1 bg-card-surface2 rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          width: `${progressPercentage}%`,
-                          backgroundColor: ringColor,
-                        }}
-                      />
-                    </div>
-                    <button
-                      onClick={() => copyCode(account.id)}
-                      className={`w-full py-2 rounded-[10px] font-medium transition-colors ${
-                        copiedId === account.id
-                          ? 'bg-success text-foreground'
-                          : 'bg-primary text-primary-foreground'
-                      }`}
-                    >
-                      {copiedId === account.id ? (
-                        <span className="flex items-center justify-center gap-2">
-                          <Check size={16} /> Copied
-                        </span>
-                      ) : (
-                        <span className="flex items-center justify-center gap-2">
-                          <Copy size={16} /> Copy
-                        </span>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {loading && <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-muted">Loading authenticator...</div>}
+        {error && !loading && <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-6 text-destructive">{error}</div>}
 
-        {otherAccounts.length > 0 && (
-          <div>
-            <h3 className="text-muted text-sm mb-3">All Accounts</h3>
-            <div className="space-y-3">
-              {otherAccounts.map((account) => (
-                <div key={account.id} className="bg-card rounded-[14px] p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-lg bg-card-surface2 flex items-center justify-center text-2xl">
-                      {account.icon}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-foreground font-medium">
-                          {account.name}
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded-[6px] bg-primary/20 text-primary text-xs">
-                          {account.category}
-                        </span>
-                      </div>
-                      <div className="text-muted text-sm mb-2">
-                        {account.issuer}
-                      </div>
-                      <div
-                        className="text-2xl font-medium text-foreground mb-2 tracking-wider"
-                        style={{ fontFamily: 'var(--font-family-mono)' }}
-                      >
-                        {account.code}
-                      </div>
-                      <div className="w-full h-1 bg-card-surface2 rounded-full overflow-hidden mb-3">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{
-                            width: `${progressPercentage}%`,
-                            backgroundColor: ringColor,
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => copyCode(account.id)}
-                      className="w-10 h-10 rounded-lg bg-card-surface2 flex items-center justify-center"
-                    >
-                      {copiedId === account.id ? (
-                        <Check size={20} className="text-success" />
-                      ) : (
-                        <Copy size={20} className="text-primary" />
-                      )}
-                    </button>
-                  </div>
+        {!loading && !error && (
+          <>
+            {pinnedAccounts.length > 0 && (
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-sm uppercase tracking-[0.2em] text-muted">Pinned</h3>
+                  <span className="rounded-full bg-white/5 px-3 py-1 text-xs uppercase tracking-[0.18em] text-muted">Fast access</span>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {pinnedAccounts.map((account, index) => (
+                    <div
+                      key={account.id}
+                      className="animate-[slideUp_0.45s_ease-out] rounded-[22px] border border-white/10 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
+                      style={{ animationDelay: `${index * 0.05}s` }}
+                    >
+                      <div className="flex flex-col gap-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-card-surface2 text-2xl">
+                              {account.name?.[0]?.toUpperCase() || '🔐'}
+                            </div>
+                            <div>
+                              <div className="font-medium">{account.name}</div>
+                              <div className="text-sm text-muted">{account.issuer}</div>
+                            </div>
+                          </div>
+                          <span className="rounded-full bg-primary/15 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+                            {account.category || 'auth'}
+                          </span>
+                        </div>
+
+                        <div className={`rounded-[20px] bg-gradient-to-br ${account.accent} p-4`}>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="text-xs uppercase tracking-[0.22em] text-muted">Current code</div>
+                              <div className="mt-2 font-mono text-4xl tracking-[0.25em]">{account.code}</div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-xs uppercase tracking-[0.22em] text-muted">Expires in</div>
+                              <div className="mt-2 text-2xl font-semibold text-foreground">{account.remaining}s</div>
+                            </div>
+                          </div>
+                          <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-cyan-400 to-emerald-400 transition-all duration-700"
+                              style={{ width: `${account.progress}%`, backgroundColor: ringColor }}
+                            />
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={() => copyCode(account.id, account.code)}
+                          className={`w-full rounded-[14px] py-3 font-medium transition-colors ${
+                            copiedId === account.id ? 'bg-success text-foreground' : 'bg-primary text-primary-foreground'
+                          }`}
+                        >
+                          {copiedId === account.id ? (
+                            <span className="flex items-center justify-center gap-2">
+                              <Check size={16} /> Copied
+                            </span>
+                          ) : (
+                            <span className="flex items-center justify-center gap-2">
+                              <Copy size={16} /> Copy code
+                            </span>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {otherAccounts.length > 0 && (
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-sm uppercase tracking-[0.2em] text-muted">All Accounts</h3>
+                  <span className="rounded-full bg-white/5 px-3 py-1 text-xs uppercase tracking-[0.18em] text-muted">
+                    {otherAccounts.length} entries
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {otherAccounts.map((account, index) => (
+                    <div
+                      key={account.id}
+                      className="animate-[slideUp_0.45s_ease-out] rounded-[22px] border border-white/10 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
+                      style={{ animationDelay: `${index * 0.05}s` }}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-card-surface2 text-2xl">
+                          {account.name?.[0]?.toUpperCase() || '🔐'}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium">{account.name}</span>
+                            <span className="rounded-[8px] bg-primary/15 px-2 py-0.5 text-xs uppercase tracking-[0.18em] text-primary">
+                              {account.category || 'auth'}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-sm text-muted">{account.issuer}</div>
+                          <div className="mt-3 rounded-[18px] border border-white/10 bg-white/5 px-4 py-3">
+                            <div className="flex items-center justify-between gap-4">
+                              <div className="font-mono text-2xl tracking-[0.22em]">{account.code}</div>
+                              <div className="text-right">
+                                <div className="text-xs uppercase tracking-[0.18em] text-muted">Expires</div>
+                                <div className="text-sm font-medium text-foreground">{account.remaining}s</div>
+                              </div>
+                            </div>
+                            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-card-surface2">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-cyan-400 to-emerald-400 transition-all duration-700"
+                                style={{ width: `${account.progress}%`, backgroundColor: ringColor }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => copyCode(account.id, account.code)}
+                          className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-colors hover:bg-primary/10"
+                        >
+                          {copiedId === account.id ? <Check size={18} className="text-success" /> : <Copy size={18} className="text-primary" />}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
 
       {showAddMenu && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-end z-50"
-          onClick={() => setShowAddMenu(false)}
-        >
+        <div className="fixed inset-0 z-50 flex items-end bg-black/60" onClick={() => setShowAddMenu(false)}>
           <div
-            className="w-full bg-card rounded-t-[14px] p-6 space-y-3"
+            className="w-full space-y-3 rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-medium text-foreground mb-4">
-              Add Account
-            </h3>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-lg font-medium">Add Account</h3>
+              <button onClick={() => setShowAddMenu(false)} className="rounded-lg bg-card-surface2 px-3 py-2 text-sm">
+                Close
+              </button>
+            </div>
             <button
               onClick={() => {
                 setShowAddMenu(false);
                 setShowScanner(true);
               }}
-              className="w-full flex items-center gap-4 p-4 rounded-[10px] bg-card-surface2 hover:bg-primary/10 transition-colors"
+              className="flex w-full items-center gap-4 rounded-[16px] bg-card-surface2 p-4 text-left transition-colors hover:bg-primary/10"
             >
-              <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-primary/20">
                 <QrCode size={20} className="text-primary" />
               </div>
-              <div className="flex-1 text-left">
-                <div className="text-foreground font-medium">Scan QR Code</div>
-                <div className="text-muted text-sm">
-                  Scan a QR code from your authenticator
-                </div>
+              <div className="flex-1">
+                <div className="font-medium">Scan QR Code</div>
+                <div className="text-sm text-muted">Scan a QR code from your authenticator</div>
               </div>
             </button>
-            <button className="w-full flex items-center gap-4 p-4 rounded-[10px] bg-card-surface2 hover:bg-primary/10 transition-colors">
-              <div className="w-10 h-10 rounded-lg bg-success/20 flex items-center justify-center">
+            <button className="flex w-full items-center gap-4 rounded-[16px] bg-card-surface2 p-4 text-left transition-colors hover:bg-primary/10">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-success/20">
                 <Plus size={20} className="text-success" />
               </div>
-              <div className="flex-1 text-left">
-                <div className="text-foreground font-medium">Manual Entry</div>
-                <div className="text-muted text-sm">
-                  Enter the secret key manually
-                </div>
+              <div className="flex-1">
+                <div className="font-medium">Manual Entry</div>
+                <div className="text-sm text-muted">Enter the secret key manually</div>
               </div>
             </button>
           </div>
         </div>
       )}
 
-      {showScanner && (
-        <QRScanner
-          onScan={handleQRScan}
-          onClose={() => setShowScanner(false)}
-        />
-      )}
+      {showScanner && <QRScanner onScan={handleQRScan} onClose={() => setShowScanner(false)} />}
 
       <BottomNav />
     </div>

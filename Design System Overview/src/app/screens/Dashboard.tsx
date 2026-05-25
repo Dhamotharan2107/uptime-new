@@ -145,6 +145,9 @@ export default function Dashboard() {
   const firstName = userName.split(' ')[0];
   const [activeFocus, setActiveFocus] = useState<FocusKey>('all');
   const [tick, setTick] = useState(0);
+  const [summary, setSummary] = useState<{ score: number; label: string; monitors: number; down_monitors: number; vault_entries: number; weak_passwords: number; missing_2fa: number; authenticator_accounts: number } | null>(null);
+  const [alerts, setAlerts] = useState<Array<{ type: string; title: string; detail: string }>>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -154,13 +157,38 @@ export default function Dashboard() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        setLoading(true);
+        const [summaryRes, alertsRes] = await Promise.all([
+          fetch('/api/security/summary'),
+          fetch('/api/security/alerts'),
+        ]);
+        if (!summaryRes.ok || !alertsRes.ok) return;
+        const [summaryJson, alertsJson] = await Promise.all([summaryRes.json(), alertsRes.json()]);
+        if (!alive) return;
+        setSummary(summaryJson);
+        setAlerts(alertsJson);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const heroState = useMemo(() => {
     const titles: Record<FocusKey, { title: string; subtitle: string; badge: string }> = {
       all: {
         title: 'Design System Overview',
-        subtitle:
-          'A live snapshot of the visual language, component inventory, and motion rules that keep the product consistent.',
-        badge: 'Live system',
+        subtitle: summary
+          ? `Live score ${summary.score}/100 with ${summary.monitors} monitors and ${summary.vault_entries} vault items.`
+          : 'A live snapshot of the visual language, component inventory, and motion rules that keep the product consistent.',
+        badge: summary ? summary.label : 'Live system',
       },
       foundations: {
         title: 'Foundation layer',
@@ -189,7 +217,7 @@ export default function Dashboard() {
     };
 
     return titles[activeFocus];
-  }, [activeFocus]);
+  }, [activeFocus, summary]);
 
   const animatedMetrics = metricCards.map((metric, index) => {
     const value = metric.base + Math.round(Math.sin((tick + index) / 1.7) * metric.swing);
@@ -199,7 +227,9 @@ export default function Dashboard() {
 
   const activeInsight =
     activeFocus === 'all'
-      ? 'Everything is connected. Use the focus chips below to inspect the system from a different angle.'
+      ? summary
+        ? `Your current posture has ${summary.down_monitors} down monitors, ${summary.weak_passwords} weak passwords, and ${summary.missing_2fa} missing 2FA items.`
+        : 'Everything is connected. Use the focus chips below to inspect the system from a different angle.'
       : insightByFocus[activeFocus];
 
   const reviewItems = [
@@ -208,26 +238,26 @@ export default function Dashboard() {
       icon: Palette,
       value: `${96 + (tick % 4)}%`,
       tone: 'from-fuchsia-500 to-violet-500',
-      detail: 'Gradients and surface colors are carrying the visual hierarchy.',
+      detail: summary ? `${summary.monitors} monitors are reflected in the active visual system.` : 'Gradients and surface colors are carrying the visual hierarchy.',
     },
     {
       label: 'Component reuse',
       icon: Layers3,
       value: `${87 + (tick % 5)}%`,
       tone: 'from-cyan-500 to-sky-500',
-      detail: 'Most screens can be assembled from a stable base set.',
+      detail: summary ? `${summary.vault_entries} vault entries and ${summary.authenticator_accounts || 0} auth records are available.` : 'Most screens can be assembled from a stable base set.',
     },
     {
       label: 'Interaction polish',
       icon: Rocket,
       value: `${73 + (tick % 6)}%`,
       tone: 'from-amber-400 to-orange-500',
-      detail: 'Small motion cues and hover lift keep the interface feeling alive.',
+      detail: alerts.length ? alerts[0].title : 'Small motion cues and hover lift keep the interface feeling alive.',
     },
   ];
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background pb-24 text-foreground">
+    <div className="relative min-h-screen overflow-hidden bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-fuchsia-500/25 blur-3xl float-animation" />
         <div className="absolute right-[-6rem] top-28 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl float-animation" style={{ animationDelay: '1.2s' }} />
@@ -235,7 +265,7 @@ export default function Dashboard() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.08),transparent_34%),linear-gradient(180deg,rgba(8,12,24,0.92),rgba(8,12,24,1))]" />
       </div>
 
-      <div className="relative z-10 p-6 space-y-6">
+      <div className="relative z-10 space-y-6 p-4 sm:p-6">
         <section className="relative overflow-hidden rounded-[28px] border border-white/10 bg-card/70 p-6 shadow-[0_28px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl slide-up">
           <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(139,92,246,0.18),rgba(6,182,212,0.12),rgba(251,113,133,0.10))]" />
           <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
@@ -546,7 +576,7 @@ export default function Dashboard() {
               <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Live refresh cadence</span>
-                  <span className="font-medium">Every 2.2s</span>
+                  <span className="font-medium">{loading ? 'Syncing...' : 'Every 2.2s'}</span>
                 </div>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
                   <div

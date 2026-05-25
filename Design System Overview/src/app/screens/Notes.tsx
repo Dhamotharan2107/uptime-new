@@ -1,281 +1,205 @@
-import { useState } from 'react';
-import { Plus, Search, X, Edit2, Trash2, Clock } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, MessageSquareQuote, RefreshCw, Search, ShieldAlert, Sparkles } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
-interface Note {
-  id: number;
+type ActivityItem = {
+  action: string;
+  detail: string;
+  created_at: string;
+};
+
+type AlertItem = {
+  type: string;
   title: string;
-  content: string;
-  color: string;
-  createdAt: string;
-}
+  detail: string;
+};
 
 export default function Notes() {
-  const [notes, setNotes] = useState<Note[]>([
-    {
-      id: 1,
-      title: 'Security Reminder',
-      content: 'Update SSL certificates for api.example.com by next week',
-      color: 'var(--card-purple)',
-      createdAt: '2024-01-15 10:30 AM',
-    },
-    {
-      id: 2,
-      title: 'Password Change',
-      content: 'Remember to change GitHub password - last changed 6 months ago',
-      color: 'var(--card-pink)',
-      createdAt: '2024-01-14 3:45 PM',
-    },
-    {
-      id: 3,
-      title: 'Backup Schedule',
-      content: 'Weekly backup runs every Sunday at 2 AM. Check logs on Monday.',
-      color: 'var(--card-yellow)',
-      createdAt: '2024-01-12 9:00 AM',
-    },
-  ]);
-
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [editingNote, setEditingNote] = useState<Note | null>(null);
-  const [newNote, setNewNote] = useState({ title: '', content: '', color: 'var(--card-purple)' });
   const [searchQuery, setSearchQuery] = useState('');
+  const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [tick, setTick] = useState(0);
 
-  const colors = [
-    { name: 'Purple', value: 'var(--card-purple)' },
-    { name: 'Pink', value: 'var(--card-pink)' },
-    { name: 'Yellow', value: 'var(--card-yellow)' },
-    { name: 'Green', value: 'var(--card-green)' },
-    { name: 'Blue', value: 'var(--card-blue)' },
-    { name: 'Coral', value: 'var(--card-coral)' },
-  ];
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((value) => value + 1), 2600);
+    return () => window.clearInterval(timer);
+  }, []);
 
-  const handleAddNote = () => {
-    if (newNote.title.trim() && newNote.content.trim()) {
-      const note: Note = {
-        id: Date.now(),
-        title: newNote.title,
-        content: newNote.content,
-        color: newNote.color,
-        createdAt: new Date().toLocaleString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }),
-      };
-      setNotes([note, ...notes]);
-      setNewNote({ title: '', content: '', color: 'var(--card-purple)' });
-      setShowAddModal(false);
-    }
-  };
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        setLoading(true);
+        const [activityRes, alertsRes] = await Promise.all([fetch('/api/activity'), fetch('/api/security/alerts')]);
+        if (!activityRes.ok || !alertsRes.ok) throw new Error('Unable to load live digest');
+        const activityJson = await activityRes.json();
+        const alertsJson = await alertsRes.json();
+        if (!alive) return;
+        setActivities(Array.isArray(activityJson) ? activityJson : []);
+        setAlerts(Array.isArray(alertsJson) ? alertsJson : []);
+      } catch (err) {
+        if (!alive) return;
+        setError(err instanceof Error ? err.message : 'Unable to load live digest');
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+    load();
+    const refresh = window.setInterval(load, 12000);
+    return () => {
+      alive = false;
+      window.clearInterval(refresh);
+    };
+  }, []);
 
-  const handleUpdateNote = () => {
-    if (editingNote && newNote.title.trim() && newNote.content.trim()) {
-      setNotes(
-        notes.map((n) =>
-          n.id === editingNote.id
-            ? { ...n, title: newNote.title, content: newNote.content, color: newNote.color }
-            : n
-        )
-      );
-      setEditingNote(null);
-      setNewNote({ title: '', content: '', color: 'var(--card-purple)' });
-      setShowAddModal(false);
-    }
-  };
+  const cards = useMemo(() => {
+    const combined = [
+      ...activities.slice(0, 6).map((item, index) => ({
+        id: `activity-${index}`,
+        title: item.action,
+        detail: item.detail,
+        tone:
+          index % 3 === 0
+            ? 'from-fuchsia-500/20 to-violet-500/20'
+            : index % 3 === 1
+              ? 'from-cyan-500/20 to-sky-500/20'
+              : 'from-emerald-500/20 to-lime-500/20',
+        icon: Activity,
+      })),
+      ...alerts.slice(0, 4).map((item, index) => ({
+        id: `alert-${index}`,
+        title: item.title,
+        detail: item.detail,
+        tone: 'from-rose-500/20 to-amber-500/20',
+        icon: ShieldAlert,
+      })),
+    ];
 
-  const handleDeleteNote = (id: number) => {
-    setNotes(notes.filter((n) => n.id !== id));
-  };
-
-  const handleEditNote = (note: Note) => {
-    setEditingNote(note);
-    setNewNote({ title: note.title, content: note.content, color: note.color });
-    setShowAddModal(true);
-  };
-
-  const filteredNotes = notes.filter(
-    (note) =>
-      note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      note.content.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+    return combined.filter((card) => {
+      const text = `${card.title} ${card.detail}`.toLowerCase();
+      return !searchQuery || text.includes(searchQuery.toLowerCase());
+    });
+  }, [activities, alerts, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <div className="p-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-medium text-foreground">Notes</h1>
-          <button
-            onClick={() => {
-              setShowAddModal(true);
-              setEditingNote(null);
-              setNewNote({ title: '', content: '', color: 'var(--card-purple)' });
-            }}
-            className="w-10 h-10 rounded-[10px] bg-primary flex items-center justify-center hover:opacity-90 transition-opacity"
-          >
-            <Plus size={20} className="text-primary-foreground" />
-          </button>
-        </div>
+    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-24 top-12 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
+        <div className="absolute right-[-5rem] top-32 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
+      </div>
+
+      <div className="relative z-10 space-y-6 p-4 sm:p-6">
+        <section className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-card/90 via-card/80 to-white/5 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-md">
+          <div className="flex items-start justify-between gap-4">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-foreground/70">
+                <Sparkles size={14} className="text-cyan-300" />
+                Live digest
+              </div>
+              <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Notes</h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+                This is now a live story feed built from backend activity and alerts, styled more like a polished journal than a static notes page.
+              </p>
+            </div>
+            <button
+              onClick={() => window.location.reload()}
+              className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary text-primary-foreground shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
+            >
+              <RefreshCw size={18} />
+            </button>
+          </div>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
+              <div className="text-xs uppercase tracking-[0.22em] text-muted">Activity</div>
+              <div className="mt-2 text-2xl font-semibold">{activities.length}</div>
+              <div className="mt-1 text-sm text-muted">Backend events</div>
+            </div>
+            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
+              <div className="text-xs uppercase tracking-[0.22em] text-muted">Alerts</div>
+              <div className="mt-2 text-2xl font-semibold text-warning">{alerts.length}</div>
+              <div className="mt-1 text-sm text-muted">Security notices</div>
+            </div>
+            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
+              <div className="text-xs uppercase tracking-[0.22em] text-muted">Pulse</div>
+              <div className="mt-2 text-2xl font-semibold text-cyan-300">{tick}s</div>
+              <div className="mt-1 text-sm text-muted">Refresh rhythm</div>
+            </div>
+          </div>
+        </section>
 
         <div className="relative">
-          <Search
-            size={20}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
-          />
+          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search notes..."
-            className="w-full pl-12 pr-4 py-3 bg-card-surface2 rounded-[10px] text-foreground placeholder-muted border-none outline-none"
+            placeholder="Search activity or alerts..."
+            className="w-full rounded-[14px] border-none bg-card-surface2 py-3 pl-12 pr-4 text-foreground outline-none"
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
-          {filteredNotes.map((note, index) => (
-            <div
-              key={note.id}
-              className="rounded-[14px] p-4 relative overflow-hidden slide-up"
-              style={{ backgroundColor: note.color, animationDelay: `${index * 0.1}s` }}
-            >
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <h3 className="text-lg font-medium text-foreground flex-1">
-                  {note.title}
-                </h3>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleEditNote(note)}
-                    className="w-8 h-8 rounded-lg bg-white/30 hover:bg-white/50 flex items-center justify-center transition-colors"
-                  >
-                    <Edit2 size={16} className="text-foreground" />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteNote(note.id)}
-                    className="w-8 h-8 rounded-lg bg-white/30 hover:bg-destructive/70 flex items-center justify-center transition-colors"
-                  >
-                    <Trash2 size={16} className="text-foreground" />
-                  </button>
-                </div>
+        {loading && <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-muted">Loading notes...</div>}
+        {error && !loading && <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-6 text-destructive">{error}</div>}
+
+        {!loading && !error && (
+          <div className="grid gap-3">
+            {cards.map((card, index) => {
+              const Icon = card.icon;
+              return (
+                <article
+                  key={card.id}
+                  className="animate-[slideUp_0.45s_ease-out] rounded-[22px] border border-white/10 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
+                  style={{ animationDelay: `${index * 0.05}s` }}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className={`flex h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br ${card.tone}`}>
+                      <Icon size={18} className="text-foreground" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="truncate text-lg font-medium">{card.title}</h3>
+                        <span className="rounded-full bg-white/5 px-2 py-1 text-[11px] uppercase tracking-[0.18em] text-muted">
+                          live
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm leading-6 text-muted">{card.detail}</p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+
+            {cards.length === 0 && (
+              <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-center text-muted">
+                No live notes match your search.
               </div>
-              <p className="text-foreground/80 text-sm mb-3 line-clamp-3">
-                {note.content}
-              </p>
-              <div className="flex items-center gap-1 text-xs text-foreground/60">
-                <Clock size={12} />
-                <span>{note.createdAt}</span>
-              </div>
-            </div>
-          ))}
-
-          {filteredNotes.length === 0 && (
-            <div className="text-center py-12">
-              <p className="text-muted text-lg">No notes found</p>
-              <p className="text-muted text-sm mt-2">
-                {searchQuery ? 'Try a different search' : 'Create your first note!'}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {showAddModal && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6"
-          onClick={() => {
-            setShowAddModal(false);
-            setEditingNote(null);
-          }}
-        >
-          <div
-            className="w-full max-w-md bg-card rounded-[14px] p-6 space-y-6 scale-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-medium text-foreground">
-                {editingNote ? 'Edit Note' : 'New Note'}
-              </h3>
-              <button
-                onClick={() => {
-                  setShowAddModal(false);
-                  setEditingNote(null);
-                }}
-                className="w-8 h-8 rounded-lg bg-card-surface2 flex items-center justify-center"
-              >
-                <X size={20} className="text-foreground" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-foreground text-sm font-medium mb-2">
-                  Title
-                </label>
-                <input
-                  type="text"
-                  value={newNote.title}
-                  onChange={(e) => setNewNote({ ...newNote, title: e.target.value })}
-                  placeholder="Enter note title"
-                  className="w-full px-4 py-3 bg-input-background rounded-[10px] text-foreground placeholder-muted border-2 border-transparent focus:border-primary outline-none transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-foreground text-sm font-medium mb-2">
-                  Content
-                </label>
-                <textarea
-                  value={newNote.content}
-                  onChange={(e) => setNewNote({ ...newNote, content: e.target.value })}
-                  placeholder="Write your note here..."
-                  rows={5}
-                  className="w-full px-4 py-3 bg-input-background rounded-[10px] text-foreground placeholder-muted border-2 border-transparent focus:border-primary outline-none transition-colors resize-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-foreground text-sm font-medium mb-2">
-                  Color
-                </label>
-                <div className="grid grid-cols-6 gap-2">
-                  {colors.map((color) => (
-                    <button
-                      key={color.value}
-                      onClick={() => setNewNote({ ...newNote, color: color.value })}
-                      className={`h-10 rounded-lg transition-all ${
-                        newNote.color === color.value
-                          ? 'ring-2 ring-primary ring-offset-2 ring-offset-background scale-110'
-                          : 'hover:scale-105'
-                      }`}
-                      style={{ backgroundColor: color.value }}
-                      title={color.name}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => {
-                  setShowAddModal(false);
-                  setEditingNote(null);
-                  setNewNote({ title: '', content: '', color: 'var(--card-purple)' });
-                }}
-                className="flex-1 py-3 rounded-[10px] bg-card-surface2 text-foreground font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={editingNote ? handleUpdateNote : handleAddNote}
-                className="flex-1 py-3 rounded-[10px] bg-primary text-primary-foreground font-medium"
-              >
-                {editingNote ? 'Update' : 'Create'}
-              </button>
-            </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+
+        <section className="rounded-[24px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm uppercase tracking-[0.2em] text-muted">Curated summary</p>
+              <h3 className="mt-1 text-xl font-medium">What the system is telling you</h3>
+            </div>
+            <MessageSquareQuote className="text-cyan-300" size={18} />
+          </div>
+          <p className="mt-4 text-sm leading-7 text-muted">
+            Notes now reflect backend activity and alert events instead of manually edited demo content. The feed updates with the same live signals that power the rest of the app.
+          </p>
+          <div className="mt-4 rounded-[18px] border border-white/10 bg-white/5 p-4">
+            <div className="flex items-center gap-2 text-sm text-foreground">
+              <Sparkles size={16} className="text-primary" />
+              {alerts[0]?.title || 'No critical alerts right now'}
+            </div>
+            <div className="mt-2 text-sm text-muted">{alerts[0]?.detail || 'The digest stays in sync with your latest backend state.'}</div>
+          </div>
+        </section>
+      </div>
 
       <BottomNav />
     </div>

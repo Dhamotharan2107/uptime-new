@@ -305,6 +305,14 @@ async def security_summary(user=Depends(get_current_user)):
         "authenticator_accounts": len(auths),
     }
 
+@app.get("/api/monitors")
+async def api_monitors(user=Depends(get_current_user)):
+    async with aiosqlite.connect(DB) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT * FROM monitors WHERE user_id=? ORDER BY id DESC", (user["id"],)) as cur:
+            rows = [dict(r) for r in await cur.fetchall()]
+    return rows
+
 @app.get("/api/security/alerts")
 async def security_alerts(user=Depends(get_current_user)):
     s = await security_summary(user)
@@ -624,6 +632,8 @@ async def get_settings(user=Depends(get_current_user)):
     return {
         "telegram_token": user.get("telegram_token",""),
         "telegram_chat_id": user.get("telegram_chat_id",""),
+        "pin_enabled": bool(user.get("pin_enabled")),
+        "pin_timeout_minutes": int(user.get("pin_timeout_minutes") or 5),
         "slack_webhook": user.get("slack_webhook",""),
         "discord_webhook": user.get("discord_webhook",""),
         "webhook_url": user.get("webhook_url",""),
@@ -637,10 +647,16 @@ async def get_settings(user=Depends(get_current_user)):
 @app.post("/api/settings")
 async def save_settings(request: Request, user=Depends(get_current_user)):
     data = await request.json()
-    tk = data.get("telegram_token","")
-    ci = data.get("telegram_chat_id","")
-    new_tk = tk if tk else user.get("telegram_token","")
-    new_ci = ci if ci else user.get("telegram_chat_id","")
+    new_tk = data.get("telegram_token", user.get("telegram_token","")) or user.get("telegram_token","")
+    new_ci = data.get("telegram_chat_id", user.get("telegram_chat_id","")) or user.get("telegram_chat_id","")
+    new_slack = data.get("slack_webhook", user.get("slack_webhook","")) or user.get("slack_webhook","")
+    new_discord = data.get("discord_webhook", user.get("discord_webhook","")) or user.get("discord_webhook","")
+    new_webhook = data.get("webhook_url", user.get("webhook_url","")) or user.get("webhook_url","")
+    new_email_host = data.get("email_smtp_host", user.get("email_smtp_host","")) or user.get("email_smtp_host","")
+    new_email_port = data.get("email_smtp_port", user.get("email_smtp_port",587))
+    new_email_user = data.get("email_smtp_user", user.get("email_smtp_user","")) or user.get("email_smtp_user","")
+    new_email_pass = data.get("email_smtp_pass", user.get("email_smtp_pass","")) or user.get("email_smtp_pass","")
+    new_email_from = data.get("email_from", user.get("email_from","")) or user.get("email_from","")
     async with aiosqlite.connect(DB) as db:
         await db.execute("""
             UPDATE users SET telegram_token=?, telegram_chat_id=?, slack_webhook=?,
@@ -648,10 +664,10 @@ async def save_settings(request: Request, user=Depends(get_current_user)):
             email_smtp_user=?, email_smtp_pass=?, email_from=? WHERE id=?
         """, (
             new_tk, new_ci,
-            data.get("slack_webhook",""), data.get("discord_webhook",""),
-            data.get("webhook_url",""), data.get("email_smtp_host",""),
-            data.get("email_smtp_port",587), data.get("email_smtp_user",""),
-            data.get("email_smtp_pass",""), data.get("email_from",""),
+            new_slack, new_discord,
+            new_webhook, new_email_host,
+            new_email_port, new_email_user,
+            new_email_pass, new_email_from,
             user["id"]
         ))
         await db.commit()
