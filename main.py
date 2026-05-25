@@ -202,7 +202,7 @@ async def login(request: Request):
         return {"ok": False, "error": "Please try again"}
     async with aiosqlite.connect(DB) as db:
         db.row_factory = aiosqlite.Row
-        async with db.execute("SELECT * FROM users WHERE username=?", (username,)) as cur:
+        async with db.execute("SELECT * FROM users WHERE username=? OR email=?", (username, username)) as cur:
             user = await cur.fetchone()
     if not user or not verify_password(password, user["password"]):
         return {"ok": False, "error": "Invalid credentials"}

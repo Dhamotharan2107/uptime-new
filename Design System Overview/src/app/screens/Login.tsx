@@ -70,7 +70,7 @@ export default function Login() {
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label htmlFor="username" className="block text-foreground text-sm font-medium mb-2">
-              Username
+              Username or Email
             </label>
             <div className="relative">
               <User size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
@@ -79,7 +79,7 @@ export default function Login() {
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="your_username"
+                placeholder="username or email"
                 required
                 autoComplete="username"
                 className="w-full pl-12 pr-4 py-3 bg-input-background rounded-[10px] text-foreground placeholder-muted border-2 border-transparent focus:border-primary outline-none transition-colors"
