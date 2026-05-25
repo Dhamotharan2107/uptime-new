@@ -1,7 +1,7 @@
 FROM node:22-slim AS frontend
 WORKDIR /workspace
 COPY . .
-RUN npm install --prefix "Design System Overview" && npm run build --prefix "Design System Overview" && mkdir -p /tmp/frontend-dist && cp -r "Design System Overview/dist/." /tmp/frontend-dist/
+RUN npm install --prefix "Design System Overview" --legacy-peer-deps && npm run build --prefix "Design System Overview" && mkdir -p /tmp/frontend-dist && cp -r "Design System Overview/dist/." /tmp/frontend-dist/
 
 FROM python:3.11-slim
 WORKDIR /app
