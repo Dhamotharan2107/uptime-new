@@ -1,87 +1,107 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Activity, MessageSquareQuote, RefreshCw, Search, ShieldAlert, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Plus, Search, Trash2, Bell, BellOff, Edit3, Sparkles, Clock } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
-type ActivityItem = {
-  action: string;
-  detail: string;
-  created_at: string;
-};
-
-type AlertItem = {
-  type: string;
+type Note = {
+  id: number;
+  user_id: number;
   title: string;
-  detail: string;
+  content: string;
+  reminder_at: string | null;
+  reminder_sent: number;
+  created_at: string;
+  updated_at: string;
 };
 
 export default function Notes() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activities, setActivities] = useState<ActivityItem[]>([]);
-  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [tick, setTick] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [editNote, setEditNote] = useState<Note | null>(null);
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [reminderDate, setReminderDate] = useState('');
+  const [reminderTime, setReminderTime] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setTick((value) => value + 1), 2600);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        setLoading(true);
-        const [activityRes, alertsRes] = await Promise.all([fetch('/api/activity'), fetch('/api/security/alerts')]);
-        if (!activityRes.ok || !alertsRes.ok) throw new Error('Unable to load live digest');
-        const activityJson = await activityRes.json();
-        const alertsJson = await alertsRes.json();
-        if (!alive) return;
-        setActivities(Array.isArray(activityJson) ? activityJson : []);
-        setAlerts(Array.isArray(alertsJson) ? alertsJson : []);
-      } catch (err) {
-        if (!alive) return;
-        setError(err instanceof Error ? err.message : 'Unable to load live digest');
-      } finally {
-        if (alive) setLoading(false);
+  const loadNotes = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch('/api/notes');
+      if (res.ok) {
+        const data = await res.json();
+        setNotes(Array.isArray(data) ? data : []);
       }
-    };
-    load();
-    const refresh = window.setInterval(load, 12000);
-    return () => {
-      alive = false;
-      window.clearInterval(refresh);
-    };
-  }, []);
+    } catch {
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const cards = useMemo(() => {
-    const combined = [
-      ...activities.slice(0, 6).map((item, index) => ({
-        id: `activity-${index}`,
-        title: item.action,
-        detail: item.detail,
-        tone:
-          index % 3 === 0
-            ? 'from-fuchsia-500/20 to-violet-500/20'
-            : index % 3 === 1
-              ? 'from-cyan-500/20 to-sky-500/20'
-              : 'from-emerald-500/20 to-lime-500/20',
-        icon: Activity,
-      })),
-      ...alerts.slice(0, 4).map((item, index) => ({
-        id: `alert-${index}`,
-        title: item.title,
-        detail: item.detail,
-        tone: 'from-rose-500/20 to-amber-500/20',
-        icon: ShieldAlert,
-      })),
-    ];
+  useEffect(() => { loadNotes(); }, []);
 
-    return combined.filter((card) => {
-      const text = `${card.title} ${card.detail}`.toLowerCase();
-      return !searchQuery || text.includes(searchQuery.toLowerCase());
-    });
-  }, [activities, alerts, searchQuery]);
+  const openCreate = () => {
+    setEditNote(null);
+    setTitle('');
+    setContent('');
+    setReminderDate('');
+    setReminderTime('');
+    setShowModal(true);
+  };
+
+  const openEdit = (note: Note) => {
+    setEditNote(note);
+    setTitle(note.title);
+    setContent(note.content);
+    if (note.reminder_at) {
+      const d = new Date(note.reminder_at.replace(' ', 'T'));
+      setReminderDate(d.toISOString().split('T')[0]);
+      setReminderTime(d.toTimeString().slice(0, 5));
+    } else {
+      setReminderDate('');
+      setReminderTime('');
+    }
+    setShowModal(true);
+  };
+
+  const handleSave = async () => {
+    if (!title.trim()) return;
+    setBusy(true);
+    try {
+      const reminder_at = reminderDate && reminderTime
+        ? `${reminderDate} ${reminderTime}:00`
+        : '';
+      const url = editNote ? `/api/notes/${editNote.id}` : '/api/notes';
+      const method = editNote ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: title.trim(), content, reminder_at }),
+      });
+      if (res.ok) {
+        setShowModal(false);
+        await loadNotes();
+      }
+    } catch {
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('Delete this note?')) return;
+    try {
+      const res = await fetch(`/api/notes/${id}`, { method: 'DELETE' });
+      if (res.ok) await loadNotes();
+    } catch {}
+  };
+
+  const filtered = notes.filter((n) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q);
+  });
 
   return (
     <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
@@ -96,36 +116,36 @@ export default function Notes() {
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-foreground/70">
                 <Sparkles size={14} className="text-cyan-300" />
-                Live digest
+                My notes
               </div>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Notes</h1>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-                This is now a live story feed built from backend activity and alerts, styled more like a polished journal than a static notes page.
+                Save your thoughts, set reminders, and stay organized.
               </p>
             </div>
             <button
-              onClick={() => window.location.reload()}
+              onClick={openCreate}
               className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary text-primary-foreground shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
             >
-              <RefreshCw size={18} />
+              <Plus size={18} />
             </button>
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.22em] text-muted">Activity</div>
-              <div className="mt-2 text-2xl font-semibold">{activities.length}</div>
-              <div className="mt-1 text-sm text-muted">Backend events</div>
+              <div className="text-xs uppercase tracking-[0.22em] text-muted">Total</div>
+              <div className="mt-2 text-2xl font-semibold">{notes.length}</div>
+              <div className="mt-1 text-sm text-muted">Saved notes</div>
             </div>
             <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.22em] text-muted">Alerts</div>
-              <div className="mt-2 text-2xl font-semibold text-warning">{alerts.length}</div>
-              <div className="mt-1 text-sm text-muted">Security notices</div>
+              <div className="text-xs uppercase tracking-[0.22em] text-muted">Reminders</div>
+              <div className="mt-2 text-2xl font-semibold text-cyan-300">{notes.filter((n) => n.reminder_at && !n.reminder_sent).length}</div>
+              <div className="mt-1 text-sm text-muted">Pending alerts</div>
             </div>
             <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.22em] text-muted">Pulse</div>
-              <div className="mt-2 text-2xl font-semibold text-cyan-300">{tick}s</div>
-              <div className="mt-1 text-sm text-muted">Refresh rhythm</div>
+              <div className="text-xs uppercase tracking-[0.22em] text-muted">Sent</div>
+              <div className="mt-2 text-2xl font-semibold text-emerald-400">{notes.filter((n) => n.reminder_sent).length}</div>
+              <div className="mt-1 text-sm text-muted">Delivered reminders</div>
             </div>
           </div>
         </section>
@@ -136,70 +156,137 @@ export default function Notes() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search activity or alerts..."
+            placeholder="Search notes..."
             className="w-full rounded-[14px] border-none bg-card-surface2 py-3 pl-12 pr-4 text-foreground outline-none"
           />
         </div>
 
         {loading && <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-muted">Loading notes...</div>}
-        {error && !loading && <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-6 text-destructive">{error}</div>}
 
-        {!loading && !error && (
+        {!loading && (
           <div className="grid gap-3">
-            {cards.map((card, index) => {
-              const Icon = card.icon;
-              return (
-                <article
-                  key={card.id}
-                  className="animate-[slideUp_0.45s_ease-out] rounded-[22px] border border-white/10 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
-                  style={{ animationDelay: `${index * 0.05}s` }}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className={`flex h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br ${card.tone}`}>
-                      <Icon size={18} className="text-foreground" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="truncate text-lg font-medium">{card.title}</h3>
-                        <span className="rounded-full bg-white/5 px-2 py-1 text-[11px] uppercase tracking-[0.18em] text-muted">
-                          live
-                        </span>
+            {filtered.map((note) => (
+              <article
+                key={note.id}
+                className="animate-[slideUp_0.45s_ease-out] rounded-[22px] border border-white/10 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
+              >
+                <div className="flex items-start gap-3">
+                  <button
+                    onClick={() => openEdit(note)}
+                    className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-gradient-to-br from-fuchsia-500/20 to-violet-500/20"
+                  >
+                    <Edit3 size={16} className="text-foreground" />
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="truncate text-lg font-medium">{note.title}</h3>
+                      <div className="flex items-center gap-2">
+                        {note.reminder_at && (
+                          <span className={`flex items-center gap-1 rounded-full px-2 py-1 text-[11px] uppercase tracking-[0.18em] ${
+                            note.reminder_sent ? 'bg-emerald-500/20 text-emerald-300' : 'bg-cyan-500/20 text-cyan-300'
+                          }`}>
+                            {note.reminder_sent ? <BellOff size={12} /> : <Bell size={12} />}
+                            {note.reminder_sent ? 'sent' : 'active'}
+                          </span>
+                        )}
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleDelete(note.id); }}
+                          className="rounded-lg bg-rose-500/15 p-1.5 text-rose-400 hover:bg-rose-500/25"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
-                      <p className="mt-2 text-sm leading-6 text-muted">{card.detail}</p>
                     </div>
+                    {note.content && (
+                      <p className="mt-2 text-sm leading-6 text-muted line-clamp-2">{note.content}</p>
+                    )}
+                    {note.reminder_at && (
+                      <div className="mt-2 flex items-center gap-1.5 text-xs text-muted">
+                        <Clock size={12} />
+                        {new Date(note.reminder_at.replace(' ', 'T')).toLocaleString()}
+                      </div>
+                    )}
                   </div>
-                </article>
-              );
-            })}
-
-            {cards.length === 0 && (
+                </div>
+              </article>
+            ))}
+            {filtered.length === 0 && (
               <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-center text-muted">
-                No live notes match your search.
+                {searchQuery ? 'No notes match your search.' : 'No notes yet. Tap + to create one.'}
               </div>
             )}
           </div>
         )}
-
-        <section className="rounded-[24px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm uppercase tracking-[0.2em] text-muted">Curated summary</p>
-              <h3 className="mt-1 text-xl font-medium">What the system is telling you</h3>
-            </div>
-            <MessageSquareQuote className="text-cyan-300" size={18} />
-          </div>
-          <p className="mt-4 text-sm leading-7 text-muted">
-            Notes now reflect backend activity and alert events instead of manually edited demo content. The feed updates with the same live signals that power the rest of the app.
-          </p>
-          <div className="mt-4 rounded-[18px] border border-white/10 bg-white/5 p-4">
-            <div className="flex items-center gap-2 text-sm text-foreground">
-              <Sparkles size={16} className="text-primary" />
-              {alerts[0]?.title || 'No critical alerts right now'}
-            </div>
-            <div className="mt-2 text-sm text-muted">{alerts[0]?.detail || 'The digest stays in sync with your latest backend state.'}</div>
-          </div>
-        </section>
       </div>
+
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/60 sm:items-center sm:justify-center sm:p-4" onClick={() => setShowModal(false)}>
+          <div
+            className="w-full rounded-t-[28px] border border-white/10 bg-card p-5 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[28px]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs uppercase tracking-[0.18em] text-muted">Notes</div>
+                <h3 className="mt-1 text-xl font-medium">{editNote ? 'Edit Note' : 'New Note'}</h3>
+              </div>
+              <button onClick={() => setShowModal(false)} className="rounded-lg bg-card-surface2 px-3 py-2 text-sm">Close</button>
+            </div>
+            <div className="mt-4 space-y-4">
+              <div>
+                <label className="mb-2 block text-sm font-medium">Title</label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Note title"
+                  className="w-full rounded-[14px] border border-white/10 bg-input-background px-4 py-3 outline-none transition-colors focus:border-primary"
+                />
+              </div>
+              <div>
+                <label className="mb-2 block text-sm font-medium">Content</label>
+                <textarea
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  placeholder="Write something..."
+                  rows={4}
+                  className="w-full resize-none rounded-[14px] border border-white/10 bg-input-background px-4 py-3 outline-none transition-colors focus:border-primary"
+                />
+              </div>
+              <div>
+                <label className="mb-2 flex items-center gap-2 text-sm font-medium">
+                  <Bell size={14} className="text-cyan-300" />
+                  Reminder (optional)
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="date"
+                    value={reminderDate}
+                    onChange={(e) => setReminderDate(e.target.value)}
+                    className="w-full rounded-[14px] border border-white/10 bg-input-background px-4 py-3 outline-none transition-colors focus:border-primary"
+                  />
+                  <input
+                    type="time"
+                    value={reminderTime}
+                    onChange={(e) => setReminderTime(e.target.value)}
+                    className="w-full rounded-[14px] border border-white/10 bg-input-background px-4 py-3 outline-none transition-colors focus:border-primary"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => setShowModal(false)} className="flex-1 rounded-[14px] bg-card-surface2 py-3 font-medium">Cancel</button>
+                <button
+                  onClick={handleSave}
+                  disabled={busy || !title.trim()}
+                  className="flex-1 rounded-[14px] bg-primary py-3 font-medium text-primary-foreground disabled:opacity-60"
+                >
+                  {editNote ? 'Update' : 'Save'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <BottomNav />
     </div>

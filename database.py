@@ -138,15 +138,20 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS notes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                title TEXT DEFAULT '',
+                content TEXT DEFAULT '',
+                reminder_at TIMESTAMP,
+                reminder_sent INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
         for col, tbl, typ in [
-            ("email_smtp_host", "users", "TEXT DEFAULT ''"),
-            ("email_smtp_port", "users", "INTEGER DEFAULT 587"),
-            ("email_smtp_user", "users", "TEXT DEFAULT ''"),
-            ("email_smtp_pass", "users", "TEXT DEFAULT ''"),
-            ("email_from", "users", "TEXT DEFAULT ''"),
-            ("slack_webhook", "users", "TEXT DEFAULT ''"),
-            ("discord_webhook", "users", "TEXT DEFAULT ''"),
-            ("webhook_url", "users", "TEXT DEFAULT ''"),
             ("vault_key", "users", "TEXT DEFAULT ''"),
             ("custom_headers", "monitors", "TEXT DEFAULT '{}'"),
             ("method", "monitors", "TEXT DEFAULT 'GET'"),

@@ -8,7 +8,7 @@ from datetime import datetime, UTC, timedelta
 from cryptography.fernet import Fernet
 from database import init_db
 from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw
-from monitors import monitor_worker, send_telegram, send_slack, send_discord, send_webhook, send_email_sync
+from monitors import monitor_worker, send_telegram
 from captcha import generate as gen_captcha
 import pyotp, qrcode, io
 from urllib.parse import quote
@@ -33,6 +33,7 @@ async def startup():
     asyncio.create_task(monitor_worker())
     from bot import poll_bot
     asyncio.create_task(poll_bot())
+    asyncio.create_task(note_reminder_worker())
 
 def _now():
     return datetime.now(UTC)
@@ -243,6 +244,10 @@ async def authenticator_page():
 
 @app.get("/analytics")
 async def analytics_page():
+    return _frontend_response()
+
+@app.get("/notes")
+async def notes_page():
     return _frontend_response()
 
 @app.get("/api/status/{username}")
@@ -624,53 +629,29 @@ async def bot_info():
 @app.get("/api/settings")
 async def get_settings(user=Depends(get_current_user)):
     return {
-        "telegram_token": user.get("telegram_token",""),
         "telegram_chat_id": user.get("telegram_chat_id",""),
         "pin_enabled": bool(user.get("pin_enabled")),
         "pin_timeout_minutes": int(user.get("pin_timeout_minutes") or 5),
-        "slack_webhook": user.get("slack_webhook",""),
-        "discord_webhook": user.get("discord_webhook",""),
-        "webhook_url": user.get("webhook_url",""),
-        "email_smtp_host": user.get("email_smtp_host",""),
-        "email_smtp_port": user.get("email_smtp_port",587),
-        "email_smtp_user": user.get("email_smtp_user",""),
-        "email_smtp_pass": user.get("email_smtp_pass",""),
-        "email_from": user.get("email_from",""),
     }
 
 @app.post("/api/settings")
 async def save_settings(request: Request, user=Depends(get_current_user)):
     data = await request.json()
-    new_tk = data.get("telegram_token", user.get("telegram_token","")) or user.get("telegram_token","")
     new_ci = data.get("telegram_chat_id", user.get("telegram_chat_id","")) or user.get("telegram_chat_id","")
-    new_slack = data.get("slack_webhook", user.get("slack_webhook","")) or user.get("slack_webhook","")
-    new_discord = data.get("discord_webhook", user.get("discord_webhook","")) or user.get("discord_webhook","")
-    new_webhook = data.get("webhook_url", user.get("webhook_url","")) or user.get("webhook_url","")
-    new_email_host = data.get("email_smtp_host", user.get("email_smtp_host","")) or user.get("email_smtp_host","")
-    new_email_port = data.get("email_smtp_port", user.get("email_smtp_port",587))
-    new_email_user = data.get("email_smtp_user", user.get("email_smtp_user","")) or user.get("email_smtp_user","")
-    new_email_pass = data.get("email_smtp_pass", user.get("email_smtp_pass","")) or user.get("email_smtp_pass","")
-    new_email_from = data.get("email_from", user.get("email_from","")) or user.get("email_from","")
     async with aiosqlite.connect(DB) as db:
         await db.execute("""
-            UPDATE users SET telegram_token=?, telegram_chat_id=?, slack_webhook=?,
-            discord_webhook=?, webhook_url=?, email_smtp_host=?, email_smtp_port=?,
-            email_smtp_user=?, email_smtp_pass=?, email_from=? WHERE id=?
-        """, (
-            new_tk, new_ci,
-            new_slack, new_discord,
-            new_webhook, new_email_host,
-            new_email_port, new_email_user,
-            new_email_pass, new_email_from,
-            user["id"]
-        ))
+            UPDATE users SET telegram_chat_id=? WHERE id=?
+        """, (new_ci, user["id"]))
         await db.commit()
     await audit_log(user["id"], "settings_update", "notification settings saved")
     return {"ok": True}
 
 @app.post("/api/telegram/test")
 async def test_telegram(user=Depends(get_current_user)):
-    await send_telegram(user["telegram_token"], user["telegram_chat_id"],
+    from bot import BOT_TOKEN
+    if not user.get("telegram_chat_id"):
+        return {"ok": False, "error": "No chat ID linked. Send /start yourusername to the bot first."}
+    await send_telegram(BOT_TOKEN, user["telegram_chat_id"],
         "✅ *UptimeWatch*\n🔔 Telegram alerts are working!")
     await audit_log(user["id"], "telegram_test", "")
     return {"ok": True}
@@ -681,6 +662,99 @@ async def test_notify(user=Depends(get_current_user)):
     await notify_all(user, "✅ *UptimeWatch*\n🔔 Notification test — all channels!")
     await audit_log(user["id"], "notify_test", "all channels")
     return {"ok": True}
+
+# ── Notes API ──────────────────────────────────────────
+@app.get("/api/notes")
+async def get_notes(user=Depends(get_current_user)):
+    async with aiosqlite.connect(DB) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT * FROM notes WHERE user_id=? ORDER BY reminder_at ASC, id DESC",
+            (user["id"],)
+        ) as cur:
+            rows = [dict(r) for r in await cur.fetchall()]
+    return rows
+
+@app.post("/api/notes")
+async def create_note(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    title = (data.get("title") or "").strip()
+    content = (data.get("content") or "").strip()
+    reminder_at = (data.get("reminder_at") or "").strip()
+    if not title:
+        return {"ok": False, "error": "Title required"}
+    async with aiosqlite.connect(DB) as db:
+        await db.execute(
+            "INSERT INTO notes (user_id, title, content, reminder_at) VALUES (?,?,?,?)",
+            (user["id"], title, content, reminder_at or None)
+        )
+        await db.commit()
+    await audit_log(user["id"], "note_create", title)
+    return {"ok": True}
+
+@app.put("/api/notes/{note_id}")
+async def update_note(note_id: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    title = (data.get("title") or "").strip()
+    content = (data.get("content") or "").strip()
+    reminder_at = (data.get("reminder_at") or "").strip()
+    if not title:
+        return {"ok": False, "error": "Title required"}
+    now = _ts()
+    async with aiosqlite.connect(DB) as db:
+        await db.execute(
+            "UPDATE notes SET title=?, content=?, reminder_at=?, updated_at=?, reminder_sent=0 WHERE id=? AND user_id=?",
+            (title, content, reminder_at or None, now, note_id, user["id"])
+        )
+        await db.commit()
+    await audit_log(user["id"], "note_update", title)
+    return {"ok": True}
+
+@app.delete("/api/notes/{note_id}")
+async def delete_note(note_id: int, user=Depends(get_current_user)):
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("DELETE FROM notes WHERE id=? AND user_id=?", (note_id, user["id"]))
+        await db.commit()
+    await audit_log(user["id"], "note_delete", f"id={note_id}")
+    return {"ok": True}
+
+@app.post("/api/telegram/send-scheduled")
+async def send_scheduled_telegram(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    message = (data.get("message") or "").strip()
+    if not message:
+        return {"ok": False, "error": "Message required"}
+    from bot import BOT_TOKEN
+    if not user.get("telegram_chat_id"):
+        return {"ok": False, "error": "No chat ID linked"}
+    await send_telegram(BOT_TOKEN, user["telegram_chat_id"], f"⏰ *Scheduled Alert*\n\n{message}")
+    await audit_log(user["id"], "telegram_scheduled", message[:100])
+    return {"ok": True}
+
+async def note_reminder_worker():
+    while True:
+        try:
+            async with aiosqlite.connect(DB) as db:
+                db.row_factory = aiosqlite.Row
+                async with db.execute("""
+                    SELECT n.*, u.telegram_chat_id FROM notes n
+                    JOIN users u ON n.user_id=u.id
+                    WHERE n.reminder_at IS NOT NULL
+                    AND n.reminder_sent=0
+                    AND n.reminder_at <= ?
+                """, (_ts(),)) as cur:
+                    due = [dict(r) for r in await cur.fetchall()]
+            for note in due:
+                if note.get("telegram_chat_id"):
+                    from bot import BOT_TOKEN
+                    msg = f"📝 *Note Reminder*\n\n*{note['title']}*\n{note['content']}"
+                    await send_telegram(BOT_TOKEN, note["telegram_chat_id"], msg)
+                async with aiosqlite.connect(DB) as db:
+                    await db.execute("UPDATE notes SET reminder_sent=1 WHERE id=?", (note["id"],))
+                    await db.commit()
+        except:
+            pass
+        await asyncio.sleep(30)
 
 # ── Incidents API ────────────────────────────────────
 @app.get("/api/incidents")
@@ -786,9 +860,7 @@ async def check_now(monitor_id: int, user=Depends(get_current_user)):
     async with aiosqlite.connect(DB) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute("""
-            SELECT m.*, u.telegram_token, u.telegram_chat_id, u.slack_webhook,
-            u.discord_webhook, u.webhook_url, u.email_smtp_host, u.email_smtp_port,
-            u.email_smtp_user, u.email_smtp_pass, u.email_from, u.email
+            SELECT m.*, u.telegram_chat_id
             FROM monitors m JOIN users u ON m.user_id=u.id WHERE m.id=? AND m.user_id=?
         """, (monitor_id, user["id"])) as cur:
             m = await cur.fetchone()

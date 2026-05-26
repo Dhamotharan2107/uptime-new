@@ -1,40 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Bell,
   Calendar,
   ChevronRight,
-  Clock,
-  Database,
-  Download,
-  Fingerprint,
-  Globe,
-  Lock,
   MessageCircle,
   Moon,
   RefreshCw,
-  Shield,
   Sparkles,
   Sun,
-  Upload,
-  User,
 } from 'lucide-react';
-import { useNavigate } from 'react-router';
 import BottomNav from '../components/BottomNav';
 import { useTheme } from '../context/ThemeContext';
 import TelegramScheduler, { ScheduledAlert } from '../components/TelegramScheduler';
-
-type Summary = {
-  score: number;
-  label: string;
-  monitors: number;
-  down_monitors: number;
-  vault_entries: number;
-  weak_passwords: number;
-  old_passwords: number;
-  duplicate_passwords: number;
-  missing_2fa: number;
-  authenticator_accounts: number;
-};
 
 type BotInfo = {
   enabled?: boolean;
@@ -42,12 +19,10 @@ type BotInfo = {
 };
 
 export default function Settings() {
-  const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const [showTelegramModal, setShowTelegramModal] = useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
-  const [telegramBotToken, setTelegramBotToken] = useState('');
   const [telegramChatId, setTelegramChatId] = useState('');
   const [pinEnabled, setPinEnabled] = useState(false);
   const [pinTimeoutMinutes, setPinTimeoutMinutes] = useState(5);
@@ -55,101 +30,56 @@ export default function Settings() {
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinError, setPinError] = useState('');
   const [pinBusy, setPinBusy] = useState(false);
-  const [saveBusy, setSaveBusy] = useState(false);
   const [telegramStatus, setTelegramStatus] = useState('');
   const [scheduledAlerts, setScheduledAlerts] = useState<ScheduledAlert[]>(() => {
     const saved = localStorage.getItem('scheduledAlerts');
     return saved ? JSON.parse(saved) : [];
   });
-  const [summary, setSummary] = useState<Summary | null>(null);
-  const [alerts, setAlerts] = useState<Array<{ type: string; title: string; detail: string }>>([]);
   const [botInfo, setBotInfo] = useState<BotInfo>({ enabled: false, username: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setTick((value) => value + 1), 2600);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     let alive = true;
     const load = async () => {
       try {
         setLoading(true);
-        const [summaryRes, alertsRes, settingsRes, botRes] = await Promise.all([
-          fetch('/api/security/summary'),
-          fetch('/api/security/alerts'),
+        const [settingsRes, botRes] = await Promise.all([
           fetch('/api/settings'),
           fetch('/api/bot-info'),
         ]);
-        if (!summaryRes.ok || !alertsRes.ok || !settingsRes.ok || !botRes.ok) {
-          throw new Error('Unable to load settings data');
+        if (!settingsRes.ok || !botRes.ok) {
+          throw new Error('Unable to load settings');
         }
-        const summaryJson = await summaryRes.json();
-        const alertsJson = await alertsRes.json();
         const settingsJson = await settingsRes.json();
         const botJson = await botRes.json();
         if (!alive) return;
-        setSummary(summaryJson);
-        setAlerts(Array.isArray(alertsJson) ? alertsJson : []);
-        setTelegramBotToken(settingsJson.telegram_token || '');
         setTelegramChatId(settingsJson.telegram_chat_id || '');
         setPinEnabled(Boolean(settingsJson.pin_enabled));
         setPinTimeoutMinutes(Number(settingsJson.pin_timeout_minutes || 5));
         setBotInfo(botJson || { enabled: false, username: null });
       } catch (err) {
         if (!alive) return;
-        setError(err instanceof Error ? err.message : 'Unable to load settings data');
+        setError(err instanceof Error ? err.message : 'Unable to load settings');
       } finally {
         if (alive) setLoading(false);
       }
     };
     load();
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, []);
-
-  const handleSaveTelegram = async () => {
-    try {
-      setSaveBusy(true);
-      setTelegramStatus('');
-      const response = await fetch('/api/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          telegram_token: telegramBotToken,
-          telegram_chat_id: telegramChatId,
-        }),
-      });
-      if (!response.ok) {
-        throw new Error('Unable to save Telegram settings');
-      }
-      setTelegramStatus('Saved on the backend');
-      setShowTelegramModal(false);
-    } catch (err) {
-      setTelegramStatus(err instanceof Error ? err.message : 'Unable to save Telegram settings');
-    } finally {
-      setSaveBusy(false);
-    }
-  };
 
   const handleTestTelegram = async () => {
     try {
-      setSaveBusy(true);
       setTelegramStatus('');
       const response = await fetch('/api/telegram/test', { method: 'POST' });
       if (!response.ok) {
         const json = await response.json().catch(() => ({}));
-        throw new Error(json.detail || 'Unable to send Telegram test');
+        throw new Error(json.detail || json.error || 'Unable to send test');
       }
       setTelegramStatus('Test message delivered to your bot');
     } catch (err) {
-      setTelegramStatus(err instanceof Error ? err.message : 'Unable to send Telegram test');
-    } finally {
-      setSaveBusy(false);
+      setTelegramStatus(err instanceof Error ? err.message : 'Unable to send test');
     }
   };
 
@@ -174,11 +104,7 @@ export default function Settings() {
         const setupResponse = await fetch('/api/security/pin/setup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            pin: pinValue,
-            confirm: pinConfirm,
-            timeout: pinTimeoutMinutes,
-          }),
+          body: JSON.stringify({ pin: pinValue, confirm: pinConfirm, timeout: pinTimeoutMinutes }),
         });
         const setupJson = await setupResponse.json();
         if (!setupResponse.ok || !setupJson.ok) {
@@ -193,7 +119,7 @@ export default function Settings() {
       });
       const verifyJson = await verifyResponse.json();
       if (!verifyResponse.ok || !verifyJson.ok) {
-        throw new Error(verifyJson.error || 'Unable to unlock app');
+        throw new Error(verifyJson.error || 'Unable to unlock');
       }
 
       setPinEnabled(true);
@@ -202,57 +128,13 @@ export default function Settings() {
       setPinValue('');
       setPinConfirm('');
     } catch (err) {
-      setPinError(err instanceof Error ? err.message : 'Unable to unlock app');
+      setPinError(err instanceof Error ? err.message : 'Unable to unlock');
     } finally {
       setPinBusy(false);
     }
   };
 
-  const liveItems = useMemo(
-    () => [
-      { title: 'Security score', value: `${summary?.score ?? 0}/100`, detail: summary?.label ?? 'Loading' },
-      {
-        title: 'Telegram',
-        value: telegramBotToken ? 'Connected' : 'Not linked',
-        detail: botInfo.enabled && botInfo.username ? `@${botInfo.username}` : 'Backend bot not configured',
-      },
-      { title: 'Device lock', value: pinEnabled ? 'Active' : 'Off', detail: `${pinTimeoutMinutes} minute unlock window` },
-    ],
-    [botInfo.enabled, botInfo.username, pinEnabled, pinTimeoutMinutes, summary?.label, summary?.score, telegramBotToken]
-  );
-
   const settingsSections = [
-    {
-      title: 'Account',
-      items: [
-        {
-          id: 'profile',
-          icon: User,
-          iconColor: 'var(--primary)',
-          iconBg: 'rgba(124, 106, 255, 0.18)',
-          title: 'Profile',
-          subtitle: 'Manage your account',
-          onClick: () => navigate('/profile'),
-        },
-        {
-          id: 'security',
-          icon: Lock,
-          iconColor: 'var(--primary)',
-          iconBg: 'rgba(124, 106, 255, 0.18)',
-          title: 'Security',
-          subtitle: summary ? `${summary.score}/100 score` : 'Password and authentication',
-        },
-        {
-          id: 'biometric',
-          icon: Fingerprint,
-          iconColor: '#06B6D4',
-          iconBg: 'rgba(6, 182, 212, 0.18)',
-          title: 'Biometric / Device Lock',
-          subtitle: pinEnabled ? 'PIN lock is active' : 'Set up a secure device unlock',
-          onClick: () => setShowPinModal(true),
-        },
-      ],
-    },
     {
       title: 'Appearance',
       items: [
@@ -266,34 +148,18 @@ export default function Settings() {
           onClick: toggleTheme,
           showToggle: true,
         },
-        {
-          id: 'language',
-          icon: Globe,
-          iconColor: '#06B6D4',
-          iconBg: 'rgba(6, 182, 212, 0.18)',
-          title: 'Language',
-          subtitle: 'English (US)',
-        },
       ],
     },
     {
       title: 'Notifications',
       items: [
         {
-          id: 'notifications',
-          icon: Bell,
-          iconColor: 'var(--success)',
-          iconBg: 'rgba(34, 197, 94, 0.18)',
-          title: 'Push Notifications',
-          subtitle: 'Enable push notifications',
-        },
-        {
           id: 'telegram',
           icon: MessageCircle,
           iconColor: '#06B6D4',
           iconBg: 'rgba(6, 182, 212, 0.18)',
-          title: 'Telegram Alerts',
-          subtitle: telegramBotToken ? 'Connected to your bot' : 'Connect your bot',
+          title: 'Telegram',
+          subtitle: telegramChatId ? 'Connected' : (botInfo.username ? 'Send /start to link' : 'Not connected'),
           onClick: () => setShowTelegramModal(true),
         },
         {
@@ -305,55 +171,19 @@ export default function Settings() {
           subtitle: `${scheduledAlerts.length} scheduled`,
           onClick: () => setShowScheduler(true),
         },
-        {
-          id: 'autolock',
-          icon: Clock,
-          iconColor: 'var(--warning)',
-          iconBg: 'rgba(245, 158, 11, 0.18)',
-          title: 'Auto-lock',
-          subtitle: `${pinTimeoutMinutes} minutes`,
-        },
-      ],
-    },
-    {
-      title: 'Data',
-      items: [
-        {
-          id: 'backup',
-          icon: Download,
-          iconColor: 'var(--primary)',
-          iconBg: 'rgba(124, 106, 255, 0.18)',
-          title: 'Backup & Export',
-          subtitle: 'Export your data securely',
-        },
-        {
-          id: 'import',
-          icon: Upload,
-          iconColor: 'var(--success)',
-          iconBg: 'rgba(34, 197, 94, 0.18)',
-          title: 'Import',
-          subtitle: 'Import data from other apps',
-        },
-        {
-          id: 'storage',
-          icon: Database,
-          iconColor: '#06B6D4',
-          iconBg: 'rgba(6, 182, 212, 0.18)',
-          title: 'Storage',
-          subtitle: `${summary?.vault_entries ?? 0} vault entries`,
-        },
       ],
     },
     {
       title: 'Security',
       items: [
         {
-          id: 'breach',
-          icon: Shield,
-          iconColor: 'var(--destructive)',
-          iconBg: 'rgba(239, 68, 68, 0.18)',
-          title: 'Breach Monitor',
-          subtitle: alerts.length ? `${alerts.length} live alerts` : 'Check for compromised accounts',
+          id: 'pin',
+          icon: Bell,
+          iconColor: 'var(--warning)',
+          iconBg: 'rgba(245, 158, 11, 0.18)',
+          title: 'Device Lock',
+          subtitle: pinEnabled ? `PIN active, ${pinTimeoutMinutes}min timeout` : 'Set up PIN lock',
+          onClick: () => setShowPinModal(true),
         },
       ],
     },
@@ -372,11 +202,11 @@ export default function Settings() {
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-foreground/70">
                 <Sparkles size={14} className="text-cyan-300" />
-                Live system controls
+                Settings
               </div>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Settings</h1>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-                Telegram now saves to your backend, the device lock uses the real PIN flow, and the controls stay synced with your live security state.
+                Manage your app preferences and notifications.
               </p>
             </div>
             <button
@@ -386,51 +216,12 @@ export default function Settings() {
               <RefreshCw size={18} />
             </button>
           </div>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            {liveItems.map((item, index) => (
-              <div
-                key={item.title}
-                className="rounded-[18px] border border-white/10 bg-white/5 p-4"
-                style={{ animationDelay: `${index * 0.05}s` }}
-              >
-                <div className="text-xs uppercase tracking-[0.22em] text-muted">{item.title}</div>
-                <div className="mt-2 text-2xl font-semibold">{item.value}</div>
-                <div className="mt-1 text-sm text-muted">{item.detail}</div>
-              </div>
-            ))}
-          </div>
         </section>
 
         {loading && <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-muted">Loading settings...</div>}
         {error && !loading && <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-6 text-destructive">{error}</div>}
 
-        {!loading && !error && alerts.length > 0 && (
-          <section className="rounded-[24px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm uppercase tracking-[0.2em] text-muted">Live alerts</p>
-                <h3 className="mt-1 text-xl font-medium">Backend security notices</h3>
-              </div>
-              <Sparkles className="text-cyan-300" size={18} />
-            </div>
-            <div className="mt-4 space-y-3">
-              {alerts.map((alert, index) => (
-                <div key={`${alert.title}-${index}`} className="rounded-[16px] border border-white/10 bg-white/5 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="font-medium">{alert.title}</div>
-                    <span className="rounded-full bg-primary/15 px-2 py-1 text-[11px] uppercase tracking-[0.18em] text-primary">
-                      {alert.type}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm leading-6 text-muted">{alert.detail}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {settingsSections.map((section) => (
+        {!loading && !error && settingsSections.map((section) => (
           <div key={section.title}>
             <h3 className="mb-3 text-sm font-medium uppercase text-muted">{section.title}</h3>
             <div className="overflow-hidden rounded-[18px] border border-white/10 bg-card/90 shadow-[0_18px_40px_rgba(0,0,0,0.15)]">
@@ -469,28 +260,33 @@ export default function Settings() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-sm uppercase tracking-[0.2em] text-muted">Control center</p>
-              <h3 className="mt-1 text-xl font-medium">Telegram and device lock</h3>
+              <h3 className="mt-1 text-xl font-medium">Telegram & device lock</h3>
             </div>
             <MessageCircle className="text-cyan-300" size={18} />
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
               <div className="text-xs uppercase tracking-[0.18em] text-muted">Telegram</div>
-              <div className="mt-2 text-lg font-medium">{telegramBotToken ? 'Connected' : 'Not connected'}</div>
+              <div className="mt-2 text-lg font-medium">{telegramChatId ? 'Connected' : 'Not connected'}</div>
               <div className="mt-1 text-sm text-muted">
-                {botInfo.enabled && botInfo.username ? `@${botInfo.username} is available for alerts.` : 'Save your bot token and chat ID to activate alerts.'}
+                {botInfo.enabled && botInfo.username
+                  ? `Bot @${botInfo.username} is ready. Send /start yourusername to link.`
+                  : 'Configure TELEGRAM_BOT_TOKEN env var to enable the bot.'}
               </div>
+              {telegramChatId && (
+                <div className="mt-2 text-xs text-muted">Chat ID: {telegramChatId}</div>
+              )}
               <div className="mt-4 flex gap-2">
                 <button
                   onClick={() => setShowTelegramModal(true)}
                   className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
                 >
-                  Configure
+                  Info
                 </button>
                 <button
                   onClick={handleTestTelegram}
-                  disabled={saveBusy}
-                  className="rounded-full bg-card-surface2 px-4 py-2 text-sm font-medium text-foreground disabled:opacity-60"
+                  disabled={!telegramChatId}
+                  className="rounded-full bg-card-surface2 px-4 py-2 text-sm font-medium text-foreground disabled:opacity-40"
                 >
                   Test
                 </button>
@@ -501,8 +297,8 @@ export default function Settings() {
               <div className="mt-2 text-lg font-medium">{pinEnabled ? 'Enabled' : 'Off'}</div>
               <div className="mt-1 text-sm text-muted">
                 {pinEnabled
-                  ? `Unlock stays active for ${pinTimeoutMinutes} minutes after verification.`
-                  : 'Set a PIN to protect the app with a secure unlock flow.'}
+                  ? `Unlock stays active for ${pinTimeoutMinutes} minutes.`
+                  : 'Set a PIN to protect the app.'}
               </div>
               <div className="mt-4 flex gap-2">
                 <button
@@ -510,12 +306,6 @@ export default function Settings() {
                   className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
                 >
                   {pinEnabled ? 'Update' : 'Set up'}
-                </button>
-                <button
-                  onClick={() => navigate('/lock')}
-                  className="rounded-full bg-card-surface2 px-4 py-2 text-sm font-medium text-foreground"
-                >
-                  Open lock screen
                 </button>
               </div>
             </div>
@@ -547,55 +337,49 @@ export default function Settings() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-xs uppercase tracking-[0.18em] text-muted">Telegram integration</div>
+                <div className="text-xs uppercase tracking-[0.18em] text-muted">Telegram</div>
                 <h3 className="mt-1 text-xl font-medium">Connect your bot</h3>
               </div>
-              <button onClick={() => setShowTelegramModal(false)} className="rounded-lg bg-card-surface2 px-3 py-2 text-sm">
-                Close
-              </button>
+              <button onClick={() => setShowTelegramModal(false)} className="rounded-lg bg-card-surface2 px-3 py-2 text-sm">Close</button>
             </div>
 
-            <div className="rounded-[16px] border border-white/10 bg-white/5 p-4 text-sm text-muted">
-              {botInfo.enabled && botInfo.username
-                ? `Server bot is online as @${botInfo.username}. Save your token and chat ID here to send alerts.`
-                : 'The backend bot is currently offline. You can still save your user token and chat ID for alert delivery.'}
+            <div className="rounded-[16px] border border-white/10 bg-white/5 p-4 text-sm text-muted space-y-2">
+              {botInfo.enabled && botInfo.username ? (
+                <>
+                  <p>Bot: <strong>@{botInfo.username}</strong></p>
+                  <p>Status: <span className="text-emerald-400">Online</span></p>
+                  {telegramChatId ? (
+                    <p>Chat linked: <strong>{telegramChatId}</strong></p>
+                  ) : (
+                    <p>Open Telegram, search for @{botInfo.username} and send:</p>
+                  )}
+                </>
+              ) : (
+                <p>Backend bot is offline. Set the TELEGRAM_BOT_TOKEN environment variable and restart.</p>
+              )}
             </div>
 
-            <div className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium">Bot Token</label>
-                <input
-                  type="text"
-                  value={telegramBotToken}
-                  onChange={(e) => setTelegramBotToken(e.target.value)}
-                  placeholder="Enter your bot token"
-                  className="w-full rounded-[14px] border border-white/10 bg-input-background px-4 py-3 outline-none transition-colors focus:border-primary"
-                />
+            {botInfo.enabled && botInfo.username && !telegramChatId && (
+              <div className="rounded-[16px] border border-cyan-500/30 bg-cyan-500/10 p-4 text-sm">
+                <code className="block rounded-lg bg-black/20 px-3 py-2 text-cyan-300">
+                  /start yourusername
+                </code>
+                <p className="mt-2 text-muted">Replace <strong>yourusername</strong> with your dashboard username.</p>
               </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium">Chat ID</label>
-                <input
-                  type="text"
-                  value={telegramChatId}
-                  onChange={(e) => setTelegramChatId(e.target.value)}
-                  placeholder="Enter your chat ID"
-                  className="w-full rounded-[14px] border border-white/10 bg-input-background px-4 py-3 outline-none transition-colors focus:border-primary"
-                />
-              </div>
-            </div>
+            )}
 
-            <div className="flex gap-3">
-              <button onClick={() => setShowTelegramModal(false)} className="flex-1 rounded-[14px] bg-card-surface2 py-3 font-medium">
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveTelegram}
-                disabled={saveBusy}
-                className="flex-1 rounded-[14px] bg-primary py-3 font-medium text-primary-foreground disabled:opacity-60"
-              >
-                Save
-              </button>
-            </div>
+            {botInfo.enabled && botInfo.username && telegramChatId && (
+              <p className="text-sm text-muted">
+                Your bot is connected and will send you monitor alerts, note reminders, and scheduled messages.
+              </p>
+            )}
+
+            <button
+              onClick={() => setShowTelegramModal(false)}
+              className="w-full rounded-[14px] bg-primary py-3 font-medium text-primary-foreground"
+            >
+              Done
+            </button>
           </div>
         </div>
       )}
@@ -611,9 +395,7 @@ export default function Settings() {
                 <div className="text-xs uppercase tracking-[0.18em] text-muted">Device lock</div>
                 <h3 className="mt-1 text-xl font-medium">{pinEnabled ? 'Verify and refresh' : 'Set up PIN lock'}</h3>
               </div>
-              <button onClick={() => setShowPinModal(false)} className="rounded-lg bg-card-surface2 px-3 py-2 text-sm">
-                Close
-              </button>
+              <button onClick={() => setShowPinModal(false)} className="rounded-lg bg-card-surface2 px-3 py-2 text-sm">Close</button>
             </div>
 
             <div className="mt-4 space-y-4">
@@ -660,18 +442,10 @@ export default function Settings() {
                 </div>
               )}
 
-              <div className="rounded-[16px] border border-white/10 bg-white/5 p-4 text-sm text-muted">
-                {pinEnabled
-                  ? 'Enter your current PIN to renew the unlock cookie.'
-                  : 'This enables the existing backend PIN protection and sets a short unlock cookie for the live app.'}
-              </div>
-
               {pinError && <div className="rounded-[14px] border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{pinError}</div>}
 
               <div className="flex gap-3">
-                <button onClick={() => setShowPinModal(false)} className="flex-1 rounded-[14px] bg-card-surface2 py-3 font-medium">
-                  Cancel
-                </button>
+                <button onClick={() => setShowPinModal(false)} className="flex-1 rounded-[14px] bg-card-surface2 py-3 font-medium">Cancel</button>
                 <button
                   onClick={handlePinSubmit}
                   disabled={pinBusy}
@@ -687,7 +461,7 @@ export default function Settings() {
 
       {showScheduler && (
         <TelegramScheduler
-          telegramReady={Boolean(telegramBotToken && telegramChatId)}
+          telegramReady={Boolean(telegramChatId)}
           onClose={() => setShowScheduler(false)}
           onSchedule={handleScheduleAlert}
         />

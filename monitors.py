@@ -1,6 +1,5 @@
-import httpx, asyncio, time, socket, ssl, dns.resolver, json, smtplib, os
+import httpx, asyncio, time, socket, ssl, dns.resolver, json, os
 from datetime import datetime, UTC
-from email.mime.text import MIMEText
 import aiosqlite
 
 DB = "uptime.db"
@@ -15,59 +14,9 @@ async def send_telegram(token: str, chat_id: str, text: str):
         json={"chat_id": chat_id, "text": text, "parse_mode": "Markdown"})
   except: pass
 
-async def send_slack(webhook: str, text: str):
-  if not webhook: return
-  try:
-    async with httpx.AsyncClient(timeout=10) as client:
-      await client.post(webhook, json={"text": text})
-  except: pass
-
-async def send_discord(webhook: str, text: str):
-  if not webhook: return
-  try:
-    async with httpx.AsyncClient(timeout=10) as client:
-      await client.post(webhook, json={"content": text})
-  except: pass
-
-async def send_webhook(url: str, text: str):
-  if not url: return
-  try:
-    async with httpx.AsyncClient(timeout=10) as client:
-      await client.post(url, json={"text": text})
-  except: pass
-
-def send_email_sync(host: str, port: int, user: str, pwd: str, from_addr: str, to: str, subject: str, body: str):
-  if not host or not user: return
-  try:
-    msg = MIMEText(body, "plain", "utf-8")
-    msg["Subject"] = subject
-    msg["From"] = from_addr
-    msg["To"] = to
-    with smtplib.SMTP(host, port, timeout=15) as s:
-      s.starttls()
-      s.login(user, pwd)
-      s.send_message(msg)
-  except: pass
-
 async def notify_all(u: dict, text: str):
-  tasks = []
   if u.get("telegram_chat_id"):
-    tasks.append(send_telegram(u.get("telegram_token",""), u["telegram_chat_id"], text))
-  if u.get("slack_webhook"):
-    tasks.append(send_slack(u["slack_webhook"], text))
-  if u.get("discord_webhook"):
-    tasks.append(send_discord(u["discord_webhook"], text))
-  if u.get("webhook_url"):
-    tasks.append(send_webhook(u["webhook_url"], text))
-  if u.get("email_smtp_host") and u.get("email_from") and u.get("email"):
-    import threading
-    threading.Thread(target=send_email_sync, args=(
-      u["email_smtp_host"], u["email_smtp_port"], u["email_smtp_user"],
-      u["email_smtp_pass"], u["email_from"], u["email"],
-      "UptimeWatch Alert", text.replace("*", "").replace("`", ""),
-    ), daemon=True).start()
-  if tasks:
-    await asyncio.gather(*tasks, return_exceptions=True)
+    await send_telegram(BOT_TOKEN, u["telegram_chat_id"], text)
 
 async def check_ssl(hostname: str) -> tuple:
   try:
@@ -169,9 +118,7 @@ async def monitor_worker():
       async with aiosqlite.connect(DB) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute("""
-          SELECT m.*, u.telegram_token, u.telegram_chat_id, u.slack_webhook, u.discord_webhook,
-            u.webhook_url, u.email_smtp_host, u.email_smtp_port, u.email_smtp_user,
-            u.email_smtp_pass, u.email_from, u.email
+          SELECT m.*, u.telegram_chat_id
           FROM monitors m JOIN users u ON m.user_id=u.id
         """) as cur:
           monitors = [dict(r) for r in await cur.fetchall()]
