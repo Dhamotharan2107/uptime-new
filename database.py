@@ -142,6 +142,20 @@ async def init_db():
             )
         """)
         await db.execute(f"""
+            CREATE TABLE IF NOT EXISTS servers (
+                id {PK},
+                user_id INTEGER NOT NULL,
+                hostname TEXT DEFAULT '',
+                token TEXT UNIQUE NOT NULL,
+                cpu REAL DEFAULT 0,
+                ram REAL DEFAULT 0,
+                disk REAL DEFAULT 0,
+                last_heartbeat TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS notes (
                 id {PK},
                 user_id INTEGER NOT NULL,

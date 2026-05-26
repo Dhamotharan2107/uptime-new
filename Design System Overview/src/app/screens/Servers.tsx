@@ -1,0 +1,333 @@
+import { useEffect, useState } from 'react';
+import { Server, Plus, RefreshCw, Trash2, Copy, Terminal, X } from 'lucide-react';
+import BottomNav from '../components/BottomNav';
+
+type Server = {
+  id: number;
+  hostname: string;
+  token: string;
+  cpu: number;
+  ram: number;
+  disk: number;
+  last_heartbeat: string | null;
+  created_at: string;
+  is_online: boolean;
+};
+
+export default function Servers() {
+  const [servers, setServers] = useState<Server[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+  const [hostname, setHostname] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [newServerResult, setNewServerResult] = useState<{ id: number; token: string } | null>(null);
+
+  const loadServers = async (showSpinner = true) => {
+    try {
+      if (showSpinner) setLoading(true);
+      const res = await fetch('/api/servers');
+      if (!res.ok) throw new Error('Failed to load servers');
+      const data = await res.json();
+      setServers(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load servers');
+    } finally {
+      if (showSpinner) setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadServers();
+    const interval = window.setInterval(() => loadServers(false), 15000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const addServer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hostname.trim()) return;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/servers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hostname: hostname.trim() }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Failed to add server');
+      setNewServerResult({ id: data.id, token: data.token });
+      setHostname('');
+      loadServers(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add server');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteServer = async (id: number, name: string) => {
+    if (!window.confirm(`Delete server "${name}"? This cannot be undone.`)) return;
+    await fetch(`/api/servers/${id}`, { method: 'DELETE' });
+    loadServers(false);
+  };
+
+  const regenerateToken = async (id: number) => {
+    if (!window.confirm('Regenerate token? The old token will stop working immediately.')) return;
+    try {
+      const res = await fetch(`/api/servers/${id}/token`, { method: 'POST' });
+      const data = await res.json();
+      if (data.ok) {
+        setNewServerResult({ id, token: data.token });
+      }
+    } catch {}
+  };
+
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {}
+  };
+
+  const onlineCount = servers.filter((s) => s.is_online).length;
+
+  return (
+    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-20 top-12 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
+        <div className="absolute right-[-6rem] top-32 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
+      </div>
+
+      <div className="relative z-10 space-y-6 p-4 sm:p-6">
+        <section className="rounded-[28px] border border-white/10 bg-card/80 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground">Servers</h1>
+              <p className="text-sm text-muted">Real-time server monitoring via agent.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => loadServers()}
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-card-surface2 transition-transform active:scale-95"
+              >
+                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+              </button>
+              <button
+                onClick={() => { setShowAdd(true); setNewServerResult(null); }}
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary text-primary-foreground shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
+              >
+                <Plus size={20} />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-[16px] border border-white/10 bg-white/5 p-3">
+              <div className="text-xs uppercase tracking-[0.2em] text-muted">Total</div>
+              <div className="mt-2 text-2xl font-semibold">{servers.length}</div>
+            </div>
+            <div className="rounded-[16px] border border-white/10 bg-white/5 p-3">
+              <div className="text-xs uppercase tracking-[0.2em] text-muted">Online</div>
+              <div className="mt-2 text-2xl font-semibold text-success">{onlineCount}</div>
+            </div>
+          </div>
+        </section>
+
+        {error && (
+          <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+            {error}
+          </div>
+        )}
+
+        {loading && (
+          <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-center text-muted">
+            Loading servers...
+          </div>
+        )}
+
+        {!loading && !error && (
+          <div className="space-y-3">
+            {servers.map((s) => (
+              <div
+                key={s.id}
+                className="rounded-[18px] border border-white/8 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
+              >
+                <div className="mb-3 flex items-start gap-3">
+                  <div className={`flex h-10 w-10 items-center justify-center rounded-lg text-lg ${s.is_online ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'}`}>
+                    <Server size={20} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex items-center gap-2">
+                      <span className="truncate font-medium text-foreground">{s.hostname}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className={`h-2 w-2 rounded-full ${s.is_online ? 'bg-success animate-pulse' : 'bg-destructive'}`} />
+                      <span className={`text-xs font-medium ${s.is_online ? 'text-success' : 'text-destructive'}`}>
+                        {s.is_online ? 'ONLINE' : 'OFFLINE'}
+                      </span>
+                      {s.last_heartbeat && (
+                        <span className="text-xs text-muted">
+                          last seen {new Date(s.last_heartbeat).toLocaleTimeString()}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <button
+                      onClick={() => regenerateToken(s.id)}
+                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-primary/10"
+                      title="Regenerate token"
+                    >
+                      <Copy size={14} className="text-muted" />
+                    </button>
+                    <button
+                      onClick={() => deleteServer(s.id, s.hostname)}
+                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-destructive/10"
+                      title="Delete"
+                    >
+                      <Trash2 size={14} className="text-destructive" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-[12px] bg-white/5 px-3 py-2 text-center">
+                    <div className="text-sm font-semibold">{s.cpu ?? '—'}%</div>
+                    <div className="text-[10px] opacity-70">CPU</div>
+                  </div>
+                  <div className="rounded-[12px] bg-white/5 px-3 py-2 text-center">
+                    <div className="text-sm font-semibold">{s.ram ?? '—'}%</div>
+                    <div className="text-[10px] opacity-70">RAM</div>
+                  </div>
+                  <div className="rounded-[12px] bg-white/5 px-3 py-2 text-center">
+                    <div className="text-sm font-semibold">{s.disk ?? '—'}%</div>
+                    <div className="text-[10px] opacity-70">DISK</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {servers.length === 0 && (
+              <div className="rounded-[24px] border border-white/10 bg-card/75 p-8 text-center">
+                <Server size={36} className="mx-auto mb-3 text-muted" />
+                <h2 className="mb-1 text-lg font-semibold">No servers yet</h2>
+                <p className="mb-4 text-sm text-muted">
+                  Add a server to get the install command and start monitoring.
+                </p>
+                <button
+                  onClick={() => { setShowAdd(true); setNewServerResult(null); }}
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+                >
+                  <Plus size={16} /> Add server
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {showAdd && !newServerResult && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => setShowAdd(false)}>
+          <div
+            className="w-full rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[28px]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-medium">Add Server</h3>
+              <button onClick={() => setShowAdd(false)} className="rounded-lg bg-card-surface2 p-2">
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={addServer} className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs text-muted">Hostname *</label>
+                <input
+                  type="text"
+                  value={hostname}
+                  onChange={(e) => setHostname(e.target.value)}
+                  placeholder="e.g. my-vps-1"
+                  className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                />
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAdd(false)}
+                  className="flex-1 rounded-[12px] border border-white/10 bg-card-surface2 py-2.5 text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving || !hostname.trim()}
+                  className="flex-1 rounded-[12px] bg-primary py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+                >
+                  {saving ? 'Creating...' : 'Generate Token'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {newServerResult && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => { setShowAdd(false); setNewServerResult(null); }}>
+          <div
+            className="w-full rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[28px]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-medium">Server Added</h3>
+              <button onClick={() => { setShowAdd(false); setNewServerResult(null); }} className="rounded-lg bg-card-surface2 p-2">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div className="rounded-[16px] border border-success/30 bg-success/10 p-4 text-center">
+                <div className="mb-2 text-3xl">✅</div>
+                <p className="text-sm font-medium text-success">Server created successfully!</p>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-muted">API Token (save this — it won't be shown again)</label>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 truncate rounded-[10px] bg-card-surface2 px-3 py-2 text-xs font-mono text-foreground">
+                    {newServerResult.token}
+                  </code>
+                  <button
+                    onClick={() => copyToClipboard(newServerResult.token)}
+                    className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary/10 text-primary hover:bg-primary/20"
+                    title="Copy token"
+                  >
+                    <Copy size={16} />
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-muted">Install command (run on your VPS)</label>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 truncate rounded-[10px] bg-card-surface2 px-3 py-2 text-xs font-mono text-foreground">
+                    curl -sSL https://your-space.hf.space/install.sh | bash -s {newServerResult.token}
+                  </code>
+                  <button
+                    onClick={() => copyToClipboard(`curl -sSL https://your-space.hf.space/install.sh | bash -s ${newServerResult.token}`)}
+                    className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary/10 text-primary hover:bg-primary/20"
+                    title="Copy command"
+                  >
+                    <Terminal size={16} />
+                  </button>
+                </div>
+              </div>
+              <button
+                onClick={() => { setShowAdd(false); setNewServerResult(null); }}
+                className="w-full rounded-[12px] bg-primary py-2.5 text-sm font-medium text-primary-foreground"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <BottomNav />
+    </div>
+  );
+}

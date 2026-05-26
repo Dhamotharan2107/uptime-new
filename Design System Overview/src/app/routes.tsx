@@ -11,6 +11,7 @@ import Profile from "./screens/Profile";
 import Notes from "./screens/Notes";
 import Status from "./screens/Status";
 import LockScreen from "./screens/LockScreen";
+import Servers from "./screens/Servers";
 
 const isAuthenticated = () => {
   return localStorage.getItem('isLoggedIn') === 'true';
@@ -52,6 +53,10 @@ export const router = createBrowserRouter([
   {
     path: "/monitors",
     element: <ProtectedRoute><Monitors /></ProtectedRoute>,
+  },
+  {
+    path: "/servers",
+    element: <ProtectedRoute><Servers /></ProtectedRoute>,
   },
   {
     path: "/vault",

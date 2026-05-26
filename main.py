@@ -228,6 +228,10 @@ async def dashboard():
 async def status_page(username: str):
     return _frontend_response()
 
+@app.get("/servers")
+async def servers_page():
+    return _frontend_response()
+
 @app.get("/incidents")
 async def incidents_page():
     return _frontend_response()
@@ -749,6 +753,122 @@ async def check_now(monitor_id: int, user=Depends(get_current_user)):
         asyncio.create_task(process_monitor(dict(m)))
         await audit_log(user["id"], "monitor_check_now", f"id={monitor_id}")
     return {"ok": True}
+
+@app.post("/api/servers")
+async def add_server(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    hostname = (data.get("hostname") or "").strip()
+    if not hostname:
+        return {"ok": False, "error": "Hostname required"}
+    token = "sk_live_" + secrets.token_hex(24)
+    async with _DB() as db:
+        await db.execute(
+            "INSERT INTO servers (user_id, hostname, token) VALUES (?,?,?)",
+            [user["id"], hostname, token]
+        )
+        await db.commit()
+        row = await db.fetchone("SELECT id, token FROM servers WHERE user_id=? ORDER BY id DESC", [user["id"]])
+    await audit_log(user["id"], "server_add", hostname)
+    return {"ok": True, "id": row["id"], "token": row["token"]}
+
+
+@app.get("/api/servers")
+async def list_servers(user=Depends(get_current_user)):
+    async with _DB() as db:
+        rows = await db.fetchall("SELECT * FROM servers WHERE user_id=? ORDER BY id DESC", [user["id"]])
+    for r in rows:
+        r["is_online"] = r["last_heartbeat"] and (_now() - _parse_dt(r["last_heartbeat"])).total_seconds() < 120
+    return rows
+
+
+@app.delete("/api/servers/{server_id}")
+async def delete_server(server_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute("DELETE FROM servers WHERE id=? AND user_id=?", [server_id, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "server_delete", f"id={server_id}")
+    return {"ok": True}
+
+
+@app.post("/api/servers/{server_id}/token")
+async def regenerate_token(server_id: int, user=Depends(get_current_user)):
+    token = "sk_live_" + secrets.token_hex(24)
+    async with _DB() as db:
+        await db.execute("UPDATE servers SET token=? WHERE id=? AND user_id=?", [token, server_id, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "server_token_regenerate", f"id={server_id}")
+    return {"ok": True, "token": token}
+
+
+@app.post("/api/metrics")
+async def receive_metrics(request: Request):
+    auth = request.headers.get("Authorization", "").replace("Bearer ", "").strip()
+    if not auth:
+        raise HTTPException(401, detail="Missing token")
+    async with _DB() as db:
+        server = await db.fetchone("SELECT id FROM servers WHERE token=?", [auth])
+        if not server:
+            raise HTTPException(401, detail="Invalid token")
+        data = await request.json()
+        hostname = (data.get("hostname") or "").strip()
+        cpu = float(data.get("cpu", 0))
+        ram = float(data.get("ram", 0))
+        disk = float(data.get("disk", 0))
+        now = _ts()
+        await db.execute(
+            "UPDATE servers SET hostname=?, cpu=?, ram=?, disk=?, last_heartbeat=? WHERE id=?",
+            [hostname, cpu, ram, disk, now, server["id"]]
+        )
+        await db.commit()
+    return {"ok": True}
+
+
+INSTALL_SH = r'''#!/bin/bash
+TOKEN=$1
+if [ -z "$TOKEN" ]; then
+  echo "Usage: curl -sSL https://your-space.hf.space/install.sh | bash -s YOUR_TOKEN"
+  exit 1
+fi
+mkdir -p ~/.monitor_agent
+curl -sSL -o ~/.monitor_agent/monitor.sh https://your-space.hf.space/monitor.sh
+chmod +x ~/.monitor_agent/monitor.sh
+echo "$TOKEN" > ~/.monitor_agent/token.txt
+nohup ~/.monitor_agent/monitor.sh > /dev/null 2>&1 &
+echo "UptimeWatch agent installed and running."
+'''
+
+MONITOR_SH = r'''#!/bin/bash
+TOKEN=$(cat ~/.monitor_agent/token.txt 2>/dev/null)
+if [ -z "$TOKEN" ]; then
+  exit 1
+fi
+while true; do
+  CPU=$(top -bn1 2>/dev/null | grep "Cpu(s)" | awk '{print int($2)}')
+  [ -z "$CPU" ] && CPU=$(top -bn1 2>/dev/null | grep "^%Cpu" | awk '{print int($2)}')
+  [ -z "$CPU" ] && CPU=0
+  RAM=$(free 2>/dev/null | awk '/Mem:/ {printf("%.0f"), $3/$2 * 100}')
+  [ -z "$RAM" ] && RAM=0
+  DISK=$(df / 2>/dev/null | awk 'END{print $5}' | sed 's/%//')
+  [ -z "$DISK" ] && DISK=0
+  HOST=$(hostname 2>/dev/null || echo "unknown")
+  curl -sSL -X POST https://your-space.hf.space/api/metrics \
+    -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: application/json" \
+    -d "{\"hostname\":\"$HOST\",\"cpu\":$CPU,\"ram\":$RAM,\"disk\":$DISK}" > /dev/null 2>&1
+  sleep 30
+done
+'''
+
+
+@app.get("/install.sh")
+async def install_script():
+    return Response(content=INSTALL_SH, media_type="text/x-shellscript", headers={"Content-Disposition": "attachment; filename=install.sh"})
+
+
+@app.get("/monitor.sh")
+async def monitor_script():
+    return Response(content=MONITOR_SH, media_type="text/x-shellscript", headers={"Content-Disposition": "attachment; filename=monitor.sh"})
+
 
 def get_vault_key(user):
     key = user.get("vault_key") or ""
