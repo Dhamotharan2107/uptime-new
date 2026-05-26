@@ -4,6 +4,8 @@ PK = "INTEGER PRIMARY KEY AUTOINCREMENT" if DRIVER == "sqlite" else "SERIAL PRIM
 
 async def init_db():
     async with _DB() as db:
+        if DRIVER == "mysql":
+            await db.execute("SET SESSION sql_mode = ''")
         await db.execute(f"""
             CREATE TABLE IF NOT EXISTS users (
                 id {PK},
