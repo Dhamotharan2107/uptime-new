@@ -7,10 +7,9 @@ bot_fetched = False
 
 async def get_bot_username():
     global bot_username, bot_fetched
-    if bot_fetched:
+    if bot_fetched and bot_username:
         return bot_username
     if not BOT_TOKEN:
-        bot_fetched = True
         return ""
     try:
         async with httpx.AsyncClient(timeout=10) as c:
@@ -18,9 +17,9 @@ async def get_bot_username():
             data = r.json()
             if data.get("ok"):
                 bot_username = data["result"].get("username", "")
+                bot_fetched = True
     except:
         pass
-    bot_fetched = True
     return bot_username
 
 async def poll_bot():

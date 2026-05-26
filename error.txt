@@ -1,56 +1,32 @@
-===== Application Startup at 2026-05-26 12:59:02 =====
+===== Application Startup at 2026-05-26 13:07:47 =====
 
 INFO:     Started server process [7]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
-INFO:     10.16.5.171:24102 - "GET /?logs=build HTTP/1.1" 200 OK
-INFO:     10.16.5.171:24102 - "GET /assets/index-DZg8to7c.js HTTP/1.1" 200 OK
-INFO:     10.16.25.130:52117 - "GET /assets/index-D14emvk3.css HTTP/1.1" 200 OK
-INFO:     10.16.46.186:56637 - "GET /api/servers HTTP/1.1" 200 OK
+INFO:     10.16.46.186:47336 - "POST /api/metrics HTTP/1.1" 200 OK
 Telegram bot @ running
-INFO:     10.16.17.88:25002 - "GET / HTTP/1.1" 200 OK
-INFO:     10.16.17.88:29102 - "GET /assets/index-DZg8to7c.js HTTP/1.1" 200 OK
-INFO:     10.16.46.186:48372 - "GET /assets/index-D14emvk3.css HTTP/1.1" 200 OK
-INFO:     10.16.17.88:25002 - "GET /api/me HTTP/1.1" 200 OK
-INFO:     10.16.5.171:13886 - "GET /api/monitors HTTP/1.1" 200 OK
-INFO:     10.16.46.186:48372 - "GET /api/security/summary HTTP/1.1" 200 OK
-INFO:     10.16.25.130:8470 - "GET /api/security/alerts HTTP/1.1" 200 OK
-INFO:     10.16.17.88:25002 - "GET /dashboard HTTP/1.1" 200 OK
-INFO:     10.16.25.130:8470 - "GET /api/me HTTP/1.1" 200 OK
-INFO:     10.16.17.88:25002 - "GET /api/monitors HTTP/1.1" 200 OK
-INFO:     10.16.46.186:48372 - "GET /api/security/alerts HTTP/1.1" 200 OK
-INFO:     10.16.17.88:43656 - "GET /api/security/summary HTTP/1.1" 200 OK
-INFO:     10.16.17.88:18404 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.5.171:46931 - "DELETE /api/servers/1 HTTP/1.1" 200 OK
-INFO:     10.16.17.88:18404 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.5.171:64286 - "POST /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.17.88:30976 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.17.88:30976 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.46.186:49083 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.46.186:42659 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.17.88:42852 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.25.130:62364 - "GET /api/notes HTTP/1.1" 200 OK
-INFO:     10.16.5.171:60112 - "GET /api/bot-info HTTP/1.1" 200 OK
-INFO:     10.16.46.186:40665 - "GET /api/settings HTTP/1.1" 200 OK
-INFO:     10.16.25.130:16407 - "GET /api/me HTTP/1.1" 200 OK
-INFO:     10.16.17.88:42066 - "GET /api/me HTTP/1.1" 200 OK
-INFO:     10.16.5.171:31054 - "GET /api/monitors HTTP/1.1" 200 OK
-INFO:     10.16.46.186:51092 - "GET /api/security/summary HTTP/1.1" 200 OK
-INFO:     10.16.25.130:45416 - "GET /api/security/alerts HTTP/1.1" 200 OK
-INFO:     10.16.46.186:20064 - "GET /install.sh HTTP/1.1" 200 OK
-INFO:     10.16.25.130:1910 - "GET /monitor.sh HTTP/1.1" 200 OK
-INFO:     10.16.17.88:24577 - "POST /api/metrics HTTP/1.1" 500 Internal Server Error
+INFO:     10.16.17.88:42513 - "POST /api/metrics HTTP/1.1" 200 OK
+INFO:     10.16.5.171:43996 - "GET /?logs=build HTTP/1.1" 200 OK
+INFO:     10.16.46.186:62456 - "GET /assets/index-D14emvk3.css HTTP/1.1" 200 OK
+INFO:     10.16.17.88:20970 - "GET /assets/index-DZg8to7c.js HTTP/1.1" 200 OK
+INFO:     10.16.5.171:43996 - "GET /assets/index-DZg8to7c.js HTTP/1.1" 200 OK
+INFO:     10.16.25.130:23041 - "GET /assets/index-D14emvk3.css HTTP/1.1" 200 OK
+INFO:     10.16.46.186:62456 - "POST /api/metrics HTTP/1.1" 200 OK
+INFO:     10.16.17.88:60901 - "POST /api/metrics HTTP/1.1" 200 OK
+INFO:     10.16.5.171:54127 - "POST /api/metrics HTTP/1.1" 200 OK
+INFO:     10.16.25.130:41670 - "POST /api/metrics HTTP/1.1" 200 OK
+INFO:     10.16.25.130:30938 - "GET /settings HTTP/1.1" 404 Not Found
+INFO:     10.16.17.88:59168 - "POST /api/metrics HTTP/1.1" 200 OK
+INFO:     10.16.17.88:59168 - "GET / HTTP/1.1" 200 OK
+INFO:     10.16.5.171:31856 - "GET /assets/index-DZg8to7c.js HTTP/1.1" 200 OK
+INFO:     10.16.25.130:14495 - "GET /assets/index-D14emvk3.css HTTP/1.1" 200 OK
+INFO:     10.16.17.88:40445 - "GET /api/me HTTP/1.1" 200 OK
+INFO:     10.16.25.130:14495 - "GET /api/monitors HTTP/1.1" 200 OK
+INFO:     10.16.5.171:31856 - "GET /api/security/alerts HTTP/1.1" 200 OK
+INFO:     10.16.46.186:60798 - "GET /api/security/summary HTTP/1.1" 200 OK
+INFO:     10.16.25.130:14495 - "GET /api/servers HTTP/1.1" 500 Internal Server Error
 ERROR:    Exception in ASGI application
-Traceback (most recent call last):
-  File "asyncpg/protocol/prepared_stmt.pyx", line 175, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-  File "asyncpg/protocol/codecs/base.pyx", line 251, in asyncpg.protocol.protocol.Codec.encode
-  File "asyncpg/protocol/codecs/base.pyx", line 153, in asyncpg.protocol.protocol.Codec.encode_scalar
-  File "asyncpg/pgproto/codecs/datetime.pyx", line 147, in asyncpg.pgproto.pgproto.timestamp_encode
-TypeError: expected a datetime.date or datetime.datetime instance, got 'str'
-
-The above exception was the direct cause of the following exception:
-
 Traceback (most recent call last):
   File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 415, in run_asgi
     result = await app(  # type: ignore[func-returns-value]
@@ -95,343 +71,9 @@ Traceback (most recent call last):
   File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 328, in run_endpoint_function
     return await dependant.call(**values)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 818, in receive_metrics
-    await db.execute(
-  File "/app/db.py", line 113, in execute
-    return await self._conn.execute(sql, *params)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 357, in execute
-    _, status, _ = await self._execute(
-                   ^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1873, in _execute
-    result, _ = await self.__execute(
-                ^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1970, in __execute
-    result, stmt = await self._do_execute(
-                   ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 2033, in _do_execute
-    result = await executor(stmt, None)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "asyncpg/protocol/protocol.pyx", line 184, in bind_execute
-  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-asyncpg.exceptions.DataError: invalid input for query argument $5: '2026-05-26 13:02:08' (expected a datetime.date or datetime.datetime instance, got 'str')
-INFO:     10.16.5.171:61313 - "GET /api/monitors HTTP/1.1" 200 OK
-INFO:     10.16.46.186:6412 - "GET /api/security/summary HTTP/1.1" 200 OK
-INFO:     10.16.17.88:49827 - "GET /api/security/alerts HTTP/1.1" 200 OK
-INFO:     10.16.25.130:12052 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.17.88:9849 - "GET /servers HTTP/1.1" 200 OK
-INFO:     10.16.46.186:26452 - "POST /api/metrics HTTP/1.1" 500 Internal Server Error
-ERROR:    Exception in ASGI application
-Traceback (most recent call last):
-  File "asyncpg/protocol/prepared_stmt.pyx", line 175, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-  File "asyncpg/protocol/codecs/base.pyx", line 251, in asyncpg.protocol.protocol.Codec.encode
-  File "asyncpg/protocol/codecs/base.pyx", line 153, in asyncpg.protocol.protocol.Codec.encode_scalar
-  File "asyncpg/pgproto/codecs/datetime.pyx", line 147, in asyncpg.pgproto.pgproto.timestamp_encode
-TypeError: expected a datetime.date or datetime.datetime instance, got 'str'
-
-The above exception was the direct cause of the following exception:
-
-Traceback (most recent call last):
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 415, in run_asgi
-    result = await app(  # type: ignore[func-returns-value]
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
-    return await self.app(scope, receive, send)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1159, in __call__
-    await super().__call__(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
-    await self.app(scope, receive, _send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
-    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 680, in app
-    await route.handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 134, in app
-    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 120, in app
-    response = await f(request)
-               ^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 674, in app
-    raw_response = await run_endpoint_function(
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 328, in run_endpoint_function
-    return await dependant.call(**values)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 818, in receive_metrics
-    await db.execute(
-  File "/app/db.py", line 113, in execute
-    return await self._conn.execute(sql, *params)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 357, in execute
-    _, status, _ = await self._execute(
-                   ^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1873, in _execute
-    result, _ = await self.__execute(
-                ^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1970, in __execute
-    result, stmt = await self._do_execute(
-                   ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 2033, in _do_execute
-    result = await executor(stmt, None)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "asyncpg/protocol/protocol.pyx", line 184, in bind_execute
-  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-asyncpg.exceptions.DataError: invalid input for query argument $5: '2026-05-26 13:02:40' (expected a datetime.date or datetime.datetime instance, got 'str')
-INFO:     10.16.5.171:31061 - "GET /assets/index-DZg8to7c.js HTTP/1.1" 304 Not Modified
-INFO:     10.16.25.130:12052 - "GET /assets/index-D14emvk3.css HTTP/1.1" 304 Not Modified
-INFO:     10.16.17.88:9849 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.5.171:32167 - "GET /install.sh HTTP/1.1" 200 OK
-INFO:     10.16.17.88:35765 - "GET /monitor.sh HTTP/1.1" 200 OK
-INFO:     10.16.5.171:32167 - "POST /api/metrics HTTP/1.1" 500 Internal Server Error
-ERROR:    Exception in ASGI application
-Traceback (most recent call last):
-  File "asyncpg/protocol/prepared_stmt.pyx", line 175, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-  File "asyncpg/protocol/codecs/base.pyx", line 251, in asyncpg.protocol.protocol.Codec.encode
-  File "asyncpg/protocol/codecs/base.pyx", line 153, in asyncpg.protocol.protocol.Codec.encode_scalar
-  File "asyncpg/pgproto/codecs/datetime.pyx", line 147, in asyncpg.pgproto.pgproto.timestamp_encode
-TypeError: expected a datetime.date or datetime.datetime instance, got 'str'
-
-The above exception was the direct cause of the following exception:
-
-Traceback (most recent call last):
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 415, in run_asgi
-    result = await app(  # type: ignore[func-returns-value]
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
-    return await self.app(scope, receive, send)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1159, in __call__
-    await super().__call__(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
-    await self.app(scope, receive, _send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
-    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 680, in app
-    await route.handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 134, in app
-    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 120, in app
-    response = await f(request)
-               ^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 674, in app
-    raw_response = await run_endpoint_function(
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 328, in run_endpoint_function
-    return await dependant.call(**values)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 818, in receive_metrics
-    await db.execute(
-  File "/app/db.py", line 113, in execute
-    return await self._conn.execute(sql, *params)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 357, in execute
-    _, status, _ = await self._execute(
-                   ^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1873, in _execute
-    result, _ = await self.__execute(
-                ^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1970, in __execute
-    result, stmt = await self._do_execute(
-                   ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 2033, in _do_execute
-    result = await executor(stmt, None)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "asyncpg/protocol/protocol.pyx", line 184, in bind_execute
-  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-asyncpg.exceptions.DataError: invalid input for query argument $5: '2026-05-26 13:02:53' (expected a datetime.date or datetime.datetime instance, got 'str')
-INFO:     10.16.46.186:3608 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.5.171:53342 - "GET /servers HTTP/1.1" 200 OK
-INFO:     10.16.5.171:53342 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.5.171:43531 - "GET /api/notes HTTP/1.1" 200 OK
-INFO:     10.16.25.130:23017 - "GET /api/monitors HTTP/1.1" 200 OK
-INFO:     10.16.17.88:32633 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.46.186:41272 - "POST /api/metrics HTTP/1.1" 500 Internal Server Error
-ERROR:    Exception in ASGI application
-Traceback (most recent call last):
-  File "asyncpg/protocol/prepared_stmt.pyx", line 175, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-  File "asyncpg/protocol/codecs/base.pyx", line 251, in asyncpg.protocol.protocol.Codec.encode
-  File "asyncpg/protocol/codecs/base.pyx", line 153, in asyncpg.protocol.protocol.Codec.encode_scalar
-  File "asyncpg/pgproto/codecs/datetime.pyx", line 147, in asyncpg.pgproto.pgproto.timestamp_encode
-TypeError: expected a datetime.date or datetime.datetime instance, got 'str'
-
-The above exception was the direct cause of the following exception:
-
-Traceback (most recent call last):
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 415, in run_asgi
-    result = await app(  # type: ignore[func-returns-value]
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
-    return await self.app(scope, receive, send)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1159, in __call__
-    await super().__call__(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
-    await self.app(scope, receive, _send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
-    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 680, in app
-    await route.handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 134, in app
-    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 120, in app
-    response = await f(request)
-               ^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 674, in app
-    raw_response = await run_endpoint_function(
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 328, in run_endpoint_function
-    return await dependant.call(**values)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 818, in receive_metrics
-    await db.execute(
-  File "/app/db.py", line 113, in execute
-    return await self._conn.execute(sql, *params)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 357, in execute
-    _, status, _ = await self._execute(
-                   ^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1873, in _execute
-    result, _ = await self.__execute(
-                ^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1970, in __execute
-    result, stmt = await self._do_execute(
-                   ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 2033, in _do_execute
-    result = await executor(stmt, None)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "asyncpg/protocol/protocol.pyx", line 184, in bind_execute
-  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-asyncpg.exceptions.DataError: invalid input for query argument $5: '2026-05-26 13:03:11' (expected a datetime.date or datetime.datetime instance, got 'str')
-INFO:     10.16.17.88:15484 - "GET /api/servers HTTP/1.1" 200 OK
-INFO:     10.16.46.186:59609 - "POST /api/metrics HTTP/1.1" 500 Internal Server Error
-ERROR:    Exception in ASGI application
-Traceback (most recent call last):
-  File "asyncpg/protocol/prepared_stmt.pyx", line 175, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-  File "asyncpg/protocol/codecs/base.pyx", line 251, in asyncpg.protocol.protocol.Codec.encode
-  File "asyncpg/protocol/codecs/base.pyx", line 153, in asyncpg.protocol.protocol.Codec.encode_scalar
-  File "asyncpg/pgproto/codecs/datetime.pyx", line 147, in asyncpg.pgproto.pgproto.timestamp_encode
-TypeError: expected a datetime.date or datetime.datetime instance, got 'str'
-
-The above exception was the direct cause of the following exception:
-
-Traceback (most recent call last):
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 415, in run_asgi
-    result = await app(  # type: ignore[func-returns-value]
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
-    return await self.app(scope, receive, send)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1159, in __call__
-    await super().__call__(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
-    await self.app(scope, receive, _send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
-    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 680, in app
-    await route.handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 134, in app
-    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 120, in app
-    response = await f(request)
-               ^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 674, in app
-    raw_response = await run_endpoint_function(
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 328, in run_endpoint_function
-    return await dependant.call(**values)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 818, in receive_metrics
-    await db.execute(
-  File "/app/db.py", line 113, in execute
-    return await self._conn.execute(sql, *params)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 357, in execute
-    _, status, _ = await self._execute(
-                   ^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1873, in _execute
-    result, _ = await self.__execute(
-                ^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1970, in __execute
-    result, stmt = await self._do_execute(
-                   ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 2033, in _do_execute
-    result = await executor(stmt, None)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "asyncpg/protocol/protocol.pyx", line 184, in bind_execute
-  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-asyncpg.exceptions.DataError: invalid input for query argument $5: '2026-05-26 13:03:24' (expected a datetime.date or datetime.datetime instance, got 'str')
-INFO:     10.16.25.130:37023 - "GET /assets/index-D14emvk3.css HTTP/1.1" 304 Not Modified
-INFO:     10.16.5.171:25431 - "GET /api/servers HTTP/1.1" 200 OK
+  File "/app/main.py", line 780, in list_servers
+    r["is_online"] = r["last_heartbeat"] and (_now() - _parse_dt(r["last_heartbeat"])).total_seconds() < 120
+                                              ~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for -: 'datetime.datetime' and 'NoneType'
+INFO:     10.16.17.88:38599 - "POST /api/metrics HTTP/1.1" 200 OK
  

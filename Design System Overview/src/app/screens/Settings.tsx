@@ -127,7 +127,7 @@ export default function Settings() {
           iconColor: '#06B6D4',
           iconBg: 'rgba(6, 182, 212, 0.18)',
           title: 'Telegram',
-          subtitle: telegramChatId ? 'Connected' : (botInfo.username ? 'Send /start to link' : 'Not connected'),
+          subtitle: telegramChatId ? 'Connected' : (botInfo.enabled ? 'Send /start to link' : 'Not connected'),
           onClick: () => setShowTelegramModal(true),
         },
         {
@@ -223,8 +223,8 @@ export default function Settings() {
               <div className="text-xs uppercase tracking-[0.18em] text-muted">Telegram</div>
               <div className="mt-2 text-lg font-medium">{telegramChatId ? 'Connected' : 'Not connected'}</div>
               <div className="mt-1 text-sm text-muted">
-                {botInfo.enabled && botInfo.username
-                  ? `Bot @${botInfo.username} is ready. Send /start yourusername to link.`
+                {botInfo.enabled
+                  ? (botInfo.username ? `Bot @${botInfo.username} is ready. Send /start yourusername to link.` : 'Bot is online. Send /start yourusername to link.')
                   : 'Configure TELEGRAM_BOT_TOKEN env var to enable the bot.'}
               </div>
               {telegramChatId && (
@@ -281,14 +281,14 @@ export default function Settings() {
             </div>
 
             <div className="rounded-[16px] border border-white/10 bg-white/5 p-4 text-sm text-muted space-y-2">
-              {botInfo.enabled && botInfo.username ? (
+              {botInfo.enabled ? (
                 <>
-                  <p>Bot: <strong>@{botInfo.username}</strong></p>
+                  {botInfo.username && <p>Bot: <strong>@{botInfo.username}</strong></p>}
                   <p>Status: <span className="text-emerald-400">Online</span></p>
                   {telegramChatId ? (
                     <p>Chat linked: <strong>{telegramChatId}</strong></p>
                   ) : (
-                    <p>Open Telegram, search for @{botInfo.username} and send:</p>
+                    <p>Open Telegram{botInfo.username ? `, search for @${botInfo.username}` : ''} and send:</p>
                   )}
                 </>
               ) : (
@@ -296,7 +296,7 @@ export default function Settings() {
               )}
             </div>
 
-            {botInfo.enabled && botInfo.username && !telegramChatId && (
+            {botInfo.enabled && !telegramChatId && (
               <div className="rounded-[16px] border border-cyan-500/30 bg-cyan-500/10 p-4 text-sm">
                 <code className="block rounded-lg bg-black/20 px-3 py-2 text-cyan-300">
                   /start yourusername
@@ -305,7 +305,7 @@ export default function Settings() {
               </div>
             )}
 
-            {botInfo.enabled && botInfo.username && telegramChatId && (
+            {botInfo.enabled && telegramChatId && (
               <p className="text-sm text-muted">
                 Your bot is connected and will send you monitor alerts, note reminders, and scheduled messages.
               </p>
