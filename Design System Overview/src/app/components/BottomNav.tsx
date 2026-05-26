@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote } from 'lucide-react';
+import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote, ShieldCheck } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router';
 
 export default function BottomNav() {
@@ -19,6 +19,7 @@ export default function BottomNav() {
     { path: '/monitors', icon: Monitor, label: 'Monitors', emoji: '📡' },
     { path: '/notes', icon: StickyNote, label: 'Notes', emoji: '📝' },
     { path: '/vault', icon: Lock, label: 'Vault', emoji: '🔐' },
+    { path: '/authenticator', icon: ShieldCheck, label: 'Auth', emoji: '🔑' },
     { path: '/settings', icon: SettingsIcon, label: 'Settings', emoji: '⚙️' },
   ];
 

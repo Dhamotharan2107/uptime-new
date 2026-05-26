@@ -405,7 +405,7 @@ export default function Authenticator() {
       </div>
 
       {showAddMenu && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/60" onClick={() => { setShowAddMenu(false); setShowManualForm(false); }}>
+        <div className="fixed inset-0 z-[100] flex items-end bg-black/60" onClick={() => { setShowAddMenu(false); setShowManualForm(false); }}>
           <div
             className="w-full rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)]"
             onClick={(e) => e.stopPropagation()}

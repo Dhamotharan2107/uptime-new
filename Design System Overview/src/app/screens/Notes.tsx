@@ -295,7 +295,7 @@ export default function Notes() {
       {/* Create/Edit modal */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-black/30 backdrop-blur-sm sm:items-center sm:justify-center sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end bg-black/30 backdrop-blur-sm sm:items-center sm:justify-center sm:p-4"
           onClick={() => setShowModal(false)}
         >
           <div
