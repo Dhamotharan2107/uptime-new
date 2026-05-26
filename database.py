@@ -151,6 +151,21 @@ async def init_db():
                 ram REAL DEFAULT 0,
                 disk REAL DEFAULT 0,
                 last_heartbeat TIMESTAMP,
+                ip TEXT DEFAULT '',
+                uptime TEXT DEFAULT '',
+                load_avg TEXT DEFAULT '',
+                os_info TEXT DEFAULT '',
+                docker_count INTEGER DEFAULT 0,
+                nginx_status TEXT DEFAULT '',
+                db_mysql TEXT DEFAULT '',
+                db_postgres TEXT DEFAULT '',
+                db_redis TEXT DEFAULT '',
+                bw_rx REAL DEFAULT 0,
+                bw_tx REAL DEFAULT 0,
+                latency REAL DEFAULT 0,
+                disk_growth REAL DEFAULT 0,
+                svc_count INTEGER DEFAULT 0,
+                proj_count INTEGER DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
@@ -168,6 +183,37 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
+        # Migrate servers table for new metric columns
+        _server_new_cols = [
+            ("ip", "TEXT DEFAULT ''"),
+            ("uptime", "TEXT DEFAULT ''"),
+            ("load_avg", "TEXT DEFAULT ''"),
+            ("os_info", "TEXT DEFAULT ''"),
+            ("docker_count", "INTEGER DEFAULT 0"),
+            ("nginx_status", "TEXT DEFAULT ''"),
+            ("db_mysql", "TEXT DEFAULT ''"),
+            ("db_postgres", "TEXT DEFAULT ''"),
+            ("db_redis", "TEXT DEFAULT ''"),
+            ("bw_rx", "REAL DEFAULT 0"),
+            ("bw_tx", "REAL DEFAULT 0"),
+            ("latency", "REAL DEFAULT 0"),
+            ("disk_growth", "REAL DEFAULT 0"),
+            ("svc_count", "INTEGER DEFAULT 0"),
+            ("proj_count", "INTEGER DEFAULT 0"),
+        ]
+        if DRIVER == "postgres":
+            for col, typ in _server_new_cols:
+                try:
+                    await db.execute(f"ALTER TABLE servers ADD COLUMN IF NOT EXISTS {col} {typ}")
+                except:
+                    pass
+        elif DRIVER == "sqlite":
+            for col, typ in _server_new_cols:
+                try:
+                    await db.execute(f"ALTER TABLE servers ADD COLUMN {col} {typ}")
+                except:
+                    pass
+
         # SQLite-only: add columns that may be missing from older schemas
         if DRIVER == "sqlite":
             for col, typ in [

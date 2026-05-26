@@ -816,10 +816,33 @@ async def receive_metrics(request: Request):
         cpu = float(data.get("cpu", 0))
         ram = float(data.get("ram", 0))
         disk = float(data.get("disk", 0))
+        ip = (data.get("ip") or "").strip()
+        uptime = (data.get("uptime") or "").strip()
+        load_avg = (data.get("load_avg") or "").strip()
+        os_info = (data.get("os_info") or "").strip()
+        docker_count = int(data.get("docker_count", 0))
+        nginx_status = (data.get("nginx_status") or "").strip()
+        db_mysql = (data.get("db_mysql") or "").strip()
+        db_postgres = (data.get("db_postgres") or "").strip()
+        db_redis = (data.get("db_redis") or "").strip()
+        bw_rx = float(data.get("bw_rx", 0))
+        bw_tx = float(data.get("bw_tx", 0))
+        latency = float(data.get("latency", 0))
+        disk_growth = float(data.get("disk_growth", 0))
+        svc_count = int(data.get("svc_count", 0))
+        proj_count = int(data.get("proj_count", 0))
         now = _ts()
         await db.execute(
-            "UPDATE servers SET hostname=?, cpu=?, ram=?, disk=?, last_heartbeat=? WHERE id=?",
-            [hostname, cpu, ram, disk, now, server["id"]]
+            """UPDATE servers SET hostname=?, cpu=?, ram=?, disk=?, last_heartbeat=?,
+               ip=?, uptime=?, load_avg=?, os_info=?, docker_count=?,
+               nginx_status=?, db_mysql=?, db_postgres=?, db_redis=?,
+               bw_rx=?, bw_tx=?, latency=?, disk_growth=?, svc_count=?, proj_count=?
+               WHERE id=?""",
+            [hostname, cpu, ram, disk, now,
+             ip, uptime, load_avg, os_info, docker_count,
+             nginx_status, db_mysql, db_postgres, db_redis,
+             bw_rx, bw_tx, latency, disk_growth, svc_count, proj_count,
+             server["id"]]
         )
         await db.commit()
     return {"ok": True}
@@ -841,23 +864,102 @@ echo "UptimeWatch agent installed and running."
 
 MONITOR_SH = r'''#!/bin/bash
 TOKEN=$(cat ~/.monitor_agent/token.txt 2>/dev/null)
-if [ -z "$TOKEN" ]; then
-  exit 1
-fi
+[ -z "$TOKEN" ] && exit 1
+
+BASE_URL="https://opentrack-manager.hf.space"
+LAST_DISK_FILE="/tmp/.uw_last_disk"
+
+esc_json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\r\n\t'; }
+
+get_cpu() {
+  c=$(top -bn1 2>/dev/null | awk '/^(%Cpu|Cpu\(s\))/{gsub(/,/," "); for(i=1;i<=NF;i++) if($i~/^[0-9]/ && $(i+1)~/us/) {printf "%d", $i; exit}}')
+  [ -z "$c" ] && c=$(vmstat 1 2 2>/dev/null | awk 'NR==4{print 100-$15}')
+  printf '%d' "${c:-0}"
+}
+
+svc_check() {
+  systemctl is-active --quiet "$1" 2>/dev/null && echo "active" && return
+  pgrep -x "$1" >/dev/null 2>&1 && echo "active" && return
+  echo "inactive"
+}
+
 while true; do
-  CPU=$(top -bn1 2>/dev/null | grep "Cpu(s)" | awk '{print int($2)}')
-  [ -z "$CPU" ] && CPU=$(top -bn1 2>/dev/null | grep "^%Cpu" | awk '{print int($2)}')
-  [ -z "$CPU" ] && CPU=0
-  RAM=$(free 2>/dev/null | awk '/Mem:/ {printf("%.0f"), $3/$2 * 100}')
-  [ -z "$RAM" ] && RAM=0
-  DISK=$(df / 2>/dev/null | awk 'END{print $5}' | sed 's/%//')
-  [ -z "$DISK" ] && DISK=0
+  CPU=$(get_cpu)
+  RAM=$(free 2>/dev/null | awk '/Mem:/{printf "%.0f", $3/$2*100}'); RAM="${RAM:-0}"
+  DISK=$(df / 2>/dev/null | awk 'END{gsub(/%/,""); print $5}'); DISK="${DISK:-0}"
   HOST=$(hostname 2>/dev/null || echo "unknown")
-  curl -sSL -X POST https://opentrack-manager.hf.space/api/metrics \
+
+  # IP
+  IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+  [ -z "$IP" ] && IP=$(ip route get 1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
+  IP="${IP:-unknown}"
+
+  # Uptime
+  UPTIME=$(uptime -p 2>/dev/null)
+  [ -z "$UPTIME" ] && UPTIME=$(awk '{d=int($1/86400);h=int(($1%86400)/3600);m=int(($1%3600)/60); printf "%dd %dh %dm",d,h,m}' /proc/uptime 2>/dev/null)
+  UPTIME="${UPTIME:-unknown}"
+
+  # Load average
+  LOAD=$(awk '{print $1" "$2" "$3}' /proc/loadavg 2>/dev/null); LOAD="${LOAD:-0 0 0}"
+
+  # OS info
+  OS=$(grep PRETTY_NAME /etc/os-release 2>/dev/null | cut -d= -f2 | tr -d '"')
+  [ -z "$OS" ] && OS=$(uname -s -r 2>/dev/null); OS="${OS:-unknown}"
+
+  # Docker
+  DOCKER=0
+  command -v docker &>/dev/null && DOCKER=$(docker ps -q 2>/dev/null | wc -l | tr -d ' ')
+  DOCKER="${DOCKER:-0}"
+
+  # Services
+  NGINX=$(svc_check nginx)
+  MYSQL="inactive"
+  for s in mysql mysqld mariadb; do [ "$(svc_check $s)" = "active" ] && MYSQL="active" && break; done
+  PGRES="inactive"
+  for s in postgresql postgres; do [ "$(svc_check $s)" = "active" ] && PGRES="active" && break; done
+  REDIS="inactive"
+  for s in redis redis-server; do [ "$(svc_check $s)" = "active" ] && REDIS="active" && break; done
+
+  SVC_COUNT=0
+  command -v systemctl &>/dev/null && SVC_COUNT=$(systemctl list-units --type=service --state=running 2>/dev/null | grep -c "active running")
+  SVC_COUNT="${SVC_COUNT:-0}"
+
+  PROJ=0
+  [ -d /var/www ] && PROJ=$(find /var/www -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+  PROJ="${PROJ:-0}"
+
+  # Bandwidth (1-second sample)
+  IFACE=$(ip route 2>/dev/null | awk '/default/{print $5; exit}')
+  if [ -n "$IFACE" ] && [ -f /proc/net/dev ]; then
+    RX1=$(awk -v i=" $IFACE:" '$0~i{print $2}' /proc/net/dev)
+    TX1=$(awk -v i=" $IFACE:" '$0~i{print $10}' /proc/net/dev)
+    sleep 1
+    RX2=$(awk -v i=" $IFACE:" '$0~i{print $2}' /proc/net/dev)
+    TX2=$(awk -v i=" $IFACE:" '$0~i{print $10}' /proc/net/dev)
+    BW_RX=$(( ${RX2:-0} - ${RX1:-0} )); [ $BW_RX -lt 0 ] && BW_RX=0
+    BW_TX=$(( ${TX2:-0} - ${TX1:-0} )); [ $BW_TX -lt 0 ] && BW_TX=0
+  else
+    sleep 1; BW_RX=0; BW_TX=0
+  fi
+
+  # Latency
+  LATENCY=$(ping -c 1 -W 2 8.8.8.8 2>/dev/null | awk -F'time=' '/time=/{print $2}' | awk '{print $1}')
+  LATENCY="${LATENCY:-0}"
+
+  # Disk growth (KB since last run)
+  DISK_KB=$(df / 2>/dev/null | awk 'END{print $3}'); DISK_KB="${DISK_KB:-0}"
+  LAST_KB=$(cat "$LAST_DISK_FILE" 2>/dev/null || echo "$DISK_KB")
+  DISK_GROWTH=$(( DISK_KB - LAST_KB )); [ $DISK_GROWTH -lt 0 ] && DISK_GROWTH=0
+  echo "$DISK_KB" > "$LAST_DISK_FILE"
+
+  PAYLOAD="{\"hostname\":\"$(esc_json "$HOST")\",\"cpu\":$CPU,\"ram\":$RAM,\"disk\":$DISK,\"ip\":\"$(esc_json "$IP")\",\"uptime\":\"$(esc_json "$UPTIME")\",\"load_avg\":\"$(esc_json "$LOAD")\",\"os_info\":\"$(esc_json "$OS")\",\"docker_count\":$DOCKER,\"nginx_status\":\"$NGINX\",\"db_mysql\":\"$MYSQL\",\"db_postgres\":\"$PGRES\",\"db_redis\":\"$REDIS\",\"bw_rx\":$BW_RX,\"bw_tx\":$BW_TX,\"latency\":$LATENCY,\"disk_growth\":$DISK_GROWTH,\"svc_count\":$SVC_COUNT,\"proj_count\":$PROJ}"
+
+  curl -sSL -X POST "$BASE_URL/api/metrics" \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
-    -d "{\"hostname\":\"$HOST\",\"cpu\":$CPU,\"ram\":$RAM,\"disk\":$DISK}" > /dev/null 2>&1
-  sleep 30
+    -d "$PAYLOAD" >/dev/null 2>&1
+
+  sleep 29
 done
 '''
 

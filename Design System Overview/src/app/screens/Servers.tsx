@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Server, Plus, RefreshCw, Trash2, Copy, Terminal, X } from 'lucide-react';
+import {
+  Server, Plus, RefreshCw, Trash2, Copy, Terminal, X,
+  Cpu, HardDrive, MemoryStick, Globe, Clock, Activity,
+  Container, Gauge, Network, ChevronRight,
+} from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
-type Server = {
+type ServerData = {
   id: number;
   hostname: string;
   token: string;
@@ -12,16 +16,187 @@ type Server = {
   last_heartbeat: string | null;
   created_at: string;
   is_online: boolean;
+  ip: string;
+  uptime: string;
+  load_avg: string;
+  os_info: string;
+  docker_count: number;
+  nginx_status: string;
+  db_mysql: string;
+  db_postgres: string;
+  db_redis: string;
+  bw_rx: number;
+  bw_tx: number;
+  latency: number;
+  disk_growth: number;
+  svc_count: number;
+  proj_count: number;
 };
 
+function fmtBytes(bytes: number): string {
+  if (!bytes) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function usageColor(pct: number) {
+  if (pct >= 90) return 'text-destructive';
+  if (pct >= 70) return 'text-warning';
+  return 'text-success';
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const active = status === 'active';
+  return (
+    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${active ? 'bg-success/15 text-success' : 'bg-white/8 text-muted'}`}>
+      {status || '—'}
+    </span>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2.5 border-b border-white/5 last:border-0">
+      <span className="text-sm text-muted">{label}</span>
+      <span className="text-sm font-medium text-right max-w-[60%] truncate">{value || '—'}</span>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted">{title}</h4>
+      <div className="rounded-[16px] border border-white/8 bg-white/3 px-4">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ServerDetailModal({ server, onClose }: { server: ServerData; onClose: () => void }) {
+  const lastSeen = server.last_heartbeat
+    ? new Date(server.last_heartbeat).toLocaleString()
+    : 'Never';
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-end bg-black/65" onClick={onClose}>
+      <div
+        className="w-full max-h-[92vh] overflow-y-auto rounded-t-[28px] border border-white/10 bg-card shadow-[0_-30px_80px_rgba(0,0,0,0.5)]"
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Sticky header */}
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/8 bg-card px-5 py-4">
+          <div className="flex items-center gap-3">
+            <div className={`h-2.5 w-2.5 rounded-full ${server.is_online ? 'bg-success animate-pulse' : 'bg-destructive'}`} />
+            <div>
+              <h3 className="font-semibold leading-tight">{server.hostname}</h3>
+              <p className="text-xs text-muted">{server.ip || 'IP unknown'}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="rounded-lg bg-card-surface2 p-2">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="space-y-5 p-5">
+          {/* Core metrics */}
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: 'CPU', value: server.cpu, icon: Cpu },
+              { label: 'RAM', value: server.ram, icon: MemoryStick },
+              { label: 'Disk', value: server.disk, icon: HardDrive },
+            ].map(({ label, value, icon: Icon }) => (
+              <div key={label} className="rounded-[14px] border border-white/8 bg-white/4 p-3 text-center">
+                <Icon size={16} className="mx-auto mb-1 text-muted" />
+                <div className={`text-xl font-bold ${usageColor(value)}`}>{value ?? '—'}%</div>
+                <div className="text-[10px] uppercase text-muted">{label}</div>
+                <div className="mt-1.5 h-1 rounded-full bg-white/10">
+                  <div
+                    className={`h-1 rounded-full transition-all ${value >= 90 ? 'bg-destructive' : value >= 70 ? 'bg-warning' : 'bg-success'}`}
+                    style={{ width: `${Math.min(value, 100)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Status row */}
+          <div className="flex items-center gap-3 rounded-[14px] border border-white/8 bg-white/3 px-4 py-3">
+            <div className={`flex h-9 w-9 items-center justify-center rounded-[10px] ${server.is_online ? 'bg-success/15' : 'bg-destructive/15'}`}>
+              <Activity size={18} className={server.is_online ? 'text-success' : 'text-destructive'} />
+            </div>
+            <div className="flex-1">
+              <div className={`font-medium ${server.is_online ? 'text-success' : 'text-destructive'}`}>
+                {server.is_online ? 'Online' : 'Offline'}
+              </div>
+              <div className="text-xs text-muted">Last seen: {lastSeen}</div>
+            </div>
+          </div>
+
+          {/* System Info */}
+          <Section title="System">
+            <InfoRow label="OS" value={server.os_info} />
+            <InfoRow label="Uptime" value={server.uptime} />
+            <InfoRow label="Load Avg (1/5/15m)" value={server.load_avg} />
+            <InfoRow label="IP Address" value={server.ip} />
+          </Section>
+
+          {/* Services */}
+          <Section title="Services">
+            <div className="flex items-center justify-between py-2.5 border-b border-white/5">
+              <span className="text-sm text-muted">Nginx</span>
+              <StatusBadge status={server.nginx_status} />
+            </div>
+            <div className="flex items-center justify-between py-2.5 border-b border-white/5">
+              <span className="text-sm text-muted">MySQL</span>
+              <StatusBadge status={server.db_mysql} />
+            </div>
+            <div className="flex items-center justify-between py-2.5 border-b border-white/5">
+              <span className="text-sm text-muted">PostgreSQL</span>
+              <StatusBadge status={server.db_postgres} />
+            </div>
+            <div className="flex items-center justify-between py-2.5 border-b border-white/5">
+              <span className="text-sm text-muted">Redis</span>
+              <StatusBadge status={server.db_redis} />
+            </div>
+            <InfoRow label="Docker Containers" value={server.docker_count ?? 0} />
+            <InfoRow label="Running Services" value={server.svc_count ?? 0} />
+            <InfoRow label="Projects (/var/www)" value={server.proj_count ?? 0} />
+          </Section>
+
+          {/* Network */}
+          <Section title="Network">
+            <InfoRow label="Bandwidth In" value={`${fmtBytes(server.bw_rx)}/s`} />
+            <InfoRow label="Bandwidth Out" value={`${fmtBytes(server.bw_tx)}/s`} />
+            <InfoRow label="Latency (8.8.8.8)" value={`${server.latency ?? 0} ms`} />
+          </Section>
+
+          {/* Storage */}
+          <Section title="Storage">
+            <InfoRow label="Disk Usage" value={`${server.disk ?? 0}%`} />
+            <InfoRow label="Disk Growth" value={`${fmtBytes((server.disk_growth ?? 0) * 1024)}/30s`} />
+          </Section>
+
+          <div className="pb-2 text-center text-xs text-muted">
+            Added {new Date(server.created_at).toLocaleDateString()}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Servers() {
-  const [servers, setServers] = useState<Server[]>([]);
+  const [servers, setServers] = useState<ServerData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [hostname, setHostname] = useState('');
   const [saving, setSaving] = useState(false);
   const [newServerResult, setNewServerResult] = useState<{ id: number; token: string } | null>(null);
+  const [selectedServer, setSelectedServer] = useState<ServerData | null>(null);
 
   const loadServers = async (showSpinner = true) => {
     try {
@@ -29,7 +204,12 @@ export default function Servers() {
       const res = await fetch('/api/servers');
       if (!res.ok) throw new Error('Failed to load servers');
       const data = await res.json();
-      setServers(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setServers(list);
+      if (selectedServer) {
+        const updated = list.find((s: ServerData) => s.id === selectedServer.id);
+        if (updated) setSelectedServer(updated);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load servers');
     } finally {
@@ -65,27 +245,26 @@ export default function Servers() {
     }
   };
 
-  const deleteServer = async (id: number, name: string) => {
+  const deleteServer = async (e: React.MouseEvent, id: number, name: string) => {
+    e.stopPropagation();
     if (!window.confirm(`Delete server "${name}"? This cannot be undone.`)) return;
     await fetch(`/api/servers/${id}`, { method: 'DELETE' });
+    if (selectedServer?.id === id) setSelectedServer(null);
     loadServers(false);
   };
 
-  const regenerateToken = async (id: number) => {
+  const regenerateToken = async (e: React.MouseEvent, id: number) => {
+    e.stopPropagation();
     if (!window.confirm('Regenerate token? The old token will stop working immediately.')) return;
     try {
       const res = await fetch(`/api/servers/${id}/token`, { method: 'POST' });
       const data = await res.json();
-      if (data.ok) {
-        setNewServerResult({ id, token: data.token });
-      }
+      if (data.ok) setNewServerResult({ id, token: data.token });
     } catch {}
   };
 
   const copyToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {}
+    try { await navigator.clipboard.writeText(text); } catch {}
   };
 
   const onlineCount = servers.filter((s) => s.is_online).length;
@@ -149,15 +328,17 @@ export default function Servers() {
             {servers.map((s) => (
               <div
                 key={s.id}
-                className="rounded-[18px] border border-white/8 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
+                onClick={() => setSelectedServer(s)}
+                className="cursor-pointer rounded-[18px] border border-white/8 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)] transition-colors hover:border-white/15"
               >
                 <div className="mb-3 flex items-start gap-3">
-                  <div className={`flex h-10 w-10 items-center justify-center rounded-lg text-lg ${s.is_online ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'}`}>
+                  <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg ${s.is_online ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'}`}>
                     <Server size={20} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex items-center gap-2">
                       <span className="truncate font-medium text-foreground">{s.hostname}</span>
+                      {s.ip && <span className="text-xs text-muted hidden sm:block">{s.ip}</span>}
                     </div>
                     <div className="flex items-center gap-2">
                       <div className={`h-2 w-2 rounded-full ${s.is_online ? 'bg-success animate-pulse' : 'bg-destructive'}`} />
@@ -166,21 +347,21 @@ export default function Servers() {
                       </span>
                       {s.last_heartbeat && (
                         <span className="text-xs text-muted">
-                          last seen {new Date(s.last_heartbeat).toLocaleTimeString()}
+                          · {new Date(s.last_heartbeat).toLocaleTimeString()}
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 flex-shrink-0">
+                  <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
                     <button
-                      onClick={() => regenerateToken(s.id)}
+                      onClick={(e) => regenerateToken(e, s.id)}
                       className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-primary/10"
                       title="Regenerate token"
                     >
                       <Copy size={14} className="text-muted" />
                     </button>
                     <button
-                      onClick={() => deleteServer(s.id, s.hostname)}
+                      onClick={(e) => deleteServer(e, s.id, s.hostname)}
                       className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-destructive/10"
                       title="Delete"
                     >
@@ -191,18 +372,25 @@ export default function Servers() {
 
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-[12px] bg-white/5 px-3 py-2 text-center">
-                    <div className="text-sm font-semibold">{s.cpu ?? '—'}%</div>
+                    <div className={`text-sm font-semibold ${usageColor(s.cpu)}`}>{s.cpu ?? '—'}%</div>
                     <div className="text-[10px] opacity-70">CPU</div>
                   </div>
                   <div className="rounded-[12px] bg-white/5 px-3 py-2 text-center">
-                    <div className="text-sm font-semibold">{s.ram ?? '—'}%</div>
+                    <div className={`text-sm font-semibold ${usageColor(s.ram)}`}>{s.ram ?? '—'}%</div>
                     <div className="text-[10px] opacity-70">RAM</div>
                   </div>
                   <div className="rounded-[12px] bg-white/5 px-3 py-2 text-center">
-                    <div className="text-sm font-semibold">{s.disk ?? '—'}%</div>
+                    <div className={`text-sm font-semibold ${usageColor(s.disk)}`}>{s.disk ?? '—'}%</div>
                     <div className="text-[10px] opacity-70">DISK</div>
                   </div>
                 </div>
+
+                {(s.uptime || s.os_info) && (
+                  <div className="mt-2 flex items-center justify-between">
+                    {s.uptime && <span className="text-xs text-muted truncate">{s.uptime}</span>}
+                    <ChevronRight size={14} className="text-muted flex-shrink-0 ml-auto" />
+                  </div>
+                )}
               </div>
             ))}
 
@@ -224,6 +412,11 @@ export default function Servers() {
           </div>
         )}
       </div>
+
+      {/* Server detail modal */}
+      {selectedServer && (
+        <ServerDetailModal server={selectedServer} onClose={() => setSelectedServer(null)} />
+      )}
 
       {showAdd && !newServerResult && (
         <div className="fixed inset-0 z-[100] flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => setShowAdd(false)}>

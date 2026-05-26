@@ -224,13 +224,23 @@ export default function Settings() {
               <div className="mt-2 text-lg font-medium">{telegramChatId ? 'Connected' : 'Not connected'}</div>
               <div className="mt-1 text-sm text-muted">
                 {botInfo.enabled
-                  ? (botInfo.username ? `Bot @${botInfo.username} is ready. Send /start yourusername to link.` : 'Bot is online. Send /start yourusername to link.')
+                  ? 'Tap Open Bot to link your account for alerts.'
                   : 'Configure TELEGRAM_BOT_TOKEN env var to enable the bot.'}
               </div>
               {telegramChatId && (
                 <div className="mt-2 text-xs text-muted">Chat ID: {telegramChatId}</div>
               )}
               <div className="mt-4 flex gap-2">
+                {botInfo.enabled && !telegramChatId && (
+                  <a
+                    href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-[#229ED9] px-4 py-2 text-sm font-medium text-white"
+                  >
+                    Open Bot
+                  </a>
+                )}
                 <button
                   onClick={() => setShowTelegramModal(true)}
                   className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
@@ -283,13 +293,12 @@ export default function Settings() {
             <div className="rounded-[16px] border border-white/10 bg-white/5 p-4 text-sm text-muted space-y-2">
               {botInfo.enabled ? (
                 <>
-                  {botInfo.username && <p>Bot: <strong>@{botInfo.username}</strong></p>}
+                  <p>Bot: <strong>@gspnew_bot</strong></p>
                   <p>Status: <span className="text-emerald-400">Online</span></p>
-                  {telegramChatId ? (
-                    <p>Chat linked: <strong>{telegramChatId}</strong></p>
-                  ) : (
-                    <p>Open Telegram{botInfo.username ? `, search for @${botInfo.username}` : ''} and send:</p>
-                  )}
+                  {telegramChatId
+                    ? <p>Chat linked: <strong>{telegramChatId}</strong></p>
+                    : <p>Tap the button below to open the bot and link your account.</p>
+                  }
                 </>
               ) : (
                 <p>Backend bot is offline. Set the TELEGRAM_BOT_TOKEN environment variable and restart.</p>
@@ -297,12 +306,14 @@ export default function Settings() {
             </div>
 
             {botInfo.enabled && !telegramChatId && (
-              <div className="rounded-[16px] border border-cyan-500/30 bg-cyan-500/10 p-4 text-sm">
-                <code className="block rounded-lg bg-black/20 px-3 py-2 text-cyan-300">
-                  /start yourusername
-                </code>
-                <p className="mt-2 text-muted">Replace <strong>yourusername</strong> with your dashboard username.</p>
-              </div>
+              <a
+                href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 rounded-[14px] bg-[#229ED9] py-3 text-sm font-medium text-white"
+              >
+                Open @gspnew_bot on Telegram
+              </a>
             )}
 
             {botInfo.enabled && telegramChatId && (
