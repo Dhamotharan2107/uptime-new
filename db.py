@@ -26,9 +26,12 @@ async def get_pool():
         _pool = await asyncpg.create_pool(DATABASE_URL)
     elif DRIVER == "mysql":
         import aiomysql
-        ssl_args = {}
+        import ssl as ssl_module
+        ssl_ctx = None
         if DB_SSL_CA and os.path.isfile(DB_SSL_CA):
-            ssl_args["ssl"] = {"ca": DB_SSL_CA}
+            ssl_ctx = ssl_module.create_default_context(cafile=DB_SSL_CA)
+            ssl_ctx.check_hostname = False
+            ssl_ctx.verify_mode = ssl_module.CERT_REQUIRED
         _pool = await aiomysql.create_pool(
             host=os.getenv("DB_HOST", "localhost"),
             port=int(os.getenv("DB_PORT", "4000")),
@@ -36,7 +39,7 @@ async def get_pool():
             password=os.getenv("DB_PASSWORD", ""),
             db=os.getenv("DB_NAME", "test"),
             cursorclass=aiomysql.cursors.DictCursor,
-            **ssl_args,
+            ssl=ssl_ctx,
         )
     return _pool
 
