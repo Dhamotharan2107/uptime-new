@@ -826,11 +826,11 @@ async def receive_metrics(request: Request):
 INSTALL_SH = r'''#!/bin/bash
 TOKEN=$1
 if [ -z "$TOKEN" ]; then
-  echo "Usage: curl -sSL https://your-space.hf.space/install.sh | bash -s YOUR_TOKEN"
+  echo "Usage: curl -sSL https://opentrack-manager.hf.space/install.sh | bash -s YOUR_TOKEN"
   exit 1
 fi
 mkdir -p ~/.monitor_agent
-curl -sSL -o ~/.monitor_agent/monitor.sh https://your-space.hf.space/monitor.sh
+curl -sSL -o ~/.monitor_agent/monitor.sh https://opentrack-manager.hf.space/monitor.sh
 chmod +x ~/.monitor_agent/monitor.sh
 echo "$TOKEN" > ~/.monitor_agent/token.txt
 nohup ~/.monitor_agent/monitor.sh > /dev/null 2>&1 &
@@ -851,7 +851,7 @@ while true; do
   DISK=$(df / 2>/dev/null | awk 'END{print $5}' | sed 's/%//')
   [ -z "$DISK" ] && DISK=0
   HOST=$(hostname 2>/dev/null || echo "unknown")
-  curl -sSL -X POST https://your-space.hf.space/api/metrics \
+  curl -sSL -X POST https://opentrack-manager.hf.space/api/metrics \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
     -d "{\"hostname\":\"$HOST\",\"cpu\":$CPU,\"ram\":$RAM,\"disk\":$DISK}" > /dev/null 2>&1

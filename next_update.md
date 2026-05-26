@@ -22,7 +22,7 @@ VPS Side
 
 User only runs:
 
-curl -sSL https://your-space.hf.space/install.sh | bash -s API_TOKEN
+curl -sSL https://opentrack-manager.hf.space/install.sh | bash -s API_TOKEN
 
 DONE.
 
@@ -43,7 +43,7 @@ STEP 4 — Show Install Command
 
 Dashboard shows:
 
-curl -sSL https://your-space.hf.space/install.sh | bash -s sk_live_xxx
+curl -sSL https://opentrack-manager.hf.space/install.sh | bash -s sk_live_xxx
 STEP 5 — install.sh
 
 Purpose:
@@ -91,7 +91,7 @@ DISK=$(df / | awk 'END{print $5}' | sed 's/%//')
 
 HOST=$(hostname)
 
-curl -X POST https://your-space.hf.space/api/metrics \
+curl -X POST https://opentrack-manager.hf.space/api/metrics \
 -H "Authorization: Bearer $TOKEN" \
 -H "Content-Type: application/json" \
 -d "{

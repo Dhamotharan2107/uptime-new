@@ -305,10 +305,10 @@ export default function Servers() {
                 <label className="mb-1 block text-xs text-muted">Install command (run on your VPS)</label>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 truncate rounded-[10px] bg-card-surface2 px-3 py-2 text-xs font-mono text-foreground">
-                    curl -sSL https://your-space.hf.space/install.sh | bash -s {newServerResult.token}
+                    curl -sSL https://opentrack-manager.hf.space/install.sh | bash -s {newServerResult.token}
                   </code>
                   <button
-                    onClick={() => copyToClipboard(`curl -sSL https://your-space.hf.space/install.sh | bash -s ${newServerResult.token}`)}
+                    onClick={() => copyToClipboard(`curl -sSL https://opentrack-manager.hf.space/install.sh | bash -s ${newServerResult.token}`)}
                     className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary/10 text-primary hover:bg-primary/20"
                     title="Copy command"
                   >
