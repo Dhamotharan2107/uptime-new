@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Plus, QrCode, RefreshCw, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import { Check, Copy, Plus, QrCode, RefreshCw, Search, Sparkles, Star, Trash2 } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 import QRScanner from '../components/QRScanner';
 
@@ -18,52 +18,40 @@ type AuthAccount = {
 
 export default function Authenticator() {
   const [filter, setFilter] = useState('all');
-  const [timeLeft, setTimeLeft] = useState(30);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [showScanner, setShowScanner] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [showManualForm, setShowManualForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [accounts, setAccounts] = useState<AuthAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tick, setTick] = useState(0);
+
+  const [newName, setNewName] = useState('');
+  const [newIssuer, setNewIssuer] = useState('');
+  const [newSecret, setNewSecret] = useState('');
+  const [newCategory, setNewCategory] = useState('Personal');
+  const [addError, setAddError] = useState('');
+  const [adding, setAdding] = useState(false);
+
+  const loadAccounts = async (showSpinner = true) => {
+    try {
+      if (showSpinner) setLoading(true);
+      const response = await fetch('/api/authenticator');
+      if (!response.ok) throw new Error('Unable to load authenticator');
+      const data = await response.json();
+      setAccounts(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load authenticator');
+    } finally {
+      if (showSpinner) setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setTick((value) => value + 1);
-      setTimeLeft((prev) => (prev <= 1 ? 30 : prev - 1));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        setLoading(true);
-        const response = await fetch('/api/authenticator');
-        if (!response.ok) throw new Error('Unable to load authenticator');
-        const data = await response.json();
-        if (!alive) return;
-        setAccounts(Array.isArray(data) ? data : []);
-        const nextRemaining = Array.isArray(data) && data.length
-          ? Math.min(...data.map((account) => Number(account.remaining || account.period || 30)))
-          : 30;
-        setTimeLeft(nextRemaining || 30);
-      } catch (err) {
-        if (!alive) return;
-        setError(err instanceof Error ? err.message : 'Unable to load authenticator');
-      } finally {
-        if (alive) setLoading(false);
-      }
-    };
-
-    load();
-    const refresh = window.setInterval(load, 8000);
-    return () => {
-      alive = false;
-      window.clearInterval(refresh);
-    };
+    loadAccounts();
+    const refresh = window.setInterval(() => loadAccounts(false), 8000);
+    return () => window.clearInterval(refresh);
   }, []);
 
   const visibleAccounts = useMemo(() => {
@@ -92,6 +80,9 @@ export default function Authenticator() {
 
   const pinnedAccounts = filteredAccounts.filter((a) => a.favorite);
   const otherAccounts = filteredAccounts.filter((a) => !a.favorite);
+  const timeLeft = accounts.length
+    ? Math.min(...accounts.map((a) => Number(a.remaining || a.period || 30)))
+    : 30;
   const ringColor = timeLeft < 5 ? 'var(--destructive)' : 'var(--primary)';
 
   const copyCode = async (id: number, code?: string) => {
@@ -101,10 +92,63 @@ export default function Authenticator() {
     window.setTimeout(() => setCopiedId(null), 1800);
   };
 
-  const handleQRScan = (data: string) => {
-    console.log('QR Code scanned:', data);
+  const toggleFavorite = async (id: number) => {
+    await fetch(`/api/authenticator/${id}/toggle-favorite`, { method: 'POST' });
+    loadAccounts(false);
+  };
+
+  const deleteAccount = async (id: number, name?: string) => {
+    if (!window.confirm(`Delete "${name || 'this account'}"? This cannot be undone.`)) return;
+    await fetch(`/api/authenticator/${id}`, { method: 'DELETE' });
+    loadAccounts(false);
+  };
+
+  const handleQRScan = async (data: string) => {
     setShowScanner(false);
-    alert(`QR Code scanned: ${data}`);
+    try {
+      const match = data.match(/^otpauth:\/\/totp\/([^?]+)\?(.*)$/);
+      if (!match) throw new Error('Not a valid otpauth URI');
+      const label = decodeURIComponent(match[1]);
+      const params = new URLSearchParams(match[2]);
+      const secret = params.get('secret') || '';
+      const issuer = params.get('issuer') || '';
+      const name = label.includes(':') ? label.split(':')[1].trim() : label;
+      const res = await fetch('/api/authenticator', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, issuer, secret, category: 'Personal' }),
+      });
+      if (!res.ok) throw new Error('Failed to add account');
+      loadAccounts(false);
+    } catch {
+      alert('Could not parse QR code. Try manual entry instead.');
+    }
+  };
+
+  const addManual = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSecret.trim()) { setAddError('Secret key is required'); return; }
+    if (!newName.trim()) { setAddError('Account name is required'); return; }
+    setAddError('');
+    setAdding(true);
+    try {
+      const res = await fetch('/api/authenticator', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName.trim(), issuer: newIssuer.trim(), secret: newSecret.trim(), category: newCategory }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.detail || 'Failed to add account');
+      }
+      setNewName(''); setNewIssuer(''); setNewSecret(''); setNewCategory('Personal');
+      setShowAddMenu(false); setShowManualForm(false);
+      loadAccounts(false);
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : 'Failed to add account');
+    } finally {
+      setAdding(false);
+    }
   };
 
   const summaryCards = [
@@ -130,18 +174,18 @@ export default function Authenticator() {
               </div>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Authenticator</h1>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-                The codes below are the live values returned by your backend. They refresh automatically, copy instantly, and stay visually balanced on mobile.
+                Live TOTP codes from your backend. They refresh automatically and copy instantly.
               </p>
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={() => window.location.reload()}
+                onClick={() => loadAccounts()}
                 className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-transform active:scale-95"
               >
-                <RefreshCw size={18} />
+                <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
               </button>
               <button
-                onClick={() => setShowAddMenu(true)}
+                onClick={() => { setShowAddMenu(true); setShowManualForm(false); }}
                 className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
               >
                 <Plus size={20} className="text-primary-foreground" />
@@ -214,9 +258,25 @@ export default function Authenticator() {
                               <div className="text-sm text-muted">{account.issuer}</div>
                             </div>
                           </div>
-                          <span className="rounded-full bg-primary/15 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-                            {account.category || 'auth'}
-                          </span>
+                          <div className="flex items-center gap-1">
+                            <span className="rounded-full bg-primary/15 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+                              {account.category || 'auth'}
+                            </span>
+                            <button
+                              onClick={() => toggleFavorite(account.id)}
+                              className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-amber-400/15 transition-colors hover:bg-amber-400/25"
+                              title="Unpin"
+                            >
+                              <Star size={15} className="fill-amber-400 text-amber-400" />
+                            </button>
+                            <button
+                              onClick={() => deleteAccount(account.id, account.name)}
+                              className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-destructive/10 transition-colors hover:bg-destructive/20"
+                              title="Delete"
+                            >
+                              <Trash2 size={15} className="text-destructive" />
+                            </button>
+                          </div>
                         </div>
 
                         <div className={`rounded-[20px] bg-gradient-to-br ${account.accent} p-4`}>
@@ -304,16 +364,40 @@ export default function Authenticator() {
                             </div>
                           </div>
                         </div>
-                        <button
-                          onClick={() => copyCode(account.id, account.code)}
-                          className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-colors hover:bg-primary/10"
-                        >
-                          {copiedId === account.id ? <Check size={18} className="text-success" /> : <Copy size={18} className="text-primary" />}
-                        </button>
+                        <div className="flex flex-col gap-1">
+                          <button
+                            onClick={() => copyCode(account.id, account.code)}
+                            className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-colors hover:bg-primary/10"
+                          >
+                            {copiedId === account.id ? <Check size={18} className="text-success" /> : <Copy size={18} className="text-primary" />}
+                          </button>
+                          <button
+                            onClick={() => toggleFavorite(account.id)}
+                            className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-colors hover:bg-amber-400/10"
+                            title="Pin"
+                          >
+                            <Star size={16} className="text-amber-400" />
+                          </button>
+                          <button
+                            onClick={() => deleteAccount(account.id, account.name)}
+                            className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-colors hover:bg-destructive/10"
+                            title="Delete"
+                          >
+                            <Trash2 size={16} className="text-destructive" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {!loading && accounts.length === 0 && (
+              <div className="rounded-[24px] border border-white/10 bg-card/75 p-8 text-center">
+                <div className="text-4xl mb-3">🔐</div>
+                <h2 className="font-semibold text-lg mb-1">No accounts yet</h2>
+                <p className="text-sm text-muted mb-4">Add your first 2FA account using the + button above.</p>
               </div>
             )}
           </>
@@ -321,41 +405,113 @@ export default function Authenticator() {
       </div>
 
       {showAddMenu && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/60" onClick={() => setShowAddMenu(false)}>
+        <div className="fixed inset-0 z-50 flex items-end bg-black/60" onClick={() => { setShowAddMenu(false); setShowManualForm(false); }}>
           <div
-            className="w-full space-y-3 rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)]"
+            className="w-full rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-lg font-medium">Add Account</h3>
-              <button onClick={() => setShowAddMenu(false)} className="rounded-lg bg-card-surface2 px-3 py-2 text-sm">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-medium">{showManualForm ? 'Manual Entry' : 'Add Account'}</h3>
+              <button
+                onClick={() => { setShowAddMenu(false); setShowManualForm(false); }}
+                className="rounded-lg bg-card-surface2 px-3 py-2 text-sm"
+              >
                 Close
               </button>
             </div>
-            <button
-              onClick={() => {
-                setShowAddMenu(false);
-                setShowScanner(true);
-              }}
-              className="flex w-full items-center gap-4 rounded-[16px] bg-card-surface2 p-4 text-left transition-colors hover:bg-primary/10"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-primary/20">
-                <QrCode size={20} className="text-primary" />
+
+            {!showManualForm ? (
+              <div className="space-y-3">
+                <button
+                  onClick={() => { setShowAddMenu(false); setShowScanner(true); }}
+                  className="flex w-full items-center gap-4 rounded-[16px] bg-card-surface2 p-4 text-left transition-colors hover:bg-primary/10"
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-primary/20">
+                    <QrCode size={20} className="text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-medium">Scan QR Code</div>
+                    <div className="text-sm text-muted">Scan a QR code from your authenticator app</div>
+                  </div>
+                </button>
+                <button
+                  onClick={() => setShowManualForm(true)}
+                  className="flex w-full items-center gap-4 rounded-[16px] bg-card-surface2 p-4 text-left transition-colors hover:bg-primary/10"
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-success/20">
+                    <Plus size={20} className="text-success" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-medium">Manual Entry</div>
+                    <div className="text-sm text-muted">Enter the secret key manually</div>
+                  </div>
+                </button>
               </div>
-              <div className="flex-1">
-                <div className="font-medium">Scan QR Code</div>
-                <div className="text-sm text-muted">Scan a QR code from your authenticator</div>
-              </div>
-            </button>
-            <button className="flex w-full items-center gap-4 rounded-[16px] bg-card-surface2 p-4 text-left transition-colors hover:bg-primary/10">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-success/20">
-                <Plus size={20} className="text-success" />
-              </div>
-              <div className="flex-1">
-                <div className="font-medium">Manual Entry</div>
-                <div className="text-sm text-muted">Enter the secret key manually</div>
-              </div>
-            </button>
+            ) : (
+              <form onSubmit={addManual} className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs text-muted">Account name *</label>
+                    <input
+                      type="text"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="e.g. john@gmail.com"
+                      className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-muted">Issuer / Service</label>
+                    <input
+                      type="text"
+                      value={newIssuer}
+                      onChange={(e) => setNewIssuer(e.target.value)}
+                      placeholder="e.g. Google"
+                      className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-muted">Secret key *</label>
+                  <input
+                    type="text"
+                    value={newSecret}
+                    onChange={(e) => setNewSecret(e.target.value)}
+                    placeholder="JBSWY3DPEHPK3PXP"
+                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 font-mono text-sm text-foreground outline-none focus:border-primary/50"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-muted">Category</label>
+                  <select
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                  >
+                    <option value="Personal">Personal</option>
+                    <option value="Work">Work</option>
+                    <option value="Finance">Finance</option>
+                  </select>
+                </div>
+                {addError && <p className="text-sm text-destructive">{addError}</p>}
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowManualForm(false)}
+                    className="flex-1 rounded-[12px] border border-white/10 bg-card-surface2 py-2.5 text-sm font-medium"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={adding}
+                    className="flex-1 rounded-[12px] bg-primary py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+                  >
+                    {adding ? 'Adding...' : 'Add Account'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
