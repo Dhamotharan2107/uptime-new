@@ -46,7 +46,7 @@ type AlertItem = {
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const userName = localStorage.getItem('userName') || 'User';
+  const [userName, setUserName] = useState('User');
   const firstName = userName.split(' ')[0];
 
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -54,6 +54,10 @@ export default function Dashboard() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  useEffect(() => {
+    fetch('/api/me').then(r => r.ok && r.json()).then(d => { if (d?.username) setUserName(d.username); }).catch(() => {});
+  }, []);
 
   const load = async (showLoading = true) => {
     if (showLoading) setLoading(true);

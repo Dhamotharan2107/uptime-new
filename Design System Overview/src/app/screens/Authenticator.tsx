@@ -193,12 +193,12 @@ export default function Authenticator() {
             </div>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
             {summaryCards.map((card, index) => (
-              <div key={card.title} className="rounded-[18px] border border-white/10 bg-white/5 p-4" style={{ animationDelay: `${index * 0.05}s` }}>
-                <div className="text-xs uppercase tracking-[0.22em] text-muted">{card.title}</div>
-                <div className="mt-2 text-2xl font-semibold">{card.value}</div>
-                <div className="mt-1 text-sm text-muted">{card.detail}</div>
+              <div key={card.title} className="rounded-[14px] border border-white/10 bg-white/5 p-3 sm:p-4" style={{ animationDelay: `${index * 0.05}s` }}>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-muted sm:text-xs">{card.title}</div>
+                <div className="mt-1 text-xl font-semibold sm:mt-2 sm:text-2xl">{card.value}</div>
+                <div className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">{card.detail}</div>
               </div>
             ))}
           </div>

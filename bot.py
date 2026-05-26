@@ -1,6 +1,6 @@
-import asyncio, httpx, aiosqlite, os
+import asyncio, httpx, os
+from db import _DB
 
-DB = "uptime.db"
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 bot_username = ""
 bot_fetched = False
@@ -69,22 +69,20 @@ async def handle(upd: dict, c: httpx.AsyncClient):
         await send(c, chat_id, "Send your username to link alerts.\nExample: `/start myusername`")
         return
 
-    async with aiosqlite.connect(DB) as db:
-        db.row_factory = aiosqlite.Row
-        if payload.isdigit():
-            async with db.execute("SELECT * FROM users WHERE id=?", (int(payload),)) as cur:
-                user = await cur.fetchone()
-        else:
-            async with db.execute("SELECT * FROM users WHERE username=?", (payload,)) as cur:
-                user = await cur.fetchone()
+    if payload.isdigit():
+        async with _DB() as db:
+            user = await db.fetchone("SELECT * FROM users WHERE id=?", [int(payload)])
+    else:
+        async with _DB() as db:
+            user = await db.fetchone("SELECT * FROM users WHERE username=?", [payload])
 
     if user:
-        async with aiosqlite.connect(DB) as db:
-            await db.execute("UPDATE users SET telegram_chat_id=? WHERE id=?", (str(chat_id), user["id"]))
+        async with _DB() as db:
+            await db.execute("UPDATE users SET telegram_chat_id=? WHERE id=?", [str(chat_id), user["id"]])
             await db.commit()
         await send(c, chat_id,
             f"✅ Linked to **@{user['username']}**!\n\n"
-            f"You'll now receive downtime alerts here."
+            f"You'll now receive downtime alerts, note reminders, and scheduled messages here."
         )
     else:
         await send(c, chat_id,

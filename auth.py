@@ -1,13 +1,12 @@
-import bcrypt
+import bcrypt, os
 from jose import jwt
 from datetime import datetime, timedelta, timezone
 from fastapi import Depends, HTTPException, Cookie
 from typing import Optional
-import aiosqlite
+from db import _DB
 
-SECRET = "CHANGE_THIS_SECRET_KEY_2024"
+SECRET = os.getenv("JWT_SECRET", "CHANGE_THIS_SECRET_KEY_2024")
 ALGO = "HS256"
-DB = "uptime.db"
 PIN_ALGO = ALGO
 
 def hash_password(password: str) -> str:
@@ -40,13 +39,11 @@ async def get_current_user_raw(token: Optional[str] = Cookie(None)):
         username = payload.get("username")
     except:
         raise HTTPException(status_code=401, detail="Invalid token")
-    async with aiosqlite.connect(DB) as db:
-        db.row_factory = aiosqlite.Row
-        async with db.execute("SELECT * FROM users WHERE id=?", (user_id,)) as cur:
-            user = await cur.fetchone()
+    async with _DB() as db:
+        user = await db.fetchone("SELECT * FROM users WHERE id=?", [user_id])
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
-    return dict(user)
+    return user
 
 async def get_current_user(token: Optional[str] = Cookie(None), pin_unlock: Optional[str] = Cookie(None)):
     user = await get_current_user_raw(token)

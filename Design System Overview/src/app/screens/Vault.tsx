@@ -213,21 +213,21 @@ export default function Vault() {
             </div>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.22em] text-muted">Total</div>
-              <div className="mt-2 text-2xl font-semibold">{counts.total}</div>
-              <div className="mt-1 text-sm text-muted">Vault entries</div>
+          <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="rounded-[14px] border border-white/10 bg-white/5 p-3 sm:p-4">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-muted sm:text-xs">Total</div>
+              <div className="mt-1 text-xl font-semibold sm:mt-2 sm:text-2xl">{counts.total}</div>
+              <div className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">Entries</div>
             </div>
-            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.22em] text-muted">Strong</div>
-              <div className="mt-2 text-2xl font-semibold text-success">{counts.secure}</div>
-              <div className="mt-1 text-sm text-muted">Passwords at 12+ chars</div>
+            <div className="rounded-[14px] border border-white/10 bg-white/5 p-3 sm:p-4">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-muted sm:text-xs">Strong</div>
+              <div className="mt-1 text-xl font-semibold text-success sm:mt-2 sm:text-2xl">{counts.secure}</div>
+              <div className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">12+ chars</div>
             </div>
-            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.22em] text-muted">Review</div>
-              <div className="mt-2 text-2xl font-semibold text-warning">{counts.review}</div>
-              <div className="mt-1 text-sm text-muted">Short or weak passwords</div>
+            <div className="rounded-[14px] border border-white/10 bg-white/5 p-3 sm:p-4">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-muted sm:text-xs">Review</div>
+              <div className="mt-1 text-xl font-semibold text-warning sm:mt-2 sm:text-2xl">{counts.review}</div>
+              <div className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">Weak/short</div>
             </div>
           </div>
         </section>

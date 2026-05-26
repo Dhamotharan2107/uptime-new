@@ -1,31 +1,23 @@
-import aiosqlite, asyncio
+import asyncio
+from db import _DB, DRIVER
 
-DB = "uptime.db"
+PK = "INTEGER PRIMARY KEY AUTOINCREMENT" if DRIVER == "sqlite" else "SERIAL PRIMARY KEY"
 
 async def init_db():
-    async with aiosqlite.connect(DB) as db:
-        await db.execute("""
+    async with _DB() as db:
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 username TEXT UNIQUE NOT NULL,
                 email TEXT UNIQUE NOT NULL,
                 password TEXT NOT NULL,
-                telegram_token TEXT DEFAULT '',
                 telegram_chat_id TEXT DEFAULT '',
-                email_smtp_host TEXT DEFAULT '',
-                email_smtp_port INTEGER DEFAULT 587,
-                email_smtp_user TEXT DEFAULT '',
-                email_smtp_pass TEXT DEFAULT '',
-                email_from TEXT DEFAULT '',
-                slack_webhook TEXT DEFAULT '',
-                discord_webhook TEXT DEFAULT '',
-                webhook_url TEXT DEFAULT '',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
-        await db.execute("""
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS monitors (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 user_id INTEGER NOT NULL,
                 name TEXT DEFAULT '',
                 url TEXT NOT NULL,
@@ -43,7 +35,7 @@ async def init_db():
                 down_count INTEGER DEFAULT 0,
                 notified INTEGER DEFAULT 0,
                 is_public INTEGER DEFAULT 0,
-                custom_headers TEXT DEFAULT '{}',
+                custom_headers TEXT DEFAULT '{{}}',
                 method TEXT DEFAULT 'GET',
                 expected_status INTEGER DEFAULT 0,
                 maintenance_from TEXT DEFAULT '',
@@ -51,9 +43,9 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
-        await db.execute("""
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS incidents (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 monitor_id INTEGER,
                 started_at TIMESTAMP,
                 ended_at TIMESTAMP,
@@ -62,9 +54,9 @@ async def init_db():
                 FOREIGN KEY(monitor_id) REFERENCES monitors(id)
             )
         """)
-        await db.execute("""
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS vault (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 user_id INTEGER NOT NULL,
                 name TEXT NOT NULL,
                 url TEXT DEFAULT '',
@@ -76,9 +68,9 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
-        await db.execute("""
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS authenticator (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 user_id INTEGER NOT NULL,
                 name TEXT NOT NULL,
                 issuer TEXT DEFAULT '',
@@ -92,9 +84,9 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
-        await db.execute("""
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS audit_log (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 user_id INTEGER NOT NULL,
                 action TEXT NOT NULL,
                 detail TEXT DEFAULT '',
@@ -102,9 +94,9 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
-        await db.execute("""
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS backup_codes (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 user_id INTEGER NOT NULL,
                 code_hash TEXT NOT NULL,
                 used_at TIMESTAMP,
@@ -112,9 +104,9 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
-        await db.execute("""
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS share_links (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 user_id INTEGER NOT NULL,
                 vault_id INTEGER NOT NULL,
                 token TEXT UNIQUE NOT NULL,
@@ -125,9 +117,9 @@ async def init_db():
                 FOREIGN KEY(vault_id) REFERENCES vault(id)
             )
         """)
-        await db.execute("""
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS emergency_requests (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 user_id INTEGER NOT NULL,
                 trusted_contact TEXT DEFAULT '',
                 note TEXT DEFAULT '',
@@ -138,9 +130,9 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
-        await db.execute("""
+        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS notes (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {PK},
                 user_id INTEGER NOT NULL,
                 title TEXT DEFAULT '',
                 content TEXT DEFAULT '',
@@ -151,26 +143,24 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
-        for col, tbl, typ in [
-            ("vault_key", "users", "TEXT DEFAULT ''"),
-            ("custom_headers", "monitors", "TEXT DEFAULT '{}'"),
-            ("method", "monitors", "TEXT DEFAULT 'GET'"),
-            ("expected_status", "monitors", "INTEGER DEFAULT 0"),
-            ("maintenance_from", "monitors", "TEXT DEFAULT ''"),
-            ("maintenance_to", "monitors", "TEXT DEFAULT ''"),
-            ("root_cause", "incidents", "TEXT DEFAULT ''"),
-            ("response_history", "monitors", "TEXT DEFAULT '[]'"),
-            ("tags", "monitors", "TEXT DEFAULT ''"),
-            ("category", "vault", "TEXT DEFAULT ''"),
-            ("password_changed_at", "vault", "TEXT DEFAULT ''"),
-            ("favorite", "vault", "INTEGER DEFAULT 0"),
-            ("master_pin_hash", "users", "TEXT DEFAULT ''"),
-            ("master_pin_salt", "users", "TEXT DEFAULT ''"),
-            ("pin_enabled", "users", "INTEGER DEFAULT 0"),
-            ("pin_timeout_minutes", "users", "INTEGER DEFAULT 5"),
-        ]:
-            try:
-                await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ}")
-            except:
-                pass
+        if DRIVER == "sqlite":
+            for col in ["vault_key", "master_pin_hash", "master_pin_salt", "pin_enabled", "pin_timeout_minutes",
+                        "response_history", "tags", "category", "password_changed_at", "favorite"]:
+                tbl = "users" if col in ["vault_key", "master_pin_hash", "master_pin_salt", "pin_enabled", "pin_timeout_minutes"] else \
+                      "monitors" if col in ["response_history", "tags"] else "vault"
+                if col in ["pin_enabled", "favorite"]:
+                    try:
+                        await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} INTEGER DEFAULT 0")
+                    except:
+                        pass
+                elif col == "pin_timeout_minutes":
+                    try:
+                        await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} INTEGER DEFAULT 5")
+                    except:
+                        pass
+                else:
+                    try:
+                        await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} TEXT DEFAULT ''")
+                    except:
+                        pass
         await db.commit()

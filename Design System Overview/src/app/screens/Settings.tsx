@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import {
-  Bell,
   Calendar,
   ChevronRight,
   MessageCircle,
@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Sparkles,
   Sun,
+  User,
 } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 import { useTheme } from '../context/ThemeContext';
@@ -19,6 +20,7 @@ type BotInfo = {
 };
 
 export default function Settings() {
+  const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const [showTelegramModal, setShowTelegramModal] = useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
@@ -36,6 +38,7 @@ export default function Settings() {
     return saved ? JSON.parse(saved) : [];
   });
   const [botInfo, setBotInfo] = useState<BotInfo>({ enabled: false, username: null });
+  const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -44,15 +47,20 @@ export default function Settings() {
     const load = async () => {
       try {
         setLoading(true);
-        const [settingsRes, botRes] = await Promise.all([
+        const [settingsRes, botRes, meRes] = await Promise.all([
           fetch('/api/settings'),
           fetch('/api/bot-info'),
+          fetch('/api/me'),
         ]);
         if (!settingsRes.ok || !botRes.ok) {
           throw new Error('Unable to load settings');
         }
         const settingsJson = await settingsRes.json();
         const botJson = await botRes.json();
+        if (meRes.ok) {
+          const me = await meRes.json();
+          setUserName(me.username || '');
+        }
         if (!alive) return;
         setTelegramChatId(settingsJson.telegram_chat_id || '');
         setPinEnabled(Boolean(settingsJson.pin_enabled));
@@ -136,6 +144,20 @@ export default function Settings() {
 
   const settingsSections = [
     {
+      title: 'Profile',
+      items: [
+        {
+          id: 'profile',
+          icon: User,
+          iconColor: 'var(--primary)',
+          iconBg: 'rgba(124, 106, 255, 0.18)',
+          title: userName || 'Account',
+          subtitle: 'View your profile',
+          onClick: () => navigate('/profile'),
+        },
+      ],
+    },
+    {
       title: 'Appearance',
       items: [
         {
@@ -170,20 +192,6 @@ export default function Settings() {
           title: 'Schedule Alerts',
           subtitle: `${scheduledAlerts.length} scheduled`,
           onClick: () => setShowScheduler(true),
-        },
-      ],
-    },
-    {
-      title: 'Security',
-      items: [
-        {
-          id: 'pin',
-          icon: Bell,
-          iconColor: 'var(--warning)',
-          iconBg: 'rgba(245, 158, 11, 0.18)',
-          title: 'Device Lock',
-          subtitle: pinEnabled ? `PIN active, ${pinTimeoutMinutes}min timeout` : 'Set up PIN lock',
-          onClick: () => setShowPinModal(true),
         },
       ],
     },

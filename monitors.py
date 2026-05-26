@@ -1,8 +1,7 @@
 import httpx, asyncio, time, socket, ssl, dns.resolver, json, os
 from datetime import datetime, UTC
-import aiosqlite
+from db import _DB
 
-DB = "uptime.db"
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 
 async def send_telegram(token: str, chat_id: str, text: str):
@@ -115,13 +114,11 @@ async def run_check(monitor: dict) -> tuple:
 async def monitor_worker():
   while True:
     try:
-      async with aiosqlite.connect(DB) as db:
-        db.row_factory = aiosqlite.Row
-        async with db.execute("""
+      async with _DB() as db:
+        monitors = await db.fetchall("""
           SELECT m.*, u.telegram_chat_id
           FROM monitors m JOIN users u ON m.user_id=u.id
-        """) as cur:
-          monitors = [dict(r) for r in await cur.fetchall()]
+        """)
       tasks = [process_monitor(m) for m in monitors]
       if tasks:
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -136,23 +133,22 @@ async def process_monitor(m: dict):
   now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
   prev_status = m["status"]
 
-  # update response history (keep last 20)
   history = json.loads(m.get("response_history", "[]"))
   if elapsed is not None:
     history.append(elapsed)
     history = history[-20:]
   history_json = json.dumps(history)
 
-  async with aiosqlite.connect(DB) as db:
+  async with _DB() as db:
     if is_up:
       await db.execute("""
         UPDATE monitors SET status='up', last_check=?, response_time=?,
         down_since=NULL, notified=0,
         uptime_count=uptime_count+1, response_history=? WHERE id=?
-      """, (now, elapsed, history_json, m["id"]))
+      """, [now, elapsed, history_json, m["id"]])
       if m["type"] == "ssl" and status_code:
         ssl_val = status_code if isinstance(status_code, str) else str(status_code)
-        await db.execute("UPDATE monitors SET ssl_expiry=? WHERE id=?", (ssl_val, m["id"]))
+        await db.execute("UPDATE monitors SET ssl_expiry=? WHERE id=?", [ssl_val, m["id"]])
       if prev_status == "down" and m["notified"]:
         await notify_all(m, f"✅ *RECOVERED*\n🔗 `{m['url']}`\n⏱ {elapsed}ms\n🕐 {now}")
         if m.get("down_since"):
@@ -160,7 +156,7 @@ async def process_monitor(m: dict):
             ds = datetime.strptime(m["down_since"], "%Y-%m-%d %H:%M:%S")
             dur = int((datetime.now(UTC) - ds.replace(tzinfo=UTC)).total_seconds())
             await db.execute("UPDATE incidents SET ended_at=?, duration=? WHERE monitor_id=? AND ended_at IS NULL",
-              (now, dur, m["id"]))
+              [now, dur, m["id"]])
           except: pass
       if elapsed and elapsed > 3000:
         await notify_all(m, f"🐢 *SLOW RESPONSE*\n🔗 `{m['url']}`\n⏱ {elapsed}ms\n🕐 {now}")
@@ -169,11 +165,11 @@ async def process_monitor(m: dict):
       await db.execute("""
         UPDATE monitors SET status='down', last_check=?, response_time=?,
         down_since=?, down_count=down_count+1, response_history=? WHERE id=?
-      """, (now, elapsed, down_since, history_json, m["id"]))
+      """, [now, elapsed, down_since, history_json, m["id"]])
       if not m["notified"]:
         status_text = status_code if status_code else "N/A"
         await notify_all(m, f"🔴 *DOWN ALERT*\n🔗 `{m['url']}`\n❌ {status_text}\n🕐 {now}")
-        await db.execute("UPDATE monitors SET notified=1 WHERE id=?", (m["id"],))
+        await db.execute("UPDATE monitors SET notified=1 WHERE id=?", [m["id"]])
         if not m.get("down_since"):
-          await db.execute("INSERT INTO incidents (monitor_id, started_at) VALUES (?,?)", (m["id"], now))
+          await db.execute("INSERT INTO incidents (monitor_id, started_at) VALUES (?,?)", [m["id"], now])
     await db.commit()
