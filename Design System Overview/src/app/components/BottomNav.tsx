@@ -1,62 +1,90 @@
-import { useEffect, useState } from 'react';
-import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote, ShieldCheck, Server } from 'lucide-react';
+import { useState } from 'react';
+import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote, ShieldCheck, Server, Menu, X } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router';
 
 export default function BottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [raised, setRaised] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setRaised(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const [isOpen, setIsOpen] = useState(false);
 
   const navItems = [
-    { path: '/dashboard', icon: Home, label: 'Home', emoji: '🏠' },
-    { path: '/monitors', icon: Monitor, label: 'Monitors', emoji: '📡' },
-    { path: '/servers', icon: Server, label: 'Servers', emoji: '🖥️' },
-    { path: '/notes', icon: StickyNote, label: 'Notes', emoji: '📝' },
-    { path: '/vault', icon: Lock, label: 'Vault', emoji: '🔐' },
-    { path: '/authenticator', icon: ShieldCheck, label: 'Auth', emoji: '🔑' },
-    { path: '/settings', icon: SettingsIcon, label: 'Settings', emoji: '⚙️' },
+    { path: '/dashboard', icon: Home, label: 'Home' },
+    { path: '/monitors', icon: Monitor, label: 'Monitors' },
+    { path: '/servers', icon: Server, label: 'Servers' },
+    { path: '/notes', icon: StickyNote, label: 'Notes' },
+    { path: '/vault', icon: Lock, label: 'Vault' },
+    { path: '/authenticator', icon: ShieldCheck, label: 'Auth' },
+    { path: '/settings', icon: SettingsIcon, label: 'Settings' },
   ];
 
+  const toggleMenu = () => setIsOpen(!isOpen);
+
   return (
-    <div
-      className={`pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] transition-all duration-300 ${
-        raised ? 'translate-y-0 opacity-100' : 'translate-y-0.5 opacity-95'
-      }`}
-    >
-      <div className="mx-auto flex max-w-xl items-center justify-around rounded-[28px] border border-border bg-card/95 px-2 py-2 shadow-[0_-4px_24px_rgba(0,0,0,0.15)] backdrop-blur-2xl">
-        {navItems.map((item) => {
+    <div className="fixed inset-x-0 bottom-0 z-[100] pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pointer-events-none">
+      <div className="relative flex justify-center">
+        {/* Semi-circular Menu Items */}
+        {navItems.map((item, index) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
+          
+          // Calculate angle for half-circle (180 degrees)
+          // Spread from 180 to 0 (right to left)
+          const angle = 180 - (index * (180 / (navItems.length - 1)));
+          const radius = 100; // Radius in pixels
+          const radian = (angle * Math.PI) / 180;
+          
+          // Offset calculations
+          const x = isOpen ? Math.cos(radian) * radius : 0;
+          const y = isOpen ? -Math.sin(radian) * radius : 0;
+
           return (
             <button
               key={item.path}
-              onClick={() => navigate(item.path)}
-              className={`pointer-events-auto flex flex-1 flex-col items-center gap-1 rounded-2xl px-1.5 py-2 transition-all duration-200 ${
-                isActive
-                  ? 'bg-primary/10 text-primary shadow-sm'
-                  : 'text-muted hover:text-foreground hover:bg-card-surface2'
-              }`}
+              onClick={() => {
+                navigate(item.path);
+                setIsOpen(false);
+              }}
+              className={`absolute pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full transition-all duration-500 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] ${
+                isActive ? 'bg-primary text-primary-foreground' : 'bg-card text-muted hover:text-foreground'
+              } border border-white/10 shadow-lg`}
+              style={{
+                transform: `translate(${x}px, ${y}px) scale(${isOpen ? 1 : 0})`,
+                opacity: isOpen ? 1 : 0,
+                transitionDelay: `${isOpen ? index * 40 : 0}ms`,
+              }}
             >
-              <Icon
-                size={20}
-                strokeWidth={isActive ? 2.2 : 1.8}
-                className="text-current"
-              />
-              <span className="text-[10px] font-semibold tracking-wide text-current">
+              <Icon size={20} />
+              {/* Tooltip-like Label */}
+              <span className={`absolute -top-8 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-[10px] font-medium text-white transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`}>
                 {item.label}
               </span>
-              {isActive && <span className="h-0.5 w-4 rounded-full bg-primary" />}
             </button>
           );
         })}
+
+        {/* Main Floating Action Button */}
+        <button
+          onClick={toggleMenu}
+          className={`pointer-events-auto relative z-[101] flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_32px_rgba(139,92,246,0.35)] transition-all duration-300 active:scale-90 ${
+            isOpen ? 'rotate-90' : 'rotate-0'
+          }`}
+        >
+          {isOpen ? <X size={28} /> : <Menu size={28} />}
+          
+          {/* Active Indicator Ring */}
+          {!isOpen && (
+             <div className="absolute inset-[-4px] rounded-full border-2 border-primary/30 animate-ping opacity-20" />
+          )}
+        </button>
       </div>
+
+      {/* Backdrop for closing when clicking outside */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 z-[99] bg-black/20 backdrop-blur-[2px] pointer-events-auto"
+          onClick={() => setIsOpen(false)}
+        />
+      )}
     </div>
   );
 }

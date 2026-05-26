@@ -566,9 +566,28 @@ async def get_settings(user=Depends(get_current_user)):
 @app.post("/api/settings")
 async def save_settings(request: Request, user=Depends(get_current_user)):
     data = await request.json()
-    new_ci = data.get("telegram_chat_id", user.get("telegram_chat_id","")) or user.get("telegram_chat_id","")
+    new_ci = data.get("telegram_chat_id")
+    pin_enabled = data.get("pin_enabled")
+    pin_timeout = data.get("pin_timeout_minutes")
+    
+    updates = []
+    params = []
+    if new_ci is not None:
+        updates.append("telegram_chat_id=?")
+        params.append(new_ci)
+    if pin_enabled is not None:
+        updates.append("pin_enabled=?")
+        params.append(1 if pin_enabled else 0)
+    if pin_timeout is not None:
+        updates.append("pin_timeout_minutes=?")
+        params.append(int(pin_timeout))
+        
+    if not updates:
+        return {"ok": True}
+        
+    params.append(user["id"])
     async with _DB() as db:
-        await db.execute("UPDATE users SET telegram_chat_id=? WHERE id=?", [new_ci, user["id"]])
+        await db.execute(f"UPDATE users SET {', '.join(updates)} WHERE id=?", params)
         await db.commit()
     await audit_log(user["id"], "settings_update", "notification settings saved")
     return {"ok": True}
@@ -738,6 +757,7 @@ async def update_monitor(monitor_id: int, request: Request, user=Depends(get_cur
 @app.delete("/api/monitors/{monitor_id}")
 async def delete_monitor(monitor_id: int, user=Depends(get_current_user)):
     async with _DB() as db:
+        await db.execute("DELETE FROM incidents WHERE monitor_id=?", [monitor_id])
         await db.execute("DELETE FROM monitors WHERE id=? AND user_id=?", [monitor_id, user["id"]])
         await db.commit()
     await audit_log(user["id"], "monitor_delete", f"id={monitor_id}")
@@ -779,7 +799,8 @@ async def list_servers(user=Depends(get_current_user)):
     async with _DB() as db:
         rows = await db.fetchall("SELECT * FROM servers WHERE user_id=? ORDER BY id DESC", [user["id"]])
     for r in rows:
-        r["is_online"] = r["last_heartbeat"] and (_now() - _parse_dt(r["last_heartbeat"])).total_seconds() < 120
+        dt = _parse_dt(r["last_heartbeat"])
+        r["is_online"] = bool(dt and (_now() - dt).total_seconds() < 120)
     return rows
 
 
@@ -1241,4 +1262,5 @@ async def resolve_incident(incident_id: int, request: Request, user=Depends(get_
             [now, data.get("root_cause",""), incident_id, user["id"]]
         )
         await db.commit()
+    return {"ok": True}      await db.commit()
     return {"ok": True}

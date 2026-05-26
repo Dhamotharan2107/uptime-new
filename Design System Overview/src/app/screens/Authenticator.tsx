@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Plus, QrCode, RefreshCw, Search, Sparkles, Star, Trash2 } from 'lucide-react';
+import { Check, Copy, Plus, QrCode, RefreshCw, Search, ShieldCheck, Star, Trash2, X } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 import QRScanner from '../components/QRScanner';
 
@@ -64,7 +64,7 @@ export default function Authenticator() {
         code,
         remaining,
         progress: Math.max(0, (remaining / period) * 100),
-        accent: index % 3 === 0 ? 'from-fuchsia-500/18 to-violet-500/18' : index % 3 === 1 ? 'from-cyan-500/18 to-sky-500/18' : 'from-emerald-500/18 to-lime-500/18',
+        accent: index % 3 === 0 ? 'from-pink-100 to-purple-100' : index % 3 === 1 ? 'from-blue-100 to-cyan-100' : 'from-green-100 to-emerald-100',
       };
     });
   }, [accounts]);
@@ -151,77 +151,78 @@ export default function Authenticator() {
     }
   };
 
-  const summaryCards = [
-    { title: 'Accounts', value: visibleAccounts.length, detail: 'Live TOTP entries' },
-    { title: 'Favorite', value: pinnedAccounts.length, detail: 'Pinned for fast access' },
-    { title: 'Sync', value: `${timeLeft}s`, detail: 'Until next refresh' },
-  ];
-
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
-        <div className="absolute right-[-5rem] top-24 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
+    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground">
+      {/* Playful background stickers */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-[-2rem] top-1/4 h-32 w-32 rounded-[32px] bg-purple-300/20 rotate-45 blur-xl animate-pulse" />
+        <div className="absolute right-10 bottom-1/3 h-24 w-24 rounded-full bg-yellow-200/30 blur-lg" />
       </div>
 
-      <div className="relative z-10 space-y-6 p-4 sm:p-6">
-        <section className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-card/90 via-card/80 to-white/5 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-md">
-          <div className="flex items-start justify-between gap-4">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-foreground/70">
-                <Sparkles size={14} className="text-cyan-300" />
-                Authy-style 2FA hub
+      <div className="relative z-10 space-y-6 p-6">
+        {/* Header section with super style */}
+        <section className="rounded-[40px] border-4 border-primary/20 bg-card p-6 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-pink-100 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-pink-600">
+                <ShieldCheck size={12} className="text-pink-500 animate-bounce" />
+                Super Secure
               </div>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Authenticator</h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-                Live TOTP codes from your backend. They refresh automatically and copy instantly.
-              </p>
+              <h1 className="mt-2 text-3xl font-black text-foreground">Authenticator</h1>
+              <p className="text-sm font-bold text-muted-foreground">Your magic codes hub! ✨</p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => loadAccounts()}
-                className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-transform active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)] active:translate-y-1 active:shadow-none"
               >
-                <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+                <RefreshCw size={20} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
               </button>
               <button
                 onClick={() => { setShowAddMenu(true); setShowManualForm(false); }}
-                className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground border-4 border-black/5 shadow-[0_4px_0_#be185d] active:translate-y-1 active:shadow-none"
               >
-                <Plus size={20} className="text-primary-foreground" />
+                <Plus size={24} strokeWidth={3} />
               </button>
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-            {summaryCards.map((card, index) => (
-              <div key={card.title} className="rounded-[14px] border border-white/10 bg-white/5 p-3 sm:p-4" style={{ animationDelay: `${index * 0.05}s` }}>
-                <div className="text-[10px] uppercase tracking-[0.18em] text-muted sm:text-xs">{card.title}</div>
-                <div className="mt-1 text-xl font-semibold sm:mt-2 sm:text-2xl">{card.value}</div>
-                <div className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">{card.detail}</div>
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            {[
+              { label: 'Accounts', value: accounts.length, color: 'text-primary' },
+              { label: 'Pinned', value: pinnedAccounts.length, color: 'text-warning' },
+              { label: 'Sync', value: `${timeLeft}s`, color: timeLeft < 5 ? 'text-destructive' : 'text-success' }
+            ].map((stat) => (
+              <div key={stat.label} className="rounded-2xl border-4 border-black/5 bg-black/5 p-3 text-center">
+                <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{stat.label}</div>
+                <div className={`mt-1 text-xl font-black ${stat.color}`}>{stat.value}</div>
               </div>
             ))}
           </div>
         </section>
 
-        <div className="relative">
-          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+        {/* Search with cartoon border */}
+        <div className="relative group">
+          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" strokeWidth={3} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search accounts..."
-            className="w-full rounded-[14px] border-none bg-card-surface2 py-3 pl-12 pr-4 text-foreground outline-none"
+            placeholder="Find an account..."
+            className="w-full rounded-2xl border-4 border-black/5 bg-card py-4 pl-14 pr-4 text-sm font-bold text-foreground outline-none focus:border-primary/30 transition-all shadow-sm"
           />
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        {/* Category filters */}
+        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
           {['All', 'Work', 'Personal', 'Finance'].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f.toLowerCase())}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                filter === f.toLowerCase() ? 'bg-primary text-primary-foreground' : 'bg-card-surface2 text-muted'
+              className={`whitespace-nowrap rounded-2xl px-6 py-2 text-sm font-black transition-all active:scale-95 ${
+                filter === f.toLowerCase() 
+                  ? 'bg-primary text-primary-foreground shadow-[0_4px_0_#be185d]' 
+                  : 'bg-card border-4 border-black/5 text-muted-foreground'
               }`}
             >
               {f}
@@ -229,70 +230,54 @@ export default function Authenticator() {
           ))}
         </div>
 
-        {loading && <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-muted">Loading authenticator...</div>}
-        {error && !loading && <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-6 text-destructive">{error}</div>}
+        {loading && <div className="rounded-3xl border-4 border-black/5 bg-card p-12 text-center font-bold text-muted-foreground animate-pulse">✨ Summoning your codes... ✨</div>}
+        {error && !loading && <div className="rounded-3xl border-4 border-destructive/20 bg-destructive/10 p-6 font-bold text-destructive text-center">{error}</div>}
 
         {!loading && !error && (
-          <>
+          <div className="space-y-8">
             {pinnedAccounts.length > 0 && (
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm uppercase tracking-[0.2em] text-muted">Pinned</h3>
-                  <span className="rounded-full bg-white/5 px-3 py-1 text-xs uppercase tracking-[0.18em] text-muted">Fast access</span>
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <section className="space-y-4">
+                <h3 className="px-2 text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Pinned Superstars ⭐</h3>
+                <div className="grid grid-cols-1 gap-4">
                   {pinnedAccounts.map((account, index) => (
                     <div
                       key={account.id}
-                      className="animate-[slideUp_0.45s_ease-out] rounded-[22px] border border-white/10 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
+                      className="group animate-[slideUp_0.45s_ease-out] rounded-[32px] border-4 border-warning/30 bg-card p-5 shadow-[0_12px_0_rgba(251,191,36,0.1)] transition-all hover:translate-y-1 hover:shadow-none"
                       style={{ animationDelay: `${index * 0.05}s` }}
                     >
-                      <div className="flex flex-col gap-4">
+                      <div className="flex flex-col gap-6">
                         <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-card-surface2 text-2xl">
+                          <div className="flex items-center gap-4">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-2xl font-black shadow-inner">
                               {account.name?.[0]?.toUpperCase() || '🔐'}
                             </div>
                             <div>
-                              <div className="font-medium">{account.name}</div>
-                              <div className="text-sm text-muted">{account.issuer}</div>
+                              <div className="text-lg font-black text-foreground leading-tight">{account.name}</div>
+                              <div className="text-xs font-bold text-muted-foreground">{account.issuer}</div>
                             </div>
                           </div>
-                          <div className="flex items-center gap-1">
-                            <span className="rounded-full bg-primary/15 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-                              {account.category || 'auth'}
-                            </span>
+                          <div className="flex gap-2">
                             <button
                               onClick={() => toggleFavorite(account.id)}
-                              className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-amber-400/15 transition-colors hover:bg-amber-400/25"
-                              title="Unpin"
+                              className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning/20 text-warning transition-transform active:scale-90"
                             >
-                              <Star size={15} className="fill-amber-400 text-amber-400" />
+                              <Star size={18} className="fill-warning" strokeWidth={3} />
                             </button>
                             <button
                               onClick={() => deleteAccount(account.id, account.name)}
-                              className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-destructive/10 transition-colors hover:bg-destructive/20"
-                              title="Delete"
+                              className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/20 text-destructive transition-transform active:scale-90"
                             >
-                              <Trash2 size={15} className="text-destructive" />
+                              <Trash2 size={18} strokeWidth={3} />
                             </button>
                           </div>
                         </div>
 
-                        <div className={`rounded-[20px] bg-gradient-to-br ${account.accent} p-4`}>
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="text-xs uppercase tracking-[0.22em] text-muted">Current code</div>
-                              <div className="mt-2 font-mono text-4xl tracking-[0.25em]">{account.code}</div>
-                            </div>
-                            <div className="text-right">
-                              <div className="text-xs uppercase tracking-[0.22em] text-muted">Expires in</div>
-                              <div className="mt-2 text-2xl font-semibold text-foreground">{account.remaining}s</div>
-                            </div>
-                          </div>
-                          <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                        <div className={`rounded-3xl border-4 border-black/5 bg-gradient-to-br ${account.accent} p-6 text-center`}>
+                          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-2">Your Magic Code</p>
+                          <div className="font-mono text-4xl font-black tracking-[0.2em] text-foreground drop-shadow-sm">{account.code}</div>
+                          <div className="mt-6 h-4 w-full rounded-full border-4 border-black/5 bg-black/5 p-1">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-cyan-400 to-emerald-400 transition-all duration-700"
+                              className="h-full rounded-full bg-primary transition-all duration-700"
                               style={{ width: `${account.progress}%`, backgroundColor: ringColor }}
                             />
                           </div>
@@ -300,17 +285,19 @@ export default function Authenticator() {
 
                         <button
                           onClick={() => copyCode(account.id, account.code)}
-                          className={`w-full rounded-[14px] py-3 font-medium transition-colors ${
-                            copiedId === account.id ? 'bg-success text-foreground' : 'bg-primary text-primary-foreground'
+                          className={`w-full rounded-2xl border-4 border-black/10 py-4 font-black transition-all active:translate-y-1 active:shadow-none ${
+                            copiedId === account.id 
+                              ? 'bg-success text-white shadow-none translate-y-1' 
+                              : 'bg-primary text-white shadow-[0_6px_0_#be185d]'
                           }`}
                         >
                           {copiedId === account.id ? (
                             <span className="flex items-center justify-center gap-2">
-                              <Check size={16} /> Copied
+                              <Check size={20} strokeWidth={3} /> Copied!
                             </span>
                           ) : (
                             <span className="flex items-center justify-center gap-2">
-                              <Copy size={16} /> Copy code
+                              <Copy size={20} strokeWidth={3} /> Copy Code
                             </span>
                           )}
                         </button>
@@ -318,196 +305,204 @@ export default function Authenticator() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
             {otherAccounts.length > 0 && (
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm uppercase tracking-[0.2em] text-muted">All Accounts</h3>
-                  <span className="rounded-full bg-white/5 px-3 py-1 text-xs uppercase tracking-[0.18em] text-muted">
-                    {otherAccounts.length} entries
-                  </span>
-                </div>
-                <div className="space-y-3">
+              <section className="space-y-4">
+                <h3 className="px-2 text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">All Codes ({otherAccounts.length})</h3>
+                <div className="space-y-4">
                   {otherAccounts.map((account, index) => (
                     <div
                       key={account.id}
-                      className="animate-[slideUp_0.45s_ease-out] rounded-[22px] border border-white/10 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
+                      className="animate-[slideUp_0.45s_ease-out] rounded-[32px] border-4 border-black/5 bg-card p-5 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1 hover:shadow-none"
                       style={{ animationDelay: `${index * 0.05}s` }}
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-card-surface2 text-2xl">
+                      <div className="flex items-start gap-4">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-secondary text-2xl font-black shadow-inner">
                           {account.name?.[0]?.toUpperCase() || '🔐'}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium">{account.name}</span>
-                            <span className="rounded-[8px] bg-primary/15 px-2 py-0.5 text-xs uppercase tracking-[0.18em] text-primary">
+                            <span className="text-lg font-black text-foreground leading-tight">{account.name}</span>
+                            <span className="rounded-lg border-2 border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-primary">
                               {account.category || 'auth'}
                             </span>
                           </div>
-                          <div className="mt-1 text-sm text-muted">{account.issuer}</div>
-                          <div className="mt-3 rounded-[18px] border border-white/10 bg-white/5 px-4 py-3">
-                            <div className="flex items-center justify-between gap-4">
-                              <div className="font-mono text-2xl tracking-[0.22em]">{account.code}</div>
-                              <div className="text-right">
-                                <div className="text-xs uppercase tracking-[0.18em] text-muted">Expires</div>
-                                <div className="text-sm font-medium text-foreground">{account.remaining}s</div>
-                              </div>
-                            </div>
-                            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-card-surface2">
-                              <div
-                                className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-cyan-400 to-emerald-400 transition-all duration-700"
-                                style={{ width: `${account.progress}%`, backgroundColor: ringColor }}
-                              />
+                          <div className="text-xs font-bold text-muted-foreground">{account.issuer}</div>
+                          
+                          <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border-4 border-black/5 bg-black/5 p-4">
+                            <div className="font-mono text-2xl font-black tracking-widest text-foreground">{account.code}</div>
+                            <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white border-2 border-black/5 font-black text-xs">
+                              {account.remaining}
+                              <svg className="absolute inset-0 h-full w-full -rotate-90">
+                                <circle
+                                  cx="20" cy="20" r="18"
+                                  fill="none" stroke="currentColor" strokeWidth="4"
+                                  className="text-primary/10"
+                                />
+                                <circle
+                                  cx="20" cy="20" r="18"
+                                  fill="none" stroke="currentColor" strokeWidth="4"
+                                  strokeDasharray="113.1"
+                                  strokeDashoffset={113.1 * (1 - account.progress / 100)}
+                                  className="text-primary transition-all duration-700"
+                                />
+                              </svg>
                             </div>
                           </div>
                         </div>
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-col gap-2">
                           <button
                             onClick={() => copyCode(account.id, account.code)}
-                            className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-colors hover:bg-primary/10"
+                            className={`flex h-12 w-12 items-center justify-center rounded-2xl border-4 transition-all active:scale-90 ${
+                              copiedId === account.id ? 'bg-success text-white border-success/30' : 'bg-card border-black/5 text-primary'
+                            }`}
                           >
-                            {copiedId === account.id ? <Check size={18} className="text-success" /> : <Copy size={18} className="text-primary" />}
+                            {copiedId === account.id ? <Check size={20} strokeWidth={3} /> : <Copy size={20} strokeWidth={3} />}
                           </button>
                           <button
                             onClick={() => toggleFavorite(account.id)}
-                            className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-colors hover:bg-amber-400/10"
-                            title="Pin"
+                            className="flex h-12 w-12 items-center justify-center rounded-2xl border-4 border-black/5 bg-card text-warning transition-all active:scale-90"
                           >
-                            <Star size={16} className="text-amber-400" />
+                            <Star size={20} strokeWidth={3} />
                           </button>
                           <button
                             onClick={() => deleteAccount(account.id, account.name)}
-                            className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-colors hover:bg-destructive/10"
-                            title="Delete"
+                            className="flex h-12 w-12 items-center justify-center rounded-2xl border-4 border-black/5 bg-card text-destructive transition-all active:scale-90"
                           >
-                            <Trash2 size={16} className="text-destructive" />
+                            <Trash2 size={20} strokeWidth={3} />
                           </button>
                         </div>
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
             {!loading && accounts.length === 0 && (
-              <div className="rounded-[24px] border border-white/10 bg-card/75 p-8 text-center">
-                <div className="text-4xl mb-3">🔐</div>
-                <h2 className="font-semibold text-lg mb-1">No accounts yet</h2>
-                <p className="text-sm text-muted mb-4">Add your first 2FA account using the + button above.</p>
+              <div className="rounded-[40px] border-4 border-dashed border-black/10 bg-card/50 p-12 text-center">
+                <div className="text-6xl mb-4 animate-bounce">🔑</div>
+                <h2 className="text-xl font-black mb-1">No codes yet!</h2>
+                <p className="text-sm font-bold text-muted-foreground mb-6">Add your first magic code to get started!</p>
+                <button
+                  onClick={() => setShowAddMenu(true)}
+                  className="inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] active:translate-y-1 active:shadow-none"
+                >
+                  <Plus size={20} strokeWidth={3} /> Add Account
+                </button>
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
 
+      {/* Cartoon Add Menu / Modal */}
       {showAddMenu && (
-        <div className="fixed inset-0 z-[100] flex items-end bg-black/60" onClick={() => { setShowAddMenu(false); setShowManualForm(false); }}>
+        <div className="fixed inset-0 z-[200] flex items-end bg-black/60 p-4 sm:items-center sm:justify-center" onClick={() => { setShowAddMenu(false); setShowManualForm(false); }}>
           <div
-            className="w-full rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)]"
+            className="w-full animate-[slideUp_0.3s_ease-out] rounded-[40px] border-8 border-primary/10 bg-card p-8 shadow-[0_40px_100px_rgba(0,0,0,0.5)] sm:max-w-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-medium">{showManualForm ? 'Manual Entry' : 'Add Account'}</h3>
-              <button
-                onClick={() => { setShowAddMenu(false); setShowManualForm(false); }}
-                className="rounded-lg bg-card-surface2 px-3 py-2 text-sm"
-              >
-                Close
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <h3 className="text-2xl font-black">{showManualForm ? 'Manual Entry ✍️' : 'Add Account 🔑'}</h3>
+                <p className="text-xs font-bold text-muted-foreground">Pick a way to add your new code!</p>
+              </div>
+              <button onClick={() => { setShowAddMenu(false); setShowManualForm(false); }} className="rounded-2xl bg-secondary p-3 text-muted-foreground">
+                <X size={20} strokeWidth={3} />
               </button>
             </div>
 
             {!showManualForm ? (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <button
                   onClick={() => { setShowAddMenu(false); setShowScanner(true); }}
-                  className="flex w-full items-center gap-4 rounded-[16px] bg-card-surface2 p-4 text-left transition-colors hover:bg-primary/10"
+                  className="group flex w-full items-center gap-4 rounded-3xl border-4 border-black/5 bg-secondary p-5 text-left transition-all hover:border-primary/20 active:translate-y-1"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-primary/20">
-                    <QrCode size={20} className="text-primary" />
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/20 text-primary shadow-inner group-hover:rotate-12 transition-transform">
+                    <QrCode size={24} strokeWidth={3} />
                   </div>
                   <div className="flex-1">
-                    <div className="font-medium">Scan QR Code</div>
-                    <div className="text-sm text-muted">Scan a QR code from your authenticator app</div>
+                    <div className="text-lg font-black text-foreground">Scan QR Code</div>
+                    <div className="text-xs font-bold text-muted-foreground">Super fast way! 🚀</div>
                   </div>
                 </button>
                 <button
                   onClick={() => setShowManualForm(true)}
-                  className="flex w-full items-center gap-4 rounded-[16px] bg-card-surface2 p-4 text-left transition-colors hover:bg-primary/10"
+                  className="group flex w-full items-center gap-4 rounded-3xl border-4 border-black/5 bg-secondary p-5 text-left transition-all hover:border-success/20 active:translate-y-1"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-success/20">
-                    <Plus size={20} className="text-success" />
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-success/20 text-success shadow-inner group-hover:-rotate-12 transition-transform">
+                    <Plus size={24} strokeWidth={3} />
                   </div>
                   <div className="flex-1">
-                    <div className="font-medium">Manual Entry</div>
-                    <div className="text-sm text-muted">Enter the secret key manually</div>
+                    <div className="text-lg font-black text-foreground">Manual Entry</div>
+                    <div className="text-xs font-bold text-muted-foreground">Type it yourself! ✍️</div>
                   </div>
                 </button>
               </div>
             ) : (
-              <form onSubmit={addManual} className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs text-muted">Account name *</label>
+              <form onSubmit={addManual} className="space-y-5">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Name *</label>
                     <input
                       type="text"
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
-                      placeholder="e.g. john@gmail.com"
-                      className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                      placeholder="e.g. Google"
+                      className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-bold text-foreground outline-none focus:border-primary/50"
                     />
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs text-muted">Issuer / Service</label>
+                  <div className="space-y-1">
+                    <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Service</label>
                     <input
                       type="text"
                       value={newIssuer}
                       onChange={(e) => setNewIssuer(e.target.value)}
-                      placeholder="e.g. Google"
-                      className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                      placeholder="e.g. Gmail"
+                      className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-bold text-foreground outline-none focus:border-primary/50"
                     />
                   </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs text-muted">Secret key *</label>
+                <div className="space-y-1">
+                  <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Secret Key *</label>
                   <input
                     type="text"
                     value={newSecret}
                     onChange={(e) => setNewSecret(e.target.value)}
-                    placeholder="JBSWY3DPEHPK3PXP"
-                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 font-mono text-sm text-foreground outline-none focus:border-primary/50"
+                    placeholder="Enter Key..."
+                    className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 font-mono text-sm font-bold text-foreground outline-none focus:border-primary/50"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs text-muted">Category</label>
+                <div className="space-y-1">
+                  <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Category</label>
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
-                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                    className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-black text-foreground outline-none focus:border-primary/50 appearance-none"
                   >
                     <option value="Personal">Personal</option>
                     <option value="Work">Work</option>
                     <option value="Finance">Finance</option>
                   </select>
                 </div>
-                {addError && <p className="text-sm text-destructive">{addError}</p>}
-                <div className="flex gap-2 pt-1">
+                {addError && <p className="text-center text-xs font-black text-destructive">Oops! {addError}</p>}
+                <div className="flex gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowManualForm(false)}
-                    className="flex-1 rounded-[12px] border border-white/10 bg-card-surface2 py-2.5 text-sm font-medium"
+                    className="flex-1 rounded-2xl border-4 border-black/5 bg-secondary py-3 text-sm font-black"
                   >
                     Back
                   </button>
                   <button
                     type="submit"
                     disabled={adding}
-                    className="flex-1 rounded-[12px] bg-primary py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+                    className="flex-1 rounded-2xl bg-primary py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 active:translate-y-1 active:shadow-none"
                   >
-                    {adding ? 'Adding...' : 'Add Account'}
+                    {adding ? 'Adding...' : 'Ready! ✨'}
                   </button>
                 </div>
               </form>

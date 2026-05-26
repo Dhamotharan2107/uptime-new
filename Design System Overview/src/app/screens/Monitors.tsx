@@ -125,58 +125,65 @@ export default function Monitors() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-20 top-12 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
-        <div className="absolute right-[-6rem] top-32 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
+    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground">
+      {/* Background bubbles */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-[-2rem] top-20 h-40 w-40 rounded-full bg-blue-300/20 blur-2xl" />
+        <div className="absolute right-[-2rem] bottom-40 h-60 w-60 rounded-full bg-pink-300/20 blur-3xl" />
       </div>
 
-      <div className="relative z-10 space-y-6 p-4 sm:p-6">
-        <section className="rounded-[28px] border border-white/10 bg-card/80 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+      <div className="relative z-10 space-y-6 p-6">
+        {/* Header section with cartoon style */}
+        <section className="rounded-[40px] border-4 border-primary/20 bg-card p-6 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1 hover:shadow-[0_6px_0_rgba(0,0,0,0.05)]">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-semibold text-foreground">Monitors</h1>
-              <p className="text-sm text-muted">Live uptime checks from the backend.</p>
+              <div className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-blue-600">
+                <Globe size={12} className="animate-spin-slow" />
+                Live Status
+              </div>
+              <h1 className="mt-2 text-3xl font-black text-foreground">Monitors</h1>
+              <p className="text-sm font-bold text-muted-foreground">Checking your systems! ✨</p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => loadMonitors()}
-                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-card-surface2 transition-transform active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)] active:translate-y-1 active:shadow-none"
               >
-                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                <RefreshCw size={20} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
               </button>
               <button
                 onClick={openAdd}
-                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary text-primary-foreground shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)] active:translate-y-1 active:shadow-none"
               >
-                <Plus size={20} />
+                <Plus size={24} strokeWidth={3} />
               </button>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            <div className="rounded-[16px] border border-white/10 bg-white/5 p-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-muted">Total</div>
-              <div className="mt-2 text-2xl font-semibold">{monitors.length}</div>
-            </div>
-            <div className="rounded-[16px] border border-white/10 bg-white/5 p-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-muted">Up</div>
-              <div className="mt-2 text-2xl font-semibold text-success">{upCount}</div>
-            </div>
-            <div className="rounded-[16px] border border-white/10 bg-white/5 p-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-muted">Down</div>
-              <div className={`mt-2 text-2xl font-semibold ${downCount > 0 ? 'text-destructive' : 'text-muted'}`}>{downCount}</div>
-            </div>
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            {[
+              { label: 'Total', value: monitors.length, color: 'text-primary' },
+              { label: 'Up', value: upCount, color: 'text-success' },
+              { label: 'Down', value: downCount, color: downCount > 0 ? 'text-destructive' : 'text-muted-foreground' }
+            ].map((stat) => (
+              <div key={stat.label} className="rounded-2xl border-4 border-black/5 bg-black/5 p-3 text-center">
+                <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{stat.label}</div>
+                <div className={`mt-1 text-2xl font-black ${stat.color}`}>{stat.value}</div>
+              </div>
+            ))}
           </div>
         </section>
 
-        <div className="flex gap-2">
+        {/* Filter chips */}
+        <div className="flex gap-3 px-2">
           {['all', 'up', 'down'].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`rounded-[10px] px-4 py-2 text-sm font-medium capitalize transition-colors ${
-                filter === f ? 'bg-primary text-primary-foreground' : 'bg-card-surface2 text-muted'
+              className={`rounded-2xl px-5 py-2 text-sm font-black capitalize transition-all active:scale-95 ${
+                filter === f 
+                  ? 'bg-primary text-primary-foreground shadow-[0_4px_0_#be185d]' 
+                  : 'bg-card border-4 border-black/5 text-muted-foreground'
               }`}
             >
               {f}
@@ -184,84 +191,81 @@ export default function Monitors() {
           ))}
         </div>
 
-        {loading && <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-muted">Loading monitors...</div>}
-        {error && !loading && <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-6 text-destructive">{error}</div>}
+        {loading && <div className="rounded-3xl border-4 border-black/5 bg-card p-8 text-center font-bold text-muted-foreground">✨ Finding your monitors... ✨</div>}
+        {error && !loading && <div className="rounded-3xl border-4 border-destructive/20 bg-destructive/10 p-6 font-bold text-destructive">{error}</div>}
 
         {!loading && !error && (
-          <div className="space-y-3">
+          <div className="space-y-6">
             {filteredMonitors.map((monitor, index) => (
               <div
                 key={monitor.id}
-                className={`animate-[slideUp_0.45s_ease-out] rounded-[18px] p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)] transition-all duration-300 ${
-                  monitor.isDown ? 'border border-destructive/40 bg-destructive/10' : 'border border-white/8 bg-card'
+                className={`group relative animate-[slideUp_0.45s_ease-out] rounded-[32px] border-4 p-5 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1 hover:shadow-[0_6px_0_rgba(0,0,0,0.05)] ${
+                  monitor.isDown ? 'border-destructive/30 bg-red-50' : 'border-black/5 bg-card'
                 }`}
                 style={{ animationDelay: `${index * 0.04}s` }}
               >
-                <div className="mb-3 flex items-start gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-card-surface2 text-lg font-semibold">
+                <div className="mb-4 flex items-start gap-4">
+                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-secondary text-2xl font-black shadow-inner">
                     {monitor.favicon}
+                    <div className="absolute -right-2 -top-2 h-6 w-6 rounded-full border-4 border-white bg-white p-0.5 shadow-sm">
+                      <div className={`h-full w-full rounded-full ${monitor.isDown ? 'bg-destructive' : 'bg-success animate-pulse'}`} />
+                    </div>
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex items-center gap-2">
-                      <span className="truncate font-medium text-foreground">{monitor.name || monitor.url || `Monitor ${monitor.id}`}</span>
-                      <Globe size={14} className="text-muted flex-shrink-0" />
+                      <span className="truncate text-lg font-black text-foreground">{monitor.name || monitor.url || `Monitor ${monitor.id}`}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className={`h-2 w-2 rounded-full ${monitor.isDown ? 'bg-destructive' : 'bg-success animate-pulse'}`} />
-                      <span className={`text-xs font-medium ${monitor.isDown ? 'text-destructive' : 'text-success'}`}>
-                        {(monitor.status || 'unknown').toUpperCase()}
+                      <span className={`text-[10px] font-black uppercase tracking-widest ${monitor.isDown ? 'text-destructive' : 'text-success'}`}>
+                        {monitor.status || 'unknown'}
                       </span>
-                      {monitor.url && <span className="truncate text-xs text-muted">{monitor.url}</span>}
+                      {monitor.url && <span className="truncate text-xs font-bold text-muted-foreground">• {monitor.url}</span>}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 flex-shrink-0">
+                  <div className="flex items-center gap-2 flex-shrink-0">
                     <button
                       onClick={() => openEdit(monitor)}
-                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-primary/10"
-                      title="Edit"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform active:scale-90"
                     >
-                      <Edit2 size={14} className="text-muted" />
+                      <Edit2 size={16} strokeWidth={3} />
                     </button>
                     <button
                       onClick={() => deleteMonitor(monitor.id, monitor.name)}
-                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-destructive/10"
-                      title="Delete"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive transition-transform active:scale-90"
                     >
-                      <Trash2 size={14} className="text-destructive" />
+                      <Trash2 size={16} strokeWidth={3} />
                     </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <div className={`rounded-[12px] px-3 py-2 text-center ${monitor.uptime === '—' ? 'bg-white/5 text-muted' : parseFloat(monitor.uptime) >= 99 ? 'bg-success/20 text-success' : 'bg-warning/20 text-warning'}`}>
-                    <div className="text-xs font-medium">{monitor.uptime}</div>
-                    <div className="text-[10px] opacity-70">Uptime</div>
-                  </div>
-                  <div className={`rounded-[12px] px-3 py-2 text-center ${monitor.ssl === '—' ? 'bg-white/5 text-muted' : parseInt(monitor.ssl, 10) > 30 ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'}`}>
-                    <div className="text-xs font-medium">{monitor.ssl}</div>
-                    <div className="text-[10px] opacity-70">SSL</div>
-                  </div>
-                  <div className={`rounded-[12px] px-3 py-2 text-center ${monitor.ping === 'N/A' || monitor.ping === '—' ? 'bg-white/5 text-muted' : parseInt(monitor.ping, 10) > 300 ? 'bg-destructive/20 text-destructive' : parseInt(monitor.ping, 10) > 100 ? 'bg-warning/20 text-warning' : 'bg-success/20 text-success'}`}>
-                    <div className="text-xs font-medium">{monitor.ping}</div>
-                    <div className="text-[10px] opacity-70">Ping</div>
-                  </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {[
+                    { val: monitor.uptime, label: 'Uptime', color: 'bg-green-100 text-green-700' },
+                    { val: monitor.ssl, label: 'SSL', color: 'bg-blue-100 text-blue-700' },
+                    { val: monitor.ping, label: 'Ping', color: 'bg-orange-100 text-orange-700' }
+                  ].map((stat) => (
+                    <div key={stat.label} className={`rounded-2xl px-3 py-2 text-center border-4 border-black/5 ${stat.color}`}>
+                      <div className="text-xs font-black">{stat.val}</div>
+                      <div className="text-[10px] font-bold uppercase tracking-widest opacity-70">{stat.label}</div>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
 
             {filteredMonitors.length === 0 && (
-              <div className="rounded-[24px] border border-white/10 bg-card/75 p-8 text-center">
-                <Globe size={36} className="text-muted mx-auto mb-3" />
-                <h2 className="font-semibold text-lg mb-1">No monitors found</h2>
-                <p className="text-sm text-muted mb-4">
-                  {monitors.length === 0 ? 'Add your first URL to start monitoring uptime.' : 'No monitors match the current filter.'}
+              <div className="rounded-[40px] border-4 border-dashed border-black/10 bg-card/50 p-12 text-center">
+                <div className="text-6xl mb-4 animate-bounce">🌍</div>
+                <h2 className="text-xl font-black mb-1">No monitors found!</h2>
+                <p className="text-sm font-bold text-muted-foreground mb-6">
+                  {monitors.length === 0 ? 'Start your first adventure by adding a monitor!' : 'No systems match your current search.'}
                 </p>
                 {monitors.length === 0 && (
                   <button
                     onClick={openAdd}
-                    className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] active:translate-y-1 active:shadow-none"
                   >
-                    <Plus size={16} /> Add monitor
+                    <Plus size={20} strokeWidth={3} /> Add Monitor
                   </button>
                 )}
               </div>
@@ -270,82 +274,85 @@ export default function Monitors() {
         )}
       </div>
 
-      {/* Add / Edit modal */}
+      {/* Cartoon-style Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-[100] flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => setShowModal(false)}>
+        <div className="fixed inset-0 z-[200] flex items-end bg-black/60 p-4 sm:items-center sm:justify-center" onClick={() => setShowModal(false)}>
           <div
-            className="w-full rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[28px]"
+            className="w-full animate-[slideUp_0.3s_ease-out] rounded-[40px] border-8 border-primary/10 bg-card p-8 shadow-[0_40px_100px_rgba(0,0,0,0.5)] sm:max-w-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-medium">{editMonitor ? 'Edit Monitor' : 'Add Monitor'}</h3>
-              <button onClick={() => setShowModal(false)} className="rounded-lg bg-card-surface2 p-2">
-                <X size={18} />
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <h3 className="text-2xl font-black">{editMonitor ? 'Edit Monitor ✨' : 'New Monitor 📡'}</h3>
+                <p className="text-xs font-bold text-muted-foreground">Fill in the super details below!</p>
+              </div>
+              <button onClick={() => setShowModal(false)} className="rounded-2xl bg-secondary p-3 text-muted-foreground hover:text-foreground">
+                <X size={20} strokeWidth={3} />
               </button>
             </div>
-            <form onSubmit={saveMonitor} className="space-y-3">
-              <div>
-                <label className="mb-1 block text-xs text-muted">URL *</label>
+            <form onSubmit={saveMonitor} className="space-y-5">
+              <div className="space-y-1">
+                <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Destination URL *</label>
                 <input
                   type="text"
                   value={form.url}
                   onChange={(e) => setForm({ ...form, url: e.target.value })}
-                  placeholder="https://example.com"
-                  className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                  placeholder="https://awesome-site.com"
+                  className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-bold text-foreground outline-none focus:border-primary/50"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs text-muted">Name</label>
+              <div className="space-y-1">
+                <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Super Name</label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="My Service"
-                  className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                  placeholder="My Awesome Service"
+                  className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-bold text-foreground outline-none focus:border-primary/50"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs text-muted">Type</label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Type</label>
                   <select
                     value={form.type}
                     onChange={(e) => setForm({ ...form, type: e.target.value })}
-                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                    className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-black text-foreground outline-none focus:border-primary/50 appearance-none"
                   >
                     <option value="http">HTTP</option>
                     <option value="ping">Ping</option>
                     <option value="tcp">TCP</option>
                   </select>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs text-muted">Interval (seconds)</label>
+                <div className="space-y-1">
+                  <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Every...</label>
                   <select
                     value={form.interval}
                     onChange={(e) => setForm({ ...form, interval: Number(e.target.value) })}
-                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                    className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-black text-foreground outline-none focus:border-primary/50 appearance-none"
                   >
                     <option value={30}>30s</option>
-                    <option value={60}>60s</option>
+                    <option value={60}>1m</option>
                     <option value={120}>2m</option>
                     <option value={300}>5m</option>
                   </select>
                 </div>
               </div>
-              {saveError && <p className="text-sm text-destructive">{saveError}</p>}
-              <div className="flex gap-2 pt-1">
+              {saveError && <p className="text-center text-xs font-black text-destructive">Oops! {saveError}</p>}
+              <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 rounded-[12px] border border-white/10 bg-card-surface2 py-2.5 text-sm font-medium"
+                  className="flex-1 rounded-2xl border-4 border-black/5 bg-secondary py-3 text-sm font-black active:translate-y-1 active:shadow-none"
                 >
-                  Cancel
+                  Close
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 rounded-[12px] bg-primary py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+                  className="flex-1 rounded-2xl bg-primary py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 active:translate-y-1 active:shadow-none"
                 >
-                  {saving ? 'Saving...' : editMonitor ? 'Save Changes' : 'Add Monitor'}
+                  {saving ? 'Saving...' : 'Ready! ✨'}
                 </button>
               </div>
             </form>

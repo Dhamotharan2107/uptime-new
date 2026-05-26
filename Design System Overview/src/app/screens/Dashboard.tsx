@@ -92,173 +92,162 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden dark:hidden">
-        <div className="absolute -top-16 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-pink-200/40 blur-3xl" />
-        <div className="absolute right-[-4rem] top-32 h-56 w-56 rounded-full bg-purple-200/30 blur-3xl" />
-        <div className="absolute bottom-40 left-8 h-48 w-48 rounded-full bg-yellow-200/25 blur-3xl" />
+    <div className="relative min-h-screen overflow-hidden bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground">
+      {/* Cartoon Background Elements */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -top-10 left-10 h-32 w-32 rounded-[40px] bg-pink-300/20 rotate-12 blur-xl animate-pulse" />
+        <div className="absolute right-10 top-1/4 h-24 w-24 rounded-full bg-yellow-200/30 blur-lg" />
+        <div className="absolute bottom-1/4 left-[-2rem] h-40 w-40 rounded-full bg-blue-200/20 blur-2xl" />
       </div>
 
-      <div className="relative z-10 space-y-5 p-4 sm:p-6">
-
-        {/* Header */}
-        <section className="flex items-center justify-between pt-2">
-          <div>
-            <p className="text-sm font-medium text-muted">Welcome back 👋</p>
-            <h1 className="text-2xl font-bold text-foreground">{firstName}</h1>
+      <div className="relative z-10 space-y-6 p-6">
+        {/* Header Section */}
+        <header className="flex items-center justify-between pt-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-primary ring-2 ring-primary/20">
+              <Sparkles size={12} className="animate-spin" style={{ animationDuration: '3s' }} />
+              Super System!
+            </div>
+            <h1 className="text-3xl font-black tracking-tight text-foreground">
+              Hi, {firstName}! 👋
+            </h1>
           </div>
           <button
             onClick={() => load()}
-            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-sm border border-pink-100 transition-transform active:scale-95 hover:shadow-md"
-            title="Refresh"
+            className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white border-4 border-primary/20 shadow-[0_6px_0_rgba(139,92,246,0.1)] transition-all active:translate-y-1 active:shadow-none hover:rotate-12"
           >
-            <RefreshCw size={17} className={`text-pink-400 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw size={24} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
           </button>
-        </section>
+        </header>
 
-        {/* Overall status hero */}
-        <section className={`relative overflow-hidden rounded-3xl p-5 shadow-[0_8px_32px_rgba(0,0,0,0.08)] ${
+        {/* Hero Status Card */}
+        <section className={`relative overflow-hidden rounded-[40px] border-4 p-6 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1 hover:shadow-[0_6px_0_rgba(0,0,0,0.05)] ${
           allUp
-            ? 'bg-gradient-to-br from-green-100 to-emerald-50 border border-green-200'
+            ? 'bg-success/10 border-success/30'
             : downCount > 0
-            ? 'bg-gradient-to-br from-red-100 to-pink-50 border border-red-200'
-            : 'bg-white border border-pink-100'
+            ? 'bg-destructive/10 border-destructive/30'
+            : 'bg-card border-primary/20'
         }`}>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">
-                  {monitors.length === 0 ? '📡' : allUp ? '✅' : downCount > 0 ? '🔴' : '⏳'}
-                </span>
-                <span className={`text-base font-bold ${allUp ? 'text-green-700' : downCount > 0 ? 'text-red-600' : 'text-gray-500'}`}>
-                  {monitors.length === 0
-                    ? 'No monitors yet'
-                    : allUp
-                    ? 'All systems up!'
-                    : `${downCount} monitor${downCount > 1 ? 's' : ''} down`}
-                </span>
+          <div className="relative z-10 flex items-center justify-between gap-6">
+            <div className="space-y-1">
+              <div className="flex items-center gap-3">
+                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl shadow-inner ${allUp ? 'bg-success text-white' : 'bg-destructive text-white'}`}>
+                  {monitors.length === 0 ? '📡' : allUp ? '✨' : '⚠️'}
+                </div>
+                <div>
+                  <h2 className="text-sm font-black uppercase tracking-wider text-muted-foreground">Status</h2>
+                  <p className="text-xl font-black">
+                    {monitors.length === 0 ? 'No URLS yet!' : allUp ? 'All Good! ✨' : `${downCount} Down! 😱`}
+                  </p>
+                </div>
               </div>
-              <p className="mt-1 text-sm text-muted">
-                {lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : 'Loading...'}
-              </p>
             </div>
             <div className="text-right">
-              <div className="text-3xl font-bold text-foreground">
-                {upCount}<span className="text-base text-muted">/{monitors.length}</span>
+              <div className="text-4xl font-black tracking-tighter text-foreground">
+                {upCount}<span className="text-lg text-muted-foreground">/{monitors.length}</span>
               </div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted">Online</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Online</p>
             </div>
           </div>
-
+          
           {monitors.length > 0 && (
-            <div className="relative mt-4">
-              <div className="h-2.5 overflow-hidden rounded-full bg-white/60">
-                <div
-                  className={`h-full rounded-full transition-all duration-700 ${allUp ? 'bg-green-400' : 'bg-red-400'}`}
-                  style={{ width: `${monitors.length ? (upCount / monitors.length) * 100 : 0}%` }}
-                />
-              </div>
+            <div className="mt-6 h-4 w-full rounded-full border-2 border-black/5 bg-black/5 p-1">
+              <div
+                className={`h-full rounded-full transition-all duration-1000 ${allUp ? 'bg-success' : 'bg-destructive'}`}
+                style={{ width: `${(upCount / monitors.length) * 100}%` }}
+              />
             </div>
           )}
         </section>
 
-        {/* Stat cards */}
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { label: 'Monitors', value: monitors.length, emoji: '📡', bg: 'bg-blue-50', border: 'border-blue-100', text: 'text-blue-600', onClick: () => navigate('/monitors') },
-            { label: 'Down', value: downCount, emoji: downCount > 0 ? '🔴' : '✅', bg: downCount > 0 ? 'bg-red-50' : 'bg-green-50', border: downCount > 0 ? 'border-red-100' : 'border-green-100', text: downCount > 0 ? 'text-red-500' : 'text-green-500', onClick: () => navigate('/monitors') },
-            { label: 'Vault', value: summary?.vault_entries ?? '—', emoji: '🔐', bg: 'bg-purple-50', border: 'border-purple-100', text: 'text-purple-600', onClick: () => navigate('/vault') },
-            { label: '2FA', value: summary?.authenticator_accounts ?? '—', emoji: '🔑', bg: 'bg-yellow-50', border: 'border-yellow-100', text: 'text-yellow-600', onClick: () => navigate('/authenticator') },
-          ].map(({ label, value, emoji, bg, border, text, onClick }) => (
-            <button
-              key={label}
-              onClick={onClick}
-              className={`rounded-2xl border ${bg} ${border} p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-95`}
-            >
-              <div className="text-2xl mb-2">{emoji}</div>
-              <div className={`text-2xl font-bold ${text}`}>{value}</div>
-              <div className="text-xs font-medium text-muted mt-0.5">{label}</div>
-            </button>
-          ))}
-        </section>
-
-
-        {/* Alerts */}
-        {alerts.length > 0 && (
-          <section className="rounded-3xl bg-card border border-border p-5 shadow-[0_4px_20px_rgba(244,114,182,0.08)]">
-            <div className="flex items-center gap-2 mb-3">
-              <Sparkles size={15} className="text-pink-400" />
-              <h2 className="font-bold text-sm text-muted uppercase tracking-wider">Security Alerts</h2>
+        {/* Playful Stat Grid */}
+        <div className="grid grid-cols-2 gap-4">
+          <button
+            onClick={() => navigate('/monitors')}
+            className="group relative flex flex-col gap-4 rounded-[32px] border-4 border-blue-200 bg-blue-50 p-6 text-left shadow-[0_8px_0_#bae6fd] transition-all active:translate-y-1 active:shadow-none"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-400 text-white shadow-inner group-hover:rotate-12 transition-transform">
+              <Globe size={24} strokeWidth={3} />
             </div>
-            <div className="space-y-2">
+            <div>
+              <div className="text-3xl font-black text-blue-900">{monitors.length}</div>
+              <div className="text-xs font-black uppercase tracking-widest text-blue-500">Monitors</div>
+            </div>
+          </button>
+
+          <button
+            onClick={() => navigate('/vault')}
+            className="group relative flex flex-col gap-4 rounded-[32px] border-4 border-purple-200 bg-purple-50 p-6 text-left shadow-[0_8px_0_#ddd6fe] transition-all active:translate-y-1 active:shadow-none"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-400 text-white shadow-inner group-hover:-rotate-12 transition-transform">
+              <Lock size={24} strokeWidth={3} />
+            </div>
+            <div>
+              <div className="text-3xl font-black text-purple-900">{summary?.vault_entries ?? 0}</div>
+              <div className="text-xs font-black uppercase tracking-widest text-purple-500">Vault</div>
+            </div>
+          </button>
+        </div>
+
+        {/* Security Alerts (Bubbles) */}
+        {alerts.length > 0 && (
+          <section className="space-y-4">
+            <h3 className="flex items-center gap-2 px-2 text-sm font-black uppercase tracking-widest text-muted-foreground">
+              <AlertTriangle size={16} className="text-warning" />
+              Watch Out!
+            </h3>
+            <div className="space-y-3">
               {alerts.map((alert, i) => (
-                <div key={i} className={`rounded-2xl border px-4 py-3 ${alertColor(alert.type)}`}>
-                  <div className="font-semibold text-sm">{alert.title}</div>
-                  <div className="text-xs mt-0.5 opacity-80">{alert.detail}</div>
+                <div 
+                  key={i} 
+                  className={`relative rounded-[24px] border-4 p-4 shadow-[0_6px_0_rgba(0,0,0,0.05)] ${
+                    alert.type === 'danger' ? 'bg-red-50 border-red-200 text-red-900' : 'bg-yellow-50 border-yellow-200 text-yellow-900'
+                  }`}
+                >
+                  <div className="font-black text-sm mb-0.5">{alert.title}</div>
+                  <div className="text-xs font-bold opacity-70 leading-relaxed">{alert.detail}</div>
                 </div>
               ))}
             </div>
           </section>
         )}
 
-        {/* Recent monitors */}
+        {/* Monitor List (Cartoon Cards) */}
         {monitors.length > 0 && (
-          <section className="rounded-3xl bg-card border border-border p-5 shadow-[0_4px_20px_rgba(244,114,182,0.08)]">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-foreground">Recent Monitors</h2>
-              <button
-                onClick={() => navigate('/monitors')}
-                className="text-sm font-semibold text-pink-500 hover:text-pink-600 transition-colors"
-              >
-                View all →
-              </button>
+          <section className="space-y-4 pb-4">
+            <div className="flex items-center justify-between px-2">
+              <h3 className="text-sm font-black uppercase tracking-widest text-muted-foreground">Live Feed</h3>
+              <button onClick={() => navigate('/monitors')} className="text-xs font-black text-primary hover:underline">See All ✨</button>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-4">
               {monitors.slice(0, 5).map((m) => (
-                <div key={m.id} className="flex items-center gap-3 rounded-2xl bg-card-surface2 border border-border px-4 py-3">
-                  <div className={`h-2.5 w-2.5 rounded-full flex-shrink-0 ${
-                    m.status === 'up' ? 'bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.7)]' :
-                    m.status === 'down' ? 'bg-red-400 shadow-[0_0_6px_rgba(248,113,113,0.7)]' :
-                    'bg-gray-300'
-                  } ${m.status === 'up' ? 'animate-pulse' : ''}`} />
+                <div 
+                  key={m.id} 
+                  className="flex items-center gap-4 rounded-[32px] border-4 border-black/5 bg-card p-4 transition-all hover:scale-[1.02] hover:shadow-xl"
+                >
+                  <div className={`relative flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] font-black text-white shadow-inner ${
+                    m.status === 'up' ? 'bg-success' : 'bg-destructive'
+                  }`}>
+                    {m.name?.[0]?.toUpperCase() || 'M'}
+                    <div className="absolute -right-1 -top-1 h-5 w-5 rounded-full border-4 border-card bg-white p-0.5 shadow-sm">
+                      <div className={`h-full w-full rounded-full ${m.status === 'up' ? 'bg-success' : 'bg-destructive'}`} />
+                    </div>
+                  </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold text-sm text-foreground">{m.name || m.url}</div>
-                    <div className="truncate text-xs text-muted">{m.url}</div>
+                    <div className="truncate text-lg font-black leading-tight text-foreground">{m.name || m.url}</div>
+                    <div className="truncate text-xs font-bold text-muted-foreground">{m.url}</div>
                   </div>
                   {m.response_time != null && (
-                    <span className="text-xs font-medium text-muted flex-shrink-0 bg-card rounded-full px-2 py-0.5 border border-border">{m.response_time}ms</span>
+                    <div className="rounded-xl border-2 border-black/5 bg-card-surface2 px-3 py-1 text-[10px] font-black shadow-sm">
+                      {m.response_time}ms
+                    </div>
                   )}
                 </div>
               ))}
             </div>
           </section>
         )}
-
-        {/* Empty state */}
-        {!loading && monitors.length === 0 && (
-          <section className="rounded-3xl bg-white border border-pink-100 p-8 text-center shadow-[0_4px_20px_rgba(244,114,182,0.1)]">
-            <div className="text-5xl mb-3">📡</div>
-            <h2 className="font-bold text-foreground text-lg mb-1">No monitors yet</h2>
-            <p className="text-sm text-muted mb-4">Add your first URL or service to start monitoring uptime.</p>
-            <button
-              onClick={() => navigate('/monitors')}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-pink-400 to-purple-400 px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:shadow-lg transition-all active:scale-95"
-            >
-              <Monitor size={15} />
-              Add monitor
-            </button>
-          </section>
-        )}
-
-        {loading && (
-          <div className="rounded-3xl bg-white border border-pink-100 p-6 text-center shadow-sm">
-            <div className="animate-pulse text-2xl">✨</div>
-            <p className="mt-2 text-sm text-muted">Loading dashboard...</p>
-          </div>
-        )}
-
       </div>
-
       <BottomNav />
     </div>
   );

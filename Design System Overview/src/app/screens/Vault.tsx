@@ -178,164 +178,167 @@ export default function Vault() {
   const categories = ['all', 'general', 'personal', 'work', 'finance'];
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-20 top-12 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
-        <div className="absolute right-[-6rem] top-32 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
+    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground">
+      {/* Cartoon background blobs */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-[-2rem] top-1/3 h-40 w-40 rounded-full bg-purple-300/20 blur-2xl" />
+        <div className="absolute right-[-2rem] top-10 h-60 w-60 rounded-full bg-cyan-300/20 blur-3xl animate-pulse" />
       </div>
 
-      <div className="relative z-10 space-y-6 p-4 sm:p-6">
-        <section className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-card/90 via-card/80 to-white/5 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-md">
+      <div className="relative z-10 space-y-6 p-6">
+        {/* Header section with super style */}
+        <section className="rounded-[40px] border-4 border-primary/20 bg-card p-6 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1">
           <div className="flex items-start justify-between gap-4">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-foreground/70">
-                <Sparkles size={14} className="text-cyan-300" />
-                Encrypted password vault
+              <div className="inline-flex items-center gap-2 rounded-full bg-purple-100 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-purple-600">
+                <Lock size={12} className="text-purple-500 animate-bounce" />
+                Super Encrypted
               </div>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Vault</h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-                Your secrets are encrypted on the backend. Reveal and copy them securely.
-              </p>
+              <h1 className="mt-2 text-3xl font-black text-foreground">Vault</h1>
+              <p className="mt-1 text-sm font-bold text-muted-foreground">Your secret treasure chest! 💎</p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => loadItems()}
-                className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-card-surface2 transition-transform active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)] active:translate-y-1 active:shadow-none"
               >
-                <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+                <RefreshCw size={20} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
               </button>
               <button
                 onClick={openAdd}
-                className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground border-4 border-black/5 shadow-[0_4px_0_#be185d] active:translate-y-1 active:shadow-none"
               >
-                <Plus size={20} className="text-primary-foreground" />
+                <Plus size={24} strokeWidth={3} />
               </button>
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-            <div className="rounded-[14px] border border-white/10 bg-white/5 p-3 sm:p-4">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-muted sm:text-xs">Total</div>
-              <div className="mt-1 text-xl font-semibold sm:mt-2 sm:text-2xl">{counts.total}</div>
-              <div className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">Entries</div>
-            </div>
-            <div className="rounded-[14px] border border-white/10 bg-white/5 p-3 sm:p-4">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-muted sm:text-xs">Strong</div>
-              <div className="mt-1 text-xl font-semibold text-success sm:mt-2 sm:text-2xl">{counts.secure}</div>
-              <div className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">12+ chars</div>
-            </div>
-            <div className="rounded-[14px] border border-white/10 bg-white/5 p-3 sm:p-4">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-muted sm:text-xs">Review</div>
-              <div className="mt-1 text-xl font-semibold text-warning sm:mt-2 sm:text-2xl">{counts.review}</div>
-              <div className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">Weak/short</div>
-            </div>
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            {[
+              { label: 'Total', value: counts.total, color: 'text-primary' },
+              { label: 'Strong', value: counts.secure, color: 'text-success' },
+              { label: 'Review', value: counts.review, color: counts.review > 0 ? 'text-warning' : 'text-muted-foreground' }
+            ].map((stat) => (
+              <div key={stat.label} className="rounded-2xl border-4 border-black/5 bg-black/5 p-3 text-center">
+                <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{stat.label}</div>
+                <div className={`mt-1 text-xl font-black ${stat.color}`}>{stat.value}</div>
+              </div>
+            ))}
           </div>
         </section>
 
-        <div className="relative">
-          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+        {/* Search Bar */}
+        <div className="relative group">
+          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" strokeWidth={3} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search vault entries..."
-            className="w-full rounded-[14px] border-none bg-card-surface2 py-3 pl-12 pr-4 text-foreground outline-none"
+            placeholder="Search your secrets..."
+            className="w-full rounded-2xl border-4 border-black/5 bg-card py-4 pl-14 pr-4 text-sm font-bold text-foreground outline-none focus:border-primary/30 transition-all shadow-sm"
           />
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        {/* Categories */}
+        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
           {categories.map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                filter === f ? 'bg-primary text-primary-foreground' : 'bg-card-surface2 text-muted'
+              className={`whitespace-nowrap rounded-2xl px-6 py-2 text-sm font-black capitalize transition-all active:scale-95 ${
+                filter === f 
+                  ? 'bg-primary text-primary-foreground shadow-[0_4px_0_#be185d]' 
+                  : 'bg-card border-4 border-black/5 text-muted-foreground'
               }`}
             >
-              {f.charAt(0).toUpperCase() + f.slice(1)}
+              {f}
             </button>
           ))}
         </div>
 
-        {loading && <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-muted">Loading vault...</div>}
-        {error && !loading && <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-6 text-destructive">{error}</div>}
+        {loading && <div className="rounded-3xl border-4 border-black/5 bg-card p-12 text-center font-bold text-muted-foreground animate-pulse">✨ Opening the treasure chest... ✨</div>}
+        {error && !loading && <div className="rounded-3xl border-4 border-destructive/20 bg-destructive/10 p-6 font-bold text-destructive text-center">{error}</div>}
 
         {!loading && !error && (
-          <div className="space-y-3">
+          <div className="space-y-6">
             {filteredItems.map((item, index) => {
               const secret = item.password || item.api_key || '';
               const visible = visiblePasswords.has(item.id);
-              const category = (item.category || 'general').toLowerCase();
               const secure = secret.length >= 12;
               return (
-                <article
+                <div
                   key={item.id}
-                  className="animate-[slideUp_0.45s_ease-out] rounded-[22px] border border-white/10 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]"
+                  className="animate-[slideUp_0.45s_ease-out] rounded-[32px] border-4 border-black/5 bg-card p-5 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1 hover:shadow-none"
                   style={{ animationDelay: `${index * 0.05}s` }}
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-card-surface2 text-xl">
-                      <Lock size={18} className="text-primary" />
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-secondary text-2xl font-black shadow-inner">
+                      <Lock size={24} className="text-primary" strokeWidth={3} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="truncate font-medium">{item.name || 'Secret entry'}</span>
-                            {item.favorite && <Star size={13} className="fill-amber-400 text-amber-400 flex-shrink-0" />}
+                            <span className="truncate text-lg font-black text-foreground">{item.name || 'Secret entry'}</span>
+                            {item.favorite && <Star size={16} className="fill-warning text-warning animate-pulse" strokeWidth={3} />}
                           </div>
-                          <div className="truncate text-sm text-muted">{item.username || item.url || 'No username'}</div>
+                          <div className="truncate text-xs font-bold text-muted-foreground">{item.username || item.url || 'No username'}</div>
                         </div>
-                        <div className="flex items-center gap-1 flex-shrink-0">
-                          <span className="rounded-full bg-primary/15 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-                            {category}
-                          </span>
+                        <div className="flex items-center gap-2 flex-shrink-0">
                           <button
                             onClick={() => openEdit(item)}
-                            className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-primary/10"
-                            title="Edit"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform active:scale-90"
                           >
-                            <Edit2 size={14} className="text-muted" />
+                            <Edit2 size={16} strokeWidth={3} />
                           </button>
                           <button
                             onClick={() => deleteItem(item.id, item.name)}
-                            className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-destructive/10"
-                            title="Delete"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive transition-transform active:scale-90"
                           >
-                            <Trash2 size={14} className="text-destructive" />
+                            <Trash2 size={16} strokeWidth={3} />
                           </button>
                         </div>
                       </div>
 
-                      <div className="mt-3 rounded-[18px] border border-white/10 bg-white/5 p-3">
-                        <div className="flex items-center gap-2">
-                          <code className="min-w-0 flex-1 truncate font-mono text-sm text-foreground">
+                      <div className="mt-4 space-y-3 rounded-2xl border-4 border-black/5 bg-black/5 p-4 transition-all">
+                        <div className="flex items-center gap-3">
+                          <code className="min-w-0 flex-1 truncate font-mono text-sm font-black text-foreground">
                             {visible ? secret || 'No secret stored' : '••••••••••••••'}
                           </code>
-                          <button onClick={() => togglePassword(item.id)} className="rounded-lg bg-card-surface2 p-2">
-                            {visible ? <EyeOff size={16} /> : <Eye size={16} />}
-                          </button>
-                          <button onClick={() => copyPassword(secret, item.id)} className="rounded-lg bg-card-surface2 p-2">
-                            {copiedId === item.id ? <Check size={16} className="text-success" /> : <Copy size={16} />}
-                          </button>
+                          <div className="flex gap-2">
+                            <button onClick={() => togglePassword(item.id)} className="rounded-xl bg-card border-2 border-black/5 p-2 text-muted-foreground hover:text-primary active:scale-90 transition-all">
+                              {visible ? <EyeOff size={18} strokeWidth={3} /> : <Eye size={18} strokeWidth={3} />}
+                            </button>
+                            <button onClick={() => copyPassword(secret, item.id)} className="rounded-xl bg-card border-2 border-black/5 p-2 text-muted-foreground hover:text-success active:scale-90 transition-all">
+                              {copiedId === item.id ? <Check size={18} className="text-success" strokeWidth={3} /> : <Copy size={18} strokeWidth={3} />}
+                            </button>
+                          </div>
                         </div>
-                        <div className="mt-3 flex items-center justify-between text-xs text-muted">
-                          <span className="truncate">{item.notes || item.url || 'No notes'}</span>
-                          <span className={`ml-2 flex-shrink-0 ${secure ? 'text-success' : 'text-warning'}`}>{secure ? 'Strong' : 'Review'}</span>
+                        <div className="flex items-center justify-between border-t-2 border-black/5 pt-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                          <span className="truncate">{item.notes || 'No extra notes'}</span>
+                          <span className={`ml-2 flex-shrink-0 ${secure ? 'text-success' : 'text-warning'}`}>✨ {secure ? 'Strong' : 'Review'}</span>
                         </div>
                       </div>
                     </div>
                   </div>
-                </article>
+                </div>
               );
             })}
             {filteredItems.length === 0 && !loading && (
-              <div className="rounded-[24px] border border-white/10 bg-card/75 p-8 text-center">
-                <Lock size={36} className="text-muted mx-auto mb-3" />
-                <h2 className="font-semibold text-lg mb-1">No entries found</h2>
-                <p className="text-sm text-muted mb-4">
-                  {items.length === 0 ? 'Add your first entry using the + button above.' : 'No entries match the current filter.'}
+              <div className="rounded-[40px] border-4 border-dashed border-black/10 bg-card/50 p-12 text-center">
+                <div className="text-6xl mb-4 animate-bounce">🔐</div>
+                <h2 className="text-xl font-black mb-1">Nothing here!</h2>
+                <p className="text-sm font-bold text-muted-foreground mb-6">
+                  {items.length === 0 ? 'Start your super vault by adding your first secret!' : 'No entries match your current search.'}
                 </p>
+                {items.length === 0 && (
+                  <button
+                    onClick={openAdd}
+                    className="inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] active:translate-y-1 active:shadow-none"
+                  >
+                    <Plus size={20} strokeWidth={3} /> Add Secret
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -343,92 +346,95 @@ export default function Vault() {
 
         <button
           onClick={() => { setShowGenerator(true); if (!generatedPassword) generateNewPassword(); }}
-          className="w-full rounded-[16px] bg-primary py-3 font-medium text-primary-foreground shadow-[0_0_24px_rgba(139,92,246,0.2)] transition-transform active:scale-[0.99]"
+          className="w-full rounded-[24px] bg-primary py-4 text-sm font-black text-white shadow-[0_8px_0_#be185d] transition-all active:translate-y-1 active:shadow-none"
         >
-          Generate Password
+          ✨ Generate Super Password ✨
         </button>
       </div>
 
-      {/* Add / Edit modal */}
+      {/* Cartoon-style Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-[100] flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => setShowModal(false)}>
+        <div className="fixed inset-0 z-[200] flex items-end bg-black/60 p-4 sm:items-center sm:justify-center" onClick={() => setShowModal(false)}>
           <div
-            className="w-full max-h-[90vh] overflow-y-auto rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[28px]"
+            className="w-full max-h-[90vh] overflow-y-auto animate-[slideUp_0.3s_ease-out] rounded-[40px] border-8 border-primary/10 bg-card p-8 shadow-[0_40px_100px_rgba(0,0,0,0.5)] sm:max-w-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-medium">{editItem ? 'Edit Entry' : 'New Entry'}</h3>
-              <button onClick={() => setShowModal(false)} className="rounded-lg bg-card-surface2 p-2">
-                <X size={18} />
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <h3 className="text-2xl font-black">{editItem ? 'Edit Secret ✍️' : 'New Secret 💎'}</h3>
+                <p className="text-xs font-bold text-muted-foreground">Keep your super data safe!</p>
+              </div>
+              <button onClick={() => setShowModal(false)} className="rounded-2xl bg-secondary p-3 text-muted-foreground">
+                <X size={20} strokeWidth={3} />
               </button>
             </div>
-            <form onSubmit={saveItem} className="space-y-3">
-              <div>
-                <label className="mb-1 block text-xs text-muted">Name *</label>
+            <form onSubmit={saveItem} className="space-y-5">
+              <div className="space-y-1">
+                <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Secret Name *</label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. GitHub"
-                  className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                  placeholder="e.g. My Magic Account"
+                  className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-bold text-foreground outline-none focus:border-primary/50 transition-all"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs text-muted">Username / Email</label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Login/Email</label>
                   <input
                     type="text"
                     value={form.username}
                     onChange={(e) => setForm({ ...form, username: e.target.value })}
-                    placeholder="you@example.com"
-                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                    placeholder="you@magic.com"
+                    className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-bold text-foreground outline-none focus:border-primary/50 transition-all"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs text-muted">URL</label>
+                <div className="space-y-1">
+                  <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">URL</label>
                   <input
                     type="text"
                     value={form.url}
                     onChange={(e) => setForm({ ...form, url: e.target.value })}
                     placeholder="https://..."
-                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                    className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-bold text-foreground outline-none focus:border-primary/50 transition-all"
                   />
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs text-muted">Password</label>
-                <div className="relative">
+              <div className="space-y-1">
+                <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Password / Key</label>
+                <div className="relative group">
                   <input
                     type={formPwVisible ? 'text' : 'password'}
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder="Enter password"
-                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 pr-10 font-mono text-sm text-foreground outline-none focus:border-primary/50"
+                    placeholder="Secret characters..."
+                    className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 font-mono text-sm font-bold text-foreground outline-none focus:border-primary/50 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setFormPwVisible(!formPwVisible)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
                   >
-                    {formPwVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {formPwVisible ? <EyeOff size={18} strokeWidth={3} /> : <Eye size={18} strokeWidth={3} />}
                   </button>
                 </div>
                 {form.password && (
-                  <div className="mt-1.5">
-                    <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
-                      <div className={`h-full rounded-full transition-all duration-300 ${strength.color}`} style={{ width: strength.width }} />
+                  <div className="mt-2 px-1">
+                    <div className="h-3 w-full rounded-full border-2 border-black/5 bg-black/5 p-0.5">
+                      <div className={`h-full rounded-full transition-all duration-500 ${strength.color}`} style={{ width: strength.width }} />
                     </div>
-                    <p className={`mt-1 text-xs ${strength.color.replace('bg-', 'text-')}`}>{strength.label}</p>
+                    <p className={`mt-1 text-[10px] font-black uppercase tracking-widest ${strength.color.replace('bg-', 'text-')}`}>✨ {strength.label} Power ✨</p>
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs text-muted">Category</label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Category</label>
                   <select
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                    className="w-full rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-black text-foreground outline-none focus:border-primary/50 appearance-none transition-all"
                   >
                     <option value="general">General</option>
                     <option value="personal">Personal</option>
@@ -437,43 +443,43 @@ export default function Vault() {
                   </select>
                 </div>
                 <div className="flex items-end pb-0.5">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.favorite}
-                      onChange={(e) => setForm({ ...form, favorite: e.target.checked })}
-                      className="accent-amber-400"
-                    />
-                    <Star size={14} className="text-amber-400" />
-                    Favorite
-                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, favorite: !form.favorite })}
+                    className={`flex w-full items-center justify-center gap-2 rounded-2xl border-4 py-3 text-sm font-black transition-all ${
+                      form.favorite ? 'border-warning/30 bg-warning/10 text-warning shadow-inner' : 'border-black/5 bg-secondary text-muted-foreground'
+                    }`}
+                  >
+                    <Star size={16} className={form.favorite ? 'fill-warning' : ''} strokeWidth={3} />
+                    Super!
+                  </button>
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs text-muted">Notes</label>
+              <div className="space-y-1">
+                <label className="px-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Magic Notes</label>
                 <textarea
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="Optional notes..."
+                  placeholder="Anything else to remember?"
                   rows={2}
-                  className="w-full resize-none rounded-[12px] border border-white/10 bg-card-surface2 px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/50"
+                  className="w-full resize-none rounded-2xl border-4 border-black/5 bg-secondary px-4 py-3 text-sm font-bold text-foreground outline-none focus:border-primary/50 transition-all"
                 />
               </div>
-              {saveError && <p className="text-sm text-destructive">{saveError}</p>}
-              <div className="flex gap-2 pt-1">
+              {saveError && <p className="text-center text-xs font-black text-destructive">Oops! {saveError}</p>}
+              <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 rounded-[12px] border border-white/10 bg-card-surface2 py-2.5 text-sm font-medium"
+                  className="flex-1 rounded-2xl border-4 border-black/5 bg-secondary py-3 text-sm font-black"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 rounded-[12px] bg-primary py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+                  className="flex-1 rounded-2xl bg-primary py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 active:translate-y-1 active:shadow-none transition-all"
                 >
-                  {saving ? 'Saving...' : editItem ? 'Save Changes' : 'Add Entry'}
+                  {saving ? 'Saving...' : 'Ready! ✨'}
                 </button>
               </div>
             </form>
@@ -481,74 +487,80 @@ export default function Vault() {
         </div>
       )}
 
-      {/* Password generator */}
+      {/* Cartoon Password Generator */}
       {showGenerator && (
-        <div className="fixed inset-0 z-[100] flex items-end bg-black/60" onClick={() => setShowGenerator(false)}>
+        <div className="fixed inset-0 z-[200] flex items-end bg-black/60 p-4 sm:items-center sm:justify-center" onClick={() => setShowGenerator(false)}>
           <div
-            className="w-full space-y-5 rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)]"
+            className="w-full max-w-md animate-[slideUp_0.3s_ease-out] space-y-6 rounded-[40px] border-8 border-primary/10 bg-card p-8 shadow-[0_40px_100px_rgba(0,0,0,0.5)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-xs uppercase tracking-[0.18em] text-muted">Password generator</div>
-                <h3 className="mt-1 text-xl font-medium">Create a strong password</h3>
+                <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-primary">
+                  <Sparkles size={12} strokeWidth={3} />
+                  Magic Maker
+                </div>
+                <h3 className="mt-2 text-2xl font-black">Super Password!</h3>
               </div>
-              <button onClick={() => setShowGenerator(false)} className="rounded-lg bg-card-surface2 p-2">
-                <X size={18} />
+              <button onClick={() => setShowGenerator(false)} className="rounded-2xl bg-secondary p-3 text-muted-foreground hover:text-foreground transition-all">
+                <X size={20} strokeWidth={3} />
               </button>
             </div>
 
-            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-foreground">Generated password</span>
-                <button onClick={() => copyPassword(generatedPassword)} className="rounded-full bg-card-surface2 px-3 py-1 text-xs font-medium">
-                  Copy
+            <div className="group relative rounded-[32px] border-4 border-black/5 bg-black/5 p-6 transition-all hover:bg-black/10">
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">The Magic String</span>
+                <button 
+                  onClick={() => copyPassword(generatedPassword)} 
+                  disabled={!generatedPassword}
+                  className="rounded-xl bg-white border-2 border-black/5 px-4 py-1.5 text-xs font-black text-primary shadow-sm active:translate-y-1 active:shadow-none transition-all"
+                >
+                  Copy ✨
                 </button>
               </div>
-              <div className="mt-3 break-all font-mono text-lg text-foreground min-h-[1.75rem]">
-                {genLoading ? <span className="text-muted text-sm">Generating...</span> : (generatedPassword || <span className="text-muted text-sm">Press Regenerate</span>)}
+              <div className="break-all font-mono text-xl font-black text-foreground min-h-[3rem] selection:bg-primary/20">
+                {genLoading ? <div className="flex gap-1 items-center justify-center h-12"><div className="h-2 w-2 rounded-full bg-primary animate-bounce" /><div className="h-2 w-2 rounded-full bg-primary animate-bounce [animation-delay:0.2s]" /><div className="h-2 w-2 rounded-full bg-primary animate-bounce [animation-delay:0.4s]" /></div> : (generatedPassword || <span className="text-muted-foreground/30 italic">Press make below...</span>)}
               </div>
             </div>
 
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-sm text-foreground">Length: {passwordLength}</span>
+            <div className="space-y-4 px-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">Power Level: {passwordLength}</span>
               </div>
               <input
-                type="range"
-                min="8"
-                max="32"
-                value={passwordLength}
+                type="range" min="8" max="32" value={passwordLength}
                 onChange={(e) => setPasswordLength(Number(e.target.value))}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full bg-card-surface2"
+                className="h-4 w-full cursor-pointer appearance-none rounded-full bg-black/5 accent-primary transition-all"
               />
             </div>
 
-            <div className="grid gap-3">
+            <div className="grid grid-cols-1 gap-3">
               {[
-                { label: 'Symbols', state: useSymbols, setState: setUseSymbols },
-                { label: 'Numbers', state: useNumbers, setState: setUseNumbers },
-                { label: 'Uppercase', state: useUppercase, setState: setUseUppercase },
+                { label: 'Symbols !@#', state: useSymbols, setState: setUseSymbols, color: 'text-purple-500' },
+                { label: 'Numbers 123', state: useNumbers, setState: setUseNumbers, color: 'text-blue-500' },
+                { label: 'Uppercase ABC', state: useUppercase, setState: setUseUppercase, color: 'text-pink-500' },
               ].map((toggle) => (
                 <button
                   key={toggle.label}
                   onClick={() => toggle.setState(!toggle.state)}
-                  className={`flex items-center justify-between rounded-[16px] border p-4 text-left transition-colors ${
-                    toggle.state ? 'border-primary/30 bg-primary/10 text-foreground' : 'border-white/10 bg-white/5 text-muted'
+                  className={`flex items-center justify-between rounded-2xl border-4 p-4 text-left transition-all active:scale-95 ${
+                    toggle.state ? 'border-primary/20 bg-primary/5' : 'border-black/5 bg-secondary opacity-60'
                   }`}
                 >
-                  <span>{toggle.label}</span>
-                  <span className={`h-5 w-10 rounded-full transition-colors ${toggle.state ? 'bg-primary' : 'bg-card-surface2'}`} />
+                  <span className={`text-sm font-black ${toggle.state ? 'text-foreground' : 'text-muted-foreground'}`}>{toggle.label}</span>
+                  <div className={`relative h-6 w-11 rounded-full border-2 border-black/5 transition-colors ${toggle.state ? 'bg-primary' : 'bg-black/10'}`}>
+                    <div className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${toggle.state ? 'translate-x-5' : 'translate-x-0.5'}`} />
+                  </div>
                 </button>
               ))}
             </div>
 
-            <div className="flex gap-3">
-              <button onClick={() => setShowGenerator(false)} className="flex-1 rounded-[14px] bg-card-surface2 py-3 font-medium">
+            <div className="flex gap-4">
+              <button onClick={() => setShowGenerator(false)} className="flex-1 rounded-2xl border-4 border-black/5 bg-secondary py-4 text-sm font-black active:translate-y-1 active:shadow-none transition-all">
                 Close
               </button>
-              <button onClick={generateNewPassword} disabled={genLoading} className="flex-1 rounded-[14px] bg-primary py-3 font-medium text-primary-foreground disabled:opacity-60">
-                {genLoading ? 'Generating...' : 'Regenerate'}
+              <button onClick={generateNewPassword} disabled={genLoading} className="flex-1 rounded-2xl bg-primary py-4 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 active:translate-y-1 active:shadow-none transition-all">
+                {genLoading ? 'Magic...' : 'Make Magic! ✨'}
               </button>
             </div>
           </div>

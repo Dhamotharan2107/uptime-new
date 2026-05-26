@@ -3,12 +3,15 @@ import { useNavigate } from 'react-router';
 import {
   Calendar,
   ChevronRight,
+  Lock,
   MessageCircle,
   Moon,
   RefreshCw,
+  Shield,
   Sparkles,
   Sun,
   User,
+  X,
 } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 import { useTheme } from '../context/ThemeContext';
@@ -25,6 +28,8 @@ export default function Settings() {
   const [showTelegramModal, setShowTelegramModal] = useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
   const [telegramChatId, setTelegramChatId] = useState('');
+  const [pinEnabled, setPinEnabled] = useState(false);
+  const [pinTimeout, setPinTimeout] = useState(5);
   const [telegramStatus, setTelegramStatus] = useState('');
   const [scheduledAlerts, setScheduledAlerts] = useState<any[]>(() => {
     const saved = localStorage.getItem('scheduledAlerts');
@@ -34,39 +39,56 @@ export default function Settings() {
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = async (quiet = false) => {
+    try {
+      if (!quiet) setLoading(true);
+      const [settingsRes, botRes, meRes] = await Promise.all([
+        fetch('/api/settings'),
+        fetch('/api/bot-info'),
+        fetch('/api/me'),
+      ]);
+      if (!settingsRes.ok || !botRes.ok) {
+        throw new Error('Unable to load settings');
+      }
+      const settingsJson = await settingsRes.json();
+      const botJson = await botRes.json();
+      if (meRes.ok) {
+        const me = await meRes.json();
+        setUserName(me.username || '');
+      }
+      setTelegramChatId(settingsJson.telegram_chat_id || '');
+      setPinEnabled(!!settingsJson.pin_enabled);
+      setPinTimeout(settingsJson.pin_timeout_minutes || 5);
+      setBotInfo(botJson || { enabled: false, username: null });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load settings');
+    } finally {
+      if (!quiet) setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        setLoading(true);
-        const [settingsRes, botRes, meRes] = await Promise.all([
-          fetch('/api/settings'),
-          fetch('/api/bot-info'),
-          fetch('/api/me'),
-        ]);
-        if (!settingsRes.ok || !botRes.ok) {
-          throw new Error('Unable to load settings');
-        }
-        const settingsJson = await settingsRes.json();
-        const botJson = await botRes.json();
-        if (meRes.ok) {
-          const me = await meRes.json();
-          setUserName(me.username || '');
-        }
-        if (!alive) return;
-        setTelegramChatId(settingsJson.telegram_chat_id || '');
-        setBotInfo(botJson || { enabled: false, username: null });
-      } catch (err) {
-        if (!alive) return;
-        setError(err instanceof Error ? err.message : 'Unable to load settings');
-      } finally {
-        if (alive) setLoading(false);
-      }
-    };
     load();
-    return () => { alive = false; };
   }, []);
+
+  const saveSetting = async (key: string, value: any) => {
+    try {
+      setSaving(true);
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: value }),
+      });
+      if (!res.ok) throw new Error('Failed to save');
+      await load(true);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleTestTelegram = async () => {
     try {
@@ -96,10 +118,40 @@ export default function Settings() {
           id: 'profile',
           icon: User,
           iconColor: 'var(--primary)',
-          iconBg: 'rgba(124, 106, 255, 0.18)',
+          iconBg: 'rgba(244, 114, 182, 0.18)',
           title: userName || 'Account',
-          subtitle: 'View your profile',
+          subtitle: 'View your super profile',
           onClick: () => navigate('/profile'),
+        },
+      ],
+    },
+    {
+      title: 'Security',
+      items: [
+        {
+          id: 'pin',
+          icon: Shield,
+          iconColor: 'var(--success)',
+          iconBg: 'rgba(52, 211, 153, 0.18)',
+          title: 'PIN Lock',
+          subtitle: pinEnabled ? 'Enabled' : 'Disabled',
+          onClick: () => saveSetting('pin_enabled', !pinEnabled),
+          showToggle: true,
+          toggleValue: pinEnabled,
+        },
+        {
+          id: 'timeout',
+          icon: Lock,
+          iconColor: 'var(--warning)',
+          iconBg: 'rgba(251, 146, 60, 0.18)',
+          title: 'Auto-lock timeout',
+          subtitle: `${pinTimeout} minutes`,
+          onClick: () => {
+            const val = prompt('Enter timeout in minutes (1-60):', pinTimeout.toString());
+            if (val && !isNaN(parseInt(val))) {
+              saveSetting('pin_timeout_minutes', parseInt(val));
+            }
+          },
         },
       ],
     },
@@ -110,11 +162,12 @@ export default function Settings() {
           id: 'theme',
           icon: theme === 'dark' ? Moon : Sun,
           iconColor: 'var(--warning)',
-          iconBg: 'rgba(245, 158, 11, 0.18)',
+          iconBg: 'rgba(251, 146, 60, 0.18)',
           title: 'Theme',
           subtitle: theme === 'dark' ? 'Dark mode' : 'Light mode',
           onClick: toggleTheme,
           showToggle: true,
+          toggleValue: theme === 'dark',
         },
       ],
     },
@@ -134,7 +187,7 @@ export default function Settings() {
           id: 'schedule',
           icon: Calendar,
           iconColor: 'var(--primary)',
-          iconBg: 'rgba(124, 106, 255, 0.18)',
+          iconBg: 'rgba(244, 114, 182, 0.18)',
           title: 'Schedule Alerts',
           subtitle: `${scheduledAlerts.length} scheduled`,
           onClick: () => setShowScheduler(true),
@@ -144,64 +197,67 @@ export default function Settings() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
+    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground">
+      {/* Cartoon Background Elements */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl animate-pulse" />
         <div className="absolute right-[-5rem] top-40 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
       </div>
 
-      <div className="relative z-10 space-y-6 p-4 sm:p-6">
-        <section className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-card/90 via-card/80 to-white/5 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-md">
+      <div className="relative z-10 space-y-8 p-6">
+        {/* Header Section */}
+        <section className="overflow-hidden rounded-[40px] border-4 border-primary/20 bg-card p-6 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1">
           <div className="flex items-start justify-between gap-4">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-foreground/70">
-                <Sparkles size={14} className="text-cyan-300" />
-                Settings
+              <div className="inline-flex items-center gap-2 rounded-full bg-pink-100 px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-pink-600 ring-2 ring-pink-200">
+                <Sparkles size={14} className="animate-spin-slow" />
+                Your Space
               </div>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Settings</h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-                Manage your app preferences and notifications.
+              <h1 className="mt-3 text-4xl font-black tracking-tight">Settings</h1>
+              <p className="mt-2 text-sm font-bold text-muted-foreground leading-relaxed">
+                Make it yours! Customize your super app experience here. ✨
               </p>
             </div>
             <button
-              onClick={() => window.location.reload()}
-              className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary text-primary-foreground shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
+              onClick={() => load()}
+              className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_0_#be185d] transition-transform active:translate-y-1 active:shadow-none"
             >
-              <RefreshCw size={18} />
+              <RefreshCw size={24} className={loading ? 'animate-spin' : ''} />
             </button>
           </div>
         </section>
 
-        {loading && <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-muted">Loading settings...</div>}
-        {error && !loading && <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-6 text-destructive">{error}</div>}
+        {loading && <div className="rounded-3xl border-4 border-black/5 bg-card/75 p-8 text-center font-bold text-muted-foreground">✨ Setting things up...</div>}
+        {error && !loading && <div className="rounded-3xl border-4 border-destructive/20 bg-destructive/10 p-6 font-bold text-destructive">{error}</div>}
 
         {!loading && !error && settingsSections.map((section) => (
-          <div key={section.title}>
-            <h3 className="mb-3 text-sm font-medium uppercase text-muted">{section.title}</h3>
-            <div className="overflow-hidden rounded-[18px] border border-white/10 bg-card/90 shadow-[0_18px_40px_rgba(0,0,0,0.15)]">
+          <div key={section.title} className="space-y-3">
+            <h3 className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{section.title}</h3>
+            <div className="overflow-hidden rounded-[32px] border-4 border-black/5 bg-card shadow-[0_12px_0_rgba(0,0,0,0.05)]">
               {section.items.map((item, index) => {
                 const Icon = item.icon;
                 return (
                   <button
                     key={item.id}
                     onClick={item.onClick}
-                    className={`flex w-full items-center gap-4 border-b border-white/8 p-4 text-left transition-colors hover:bg-card-surface2 ${
+                    disabled={saving}
+                    className={`flex w-full items-center gap-4 border-b-4 border-black/5 p-5 text-left transition-colors hover:bg-secondary ${
                       index !== section.items.length - 1 ? '' : 'border-b-0'
-                    }`}
+                    } ${saving ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
-                    <div className="flex h-11 w-11 items-center justify-center rounded-[12px]" style={{ backgroundColor: item.iconBg }}>
-                      <Icon size={20} style={{ color: item.iconColor }} />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl shadow-inner" style={{ backgroundColor: item.iconBg }}>
+                      <Icon size={22} style={{ color: item.iconColor }} strokeWidth={3} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="mb-0.5 font-medium">{item.title}</div>
-                      <div className="text-sm text-muted">{item.subtitle}</div>
+                      <div className="mb-0.5 text-lg font-black">{item.title}</div>
+                      <div className="text-xs font-bold text-muted-foreground">{item.subtitle}</div>
                     </div>
                     {item.showToggle ? (
-                      <div className={`relative h-6 w-12 rounded-full transition-colors ${theme === 'dark' ? 'bg-primary' : 'bg-card-surface2'}`}>
-                        <div className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${theme === 'dark' ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                      <div className={`relative h-8 w-14 rounded-full border-4 border-black/5 transition-colors ${item.toggleValue ? 'bg-primary' : 'bg-secondary'}`}>
+                        <div className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${item.toggleValue ? 'translate-x-6' : 'translate-x-0.5'}`} />
                       </div>
                     ) : (
-                      <ChevronRight size={20} className="text-muted" />
+                      <ChevronRight size={24} className="text-muted-foreground" strokeWidth={3} />
                     )}
                   </button>
                 );
@@ -210,57 +266,59 @@ export default function Settings() {
           </div>
         ))}
 
-        <section className="rounded-[24px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
+        <section className="rounded-[32px] border-4 border-cyan-200 bg-cyan-50 p-6 shadow-[0_8px_0_#a5f3fc]">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm uppercase tracking-[0.2em] text-muted">Telegram</p>
-              <h3 className="mt-1 text-xl font-medium">Notifications & alerts</h3>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-600">Telegram</p>
+              <h3 className="mt-1 text-2xl font-black text-cyan-900">Get Super Alerts!</h3>
             </div>
-            <MessageCircle className="text-cyan-300" size={18} />
+            <div className="rounded-2xl bg-cyan-400 p-3 text-white shadow-inner">
+              <MessageCircle size={24} strokeWidth={3} />
+            </div>
           </div>
-          <div className="mt-4">
-            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.18em] text-muted">Telegram</div>
-              <div className="mt-2 text-lg font-medium">{telegramChatId ? 'Connected' : 'Not connected'}</div>
-              <div className="mt-1 text-sm text-muted">
+          <div className="mt-6">
+            <div className="rounded-3xl border-4 border-black/5 bg-white p-5">
+              <div className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Status</div>
+              <div className="mt-2 text-xl font-black text-foreground">{telegramChatId ? '🚀 Connected!' : '💤 Not Linked'}</div>
+              <div className="mt-1 text-sm font-bold text-muted-foreground leading-relaxed">
                 {botInfo.enabled
-                  ? 'Tap Open Bot to link your account for alerts.'
-                  : 'Configure TELEGRAM_BOT_TOKEN env var to enable the bot.'}
+                  ? 'Tap Open Bot to start your super notification journey!'
+                  : 'Backend bot is sleeping. Enable it to get alerts!'}
               </div>
               {telegramChatId && (
-                <div className="mt-2 text-xs text-muted">Chat ID: {telegramChatId}</div>
+                <div className="mt-3 inline-block rounded-lg bg-cyan-100 px-3 py-1 text-[10px] font-black text-cyan-700">ID: {telegramChatId}</div>
               )}
-              <div className="mt-4 flex gap-2">
+              <div className="mt-6 flex flex-wrap gap-3">
                 {botInfo.enabled && !telegramChatId && (
                   <a
                     href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-full bg-[#229ED9] px-4 py-2 text-sm font-medium text-white"
+                    className="flex-1 rounded-2xl bg-[#229ED9] px-6 py-3 text-center text-sm font-black text-white shadow-[0_6px_0_#1d86b9] active:translate-y-1 active:shadow-none"
                   >
                     Open Bot
                   </a>
                 )}
                 <button
                   onClick={() => setShowTelegramModal(true)}
-                  className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                  className="flex-1 rounded-2xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground shadow-[0_6px_0_#be185d] active:translate-y-1 active:shadow-none"
                 >
-                  Info
+                  Info ✨
                 </button>
                 <button
                   onClick={handleTestTelegram}
                   disabled={!telegramChatId}
-                  className="rounded-full bg-card-surface2 px-4 py-2 text-sm font-medium text-foreground disabled:opacity-40"
+                  className="flex-1 rounded-2xl bg-secondary px-6 py-3 text-sm font-black text-foreground shadow-[0_6px_0_rgba(0,0,0,0.05)] disabled:opacity-40 active:translate-y-1 active:shadow-none"
                 >
-                  Test
+                  Test 🔔
                 </button>
               </div>
             </div>
           </div>
-          {telegramStatus && <div className="mt-4 rounded-[14px] border border-white/10 bg-white/5 p-3 text-sm text-muted">{telegramStatus}</div>}
+          {telegramStatus && <div className="mt-4 rounded-2xl border-4 border-primary/20 bg-primary/5 p-4 text-center text-xs font-black text-primary animate-bounce">{telegramStatus}</div>}
         </section>
 
-        <div className="pt-2 pb-4 space-y-3">
+        <div className="pt-4 pb-8 space-y-4">
           <button
             onClick={() => {
               localStorage.removeItem('isLoggedIn');
@@ -268,40 +326,43 @@ export default function Settings() {
               localStorage.removeItem('userName');
               window.location.href = '/logout';
             }}
-            className="w-full flex items-center justify-center gap-2 rounded-[14px] border border-destructive/30 bg-destructive/10 py-3 text-sm font-medium text-destructive hover:bg-destructive/20 transition-colors"
+            className="w-full flex items-center justify-center gap-2 rounded-[24px] border-4 border-destructive/30 bg-destructive/10 py-4 text-lg font-black text-destructive hover:bg-destructive/20 shadow-[0_8px_0_rgba(248,113,113,0.2)] active:translate-y-1 active:shadow-none transition-all"
           >
-            Sign Out
+            Sign Out 👋
           </button>
-          <div className="text-center text-sm text-muted">UptimeWatch v2.0</div>
+          <div className="text-center text-xs font-black text-muted-foreground uppercase tracking-widest">UptimeWatch Super v2.0</div>
         </div>
       </div>
 
+      {/* Telegram Modal */}
       {showTelegramModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" onClick={() => setShowTelegramModal(false)}>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onClick={() => setShowTelegramModal(false)}>
           <div
-            className="w-full max-w-md space-y-5 rounded-[24px] border border-white/10 bg-card p-5 shadow-[0_30px_80px_rgba(0,0,0,0.4)]"
+            className="w-full max-w-md animate-[slideUp_0.3s_ease-out] space-y-6 rounded-[40px] border-8 border-cyan-200 bg-card p-8 shadow-[0_40px_100px_rgba(0,0,0,0.5)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-xs uppercase tracking-[0.18em] text-muted">Telegram</div>
-                <h3 className="mt-1 text-xl font-medium">Connect your bot</h3>
+                <div className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Telegram</div>
+                <h3 className="mt-1 text-2xl font-black">Link Your Bot! 🤖</h3>
               </div>
-              <button onClick={() => setShowTelegramModal(false)} className="rounded-lg bg-card-surface2 px-3 py-2 text-sm">Close</button>
+              <button onClick={() => setShowTelegramModal(false)} className="rounded-2xl bg-secondary p-3 text-muted-foreground">
+                <X size={20} strokeWidth={3} />
+              </button>
             </div>
 
-            <div className="rounded-[16px] border border-white/10 bg-white/5 p-4 text-sm text-muted space-y-2">
+            <div className="rounded-[32px] border-4 border-black/5 bg-secondary p-5 space-y-3">
               {botInfo.enabled ? (
-                <>
-                  <p>Bot: <strong>@gspnew_bot</strong></p>
-                  <p>Status: <span className="text-emerald-400">Online</span></p>
+                <div className="space-y-2 font-bold text-sm text-muted-foreground">
+                  <p>Bot: <strong className="text-foreground">@gspnew_bot</strong></p>
+                  <p>Status: <span className="text-success">Super Online! ✨</span></p>
                   {telegramChatId
-                    ? <p>Chat linked: <strong>{telegramChatId}</strong></p>
-                    : <p>Tap the button below to open the bot and link your account.</p>
+                    ? <p>Linked to: <strong className="text-primary">{telegramChatId}</strong></p>
+                    : <p>Tap below to start your adventure with the bot!</p>
                   }
-                </>
+                </div>
               ) : (
-                <p>Backend bot is offline. Set the TELEGRAM_BOT_TOKEN environment variable and restart.</p>
+                <p className="font-bold text-sm text-destructive">Oh no! The bot is sleeping. Enable it in your settings! 💤</p>
               )}
             </div>
 
@@ -310,23 +371,17 @@ export default function Settings() {
                 href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-[14px] bg-[#229ED9] py-3 text-sm font-medium text-white"
+                className="flex items-center justify-center gap-2 rounded-2xl bg-[#229ED9] py-4 text-lg font-black text-white shadow-[0_8px_0_#1d86b9] active:translate-y-1 active:shadow-none"
               >
-                Open @gspnew_bot on Telegram
+                Go to @gspnew_bot! 🚀
               </a>
-            )}
-
-            {botInfo.enabled && telegramChatId && (
-              <p className="text-sm text-muted">
-                Your bot is connected and will send you monitor alerts, note reminders, and scheduled messages.
-              </p>
             )}
 
             <button
               onClick={() => setShowTelegramModal(false)}
-              className="w-full rounded-[14px] bg-primary py-3 font-medium text-primary-foreground"
+              className="w-full rounded-2xl bg-primary py-4 text-lg font-black text-primary-foreground shadow-[0_8px_0_#be185d] active:translate-y-1 active:shadow-none"
             >
-              Done
+              Done! ✨
             </button>
           </div>
         </div>
