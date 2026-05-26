@@ -120,9 +120,8 @@ export default function Notes() {
   const sentReminders = notes.filter((n) => n.reminder_sent).length;
 
   return (
-    <div className="min-h-screen pb-[calc(9rem+env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(135deg, #FFF5F7 0%, #FDF0FF 50%, #F0F7FF 100%)' }}>
-      {/* Cute background blobs */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden dark:hidden">
         <div className="absolute -left-16 top-8 h-48 w-48 rounded-full bg-pink-200/40 blur-3xl" />
         <div className="absolute right-[-3rem] top-24 h-56 w-56 rounded-full bg-purple-200/30 blur-3xl" />
         <div className="absolute bottom-32 left-1/4 h-40 w-40 rounded-full bg-yellow-200/30 blur-3xl" />
@@ -130,15 +129,15 @@ export default function Notes() {
 
       <div className="relative z-10 space-y-5 p-4 sm:p-6">
         {/* Hero header */}
-        <section className="overflow-hidden rounded-[28px] bg-white/80 p-5 shadow-[0_8px_32px_rgba(244,114,182,0.15)] backdrop-blur-md border border-pink-100">
+        <section className="overflow-hidden rounded-[28px] bg-card/90 p-5 shadow-[0_8px_32px_rgba(244,114,182,0.12)] backdrop-blur-md border border-border">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full bg-pink-100 px-3 py-1 text-xs font-semibold text-pink-600">
                 <StickyNote size={12} />
                 My Notes
               </div>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-gray-800 sm:text-4xl">Notes ✨</h1>
-              <p className="mt-1 text-sm text-gray-500">Save thoughts, set reminders, stay organized.</p>
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Notes ✨</h1>
+              <p className="mt-1 text-sm text-muted">Save thoughts, set reminders, stay organized.</p>
             </div>
             <button
               onClick={openCreate}
@@ -167,16 +166,16 @@ export default function Notes() {
         {/* Search + view toggle */}
         <div className="flex items-center gap-3">
           <div className="relative flex-1">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search notes..."
-              className="w-full rounded-2xl border border-pink-100 bg-white/80 py-3 pl-10 pr-4 text-gray-700 placeholder-gray-400 outline-none shadow-sm focus:border-pink-300 focus:shadow-[0_0_0_3px_rgba(244,114,182,0.12)] transition-all"
+              className="w-full rounded-2xl border border-border bg-card py-3 pl-10 pr-4 text-foreground placeholder-muted outline-none shadow-sm focus:border-primary focus:shadow-[0_0_0_3px_rgba(244,114,182,0.12)] transition-all"
             />
           </div>
-          <div className="flex rounded-2xl border border-pink-100 bg-white/80 p-1 shadow-sm">
+          <div className="flex rounded-2xl border border-border bg-card p-1 shadow-sm">
             <button
               onClick={() => setViewMode('list')}
               className={`rounded-xl p-2.5 transition-all ${viewMode === 'list' ? 'bg-pink-400 text-white shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
@@ -193,9 +192,9 @@ export default function Notes() {
         </div>
 
         {loading && (
-          <div className="rounded-3xl bg-white/80 p-8 text-center shadow-sm border border-pink-100">
+          <div className="rounded-3xl bg-card/80 p-8 text-center shadow-sm border border-border">
             <div className="animate-pulse text-2xl">🌸</div>
-            <p className="mt-2 text-sm text-gray-400">Loading notes...</p>
+            <p className="mt-2 text-sm text-muted">Loading notes...</p>
           </div>
         )}
 
@@ -241,9 +240,9 @@ export default function Notes() {
                   </div>
 
                   <button onClick={() => openEdit(note)} className="w-full text-left">
-                    <h3 className="font-bold text-gray-800 text-base leading-snug line-clamp-2">{note.title}</h3>
+                    <h3 className="font-bold text-gray-800 dark:text-gray-100 text-base leading-snug line-clamp-2">{note.title}</h3>
                     {note.content && (
-                      <p className="mt-1.5 text-sm text-gray-600 line-clamp-3 leading-relaxed">{note.content}</p>
+                      <p className="mt-1.5 text-sm text-gray-600 dark:text-gray-300 line-clamp-3 leading-relaxed">{note.content}</p>
                     )}
                   </button>
 
@@ -271,12 +270,12 @@ export default function Notes() {
             })}
 
             {filtered.length === 0 && !loading && (
-              <div className="col-span-2 rounded-3xl bg-white/80 p-10 text-center border border-pink-100 shadow-sm">
+              <div className="col-span-2 rounded-3xl bg-card/80 p-10 text-center border border-border shadow-sm">
                 <div className="text-5xl mb-3">📝</div>
-                <p className="font-semibold text-gray-700">
+                <p className="font-semibold text-foreground">
                   {searchQuery ? 'No notes match your search.' : 'No notes yet!'}
                 </p>
-                <p className="text-sm text-gray-400 mt-1">
+                <p className="text-sm text-muted mt-1">
                   {searchQuery ? 'Try a different keyword.' : 'Tap + to create your first note.'}
                 </p>
                 {!searchQuery && (
@@ -300,17 +299,17 @@ export default function Notes() {
           onClick={() => setShowModal(false)}
         >
           <div
-            className="w-full rounded-t-[32px] bg-white p-6 shadow-[0_-30px_80px_rgba(244,114,182,0.2)] sm:max-w-md sm:rounded-[32px]"
+            className="w-full rounded-t-[32px] bg-card p-6 shadow-[0_-30px_80px_rgba(244,114,182,0.2)] sm:max-w-md sm:rounded-[32px]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-1 flex items-center justify-between">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-widest text-pink-400">Notes</div>
-                <h3 className="mt-0.5 text-xl font-bold text-gray-800">{editNote ? 'Edit Note' : 'New Note ✨'}</h3>
+                <div className="text-[11px] font-bold uppercase tracking-widest text-primary">Notes</div>
+                <h3 className="mt-0.5 text-xl font-bold text-foreground">{editNote ? 'Edit Note' : 'New Note ✨'}</h3>
               </div>
               <button
                 onClick={() => setShowModal(false)}
-                className="rounded-xl bg-gray-100 px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-200 transition-colors"
+                className="rounded-xl bg-card-surface2 px-3 py-2 text-sm font-medium text-muted hover:opacity-80 transition-colors"
               >
                 Close
               </button>
@@ -318,28 +317,28 @@ export default function Notes() {
 
             <div className="mt-4 space-y-3">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">Title</label>
+                <label className="mb-1.5 block text-sm font-semibold text-foreground">Title</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="What's on your mind?"
-                  className="w-full rounded-2xl border border-pink-200 bg-pink-50/50 px-4 py-3 text-gray-800 placeholder-gray-400 outline-none focus:border-pink-400 focus:bg-white transition-all"
+                  className="w-full rounded-2xl border border-border bg-input-background px-4 py-3 text-foreground placeholder-muted outline-none focus:border-primary transition-all"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">Content</label>
+                <label className="mb-1.5 block text-sm font-semibold text-foreground">Content</label>
                 <textarea
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Write something..."
                   rows={4}
-                  className="w-full resize-none rounded-2xl border border-pink-200 bg-pink-50/50 px-4 py-3 text-gray-800 placeholder-gray-400 outline-none focus:border-pink-400 focus:bg-white transition-all"
+                  className="w-full resize-none rounded-2xl border border-border bg-input-background px-4 py-3 text-foreground placeholder-muted outline-none focus:border-primary transition-all"
                 />
               </div>
               <div>
-                <label className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-gray-700">
-                  <Bell size={13} className="text-purple-400" />
+                <label className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Bell size={13} className="text-primary" />
                   Reminder (optional)
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -347,20 +346,20 @@ export default function Notes() {
                     type="date"
                     value={reminderDate}
                     onChange={(e) => setReminderDate(e.target.value)}
-                    className="w-full rounded-2xl border border-purple-200 bg-purple-50/50 px-3 py-3 text-sm text-gray-700 outline-none focus:border-purple-400 focus:bg-white transition-all"
+                    className="w-full rounded-2xl border border-border bg-input-background px-3 py-3 text-sm text-foreground outline-none focus:border-primary transition-all"
                   />
                   <input
                     type="time"
                     value={reminderTime}
                     onChange={(e) => setReminderTime(e.target.value)}
-                    className="w-full rounded-2xl border border-purple-200 bg-purple-50/50 px-3 py-3 text-sm text-gray-700 outline-none focus:border-purple-400 focus:bg-white transition-all"
+                    className="w-full rounded-2xl border border-border bg-input-background px-3 py-3 text-sm text-foreground outline-none focus:border-primary transition-all"
                   />
                 </div>
               </div>
               <div className="flex gap-3 pt-1">
                 <button
                   onClick={() => setShowModal(false)}
-                  className="flex-1 rounded-2xl bg-gray-100 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-200 transition-colors"
+                  className="flex-1 rounded-2xl bg-card-surface2 py-3 text-sm font-semibold text-foreground hover:opacity-80 transition-colors"
                 >
                   Cancel
                 </button>
@@ -415,10 +414,10 @@ function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick }: {
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
   return (
-    <div className="rounded-3xl bg-white/80 p-4 shadow-[0_4px_20px_rgba(244,114,182,0.1)] border border-pink-100 backdrop-blur-md">
+    <div className="rounded-3xl bg-card/90 p-4 shadow-[0_4px_20px_rgba(244,114,182,0.1)] border border-border backdrop-blur-md">
       <div className="mb-4 flex items-center justify-between">
         <button onClick={onPrev} className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-500 font-bold hover:bg-pink-100 transition-colors">&larr;</button>
-        <div className="font-bold text-gray-700">{MONTHS[month]} {year}</div>
+        <div className="font-bold text-foreground">{MONTHS[month]} {year}</div>
         <button onClick={onNext} className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-500 font-bold hover:bg-pink-100 transition-colors">&rarr;</button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-gray-400 mb-2">

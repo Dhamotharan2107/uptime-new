@@ -40,9 +40,8 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6" style={{ background: 'linear-gradient(135deg, #FFF5F7 0%, #FDF0FF 50%, #F0F7FF 100%)' }}>
-      {/* Background blobs */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden dark:hidden">
         <div className="absolute -top-20 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-pink-200/40 blur-3xl" />
         <div className="absolute right-[-4rem] bottom-1/3 h-56 w-56 rounded-full bg-purple-200/30 blur-3xl" />
         <div className="absolute bottom-16 left-8 h-48 w-48 rounded-full bg-yellow-200/25 blur-3xl" />
@@ -59,21 +58,21 @@ export default function Login() {
               <span className="text-pink-500">Uptime</span>
               <span className="text-gray-800">Watch</span>
             </h1>
-            <p className="mt-1 text-center text-sm text-gray-400">Your cute uptime monitor 🌸</p>
+            <p className="mt-1 text-center text-sm text-muted">Your cute uptime monitor 🌸</p>
           </div>
         </div>
 
         {/* Card */}
-        <div className="rounded-3xl bg-white/90 p-6 shadow-[0_8px_40px_rgba(244,114,182,0.15)] border border-pink-100 backdrop-blur-md">
-          <h2 className="mb-5 text-xl font-bold text-gray-800">Welcome back! 👋</h2>
+        <div className="rounded-3xl bg-card/90 p-6 shadow-[0_8px_40px_rgba(244,114,182,0.12)] border border-border backdrop-blur-md">
+          <h2 className="mb-5 text-xl font-bold text-foreground">Welcome back! 👋</h2>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label htmlFor="username" className="mb-1.5 block text-sm font-semibold text-gray-600">
+              <label htmlFor="username" className="mb-1.5 block text-sm font-semibold text-foreground">
                 Username or Email
               </label>
               <div className="relative">
-                <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
                 <input
                   id="username"
                   type="text"
@@ -82,17 +81,17 @@ export default function Login() {
                   placeholder="username or email"
                   required
                   autoComplete="username"
-                  className="w-full rounded-2xl border border-pink-200 bg-pink-50/50 py-3 pl-10 pr-4 text-gray-700 placeholder-gray-400 outline-none focus:border-pink-400 focus:bg-white transition-all"
+                  className="w-full rounded-2xl border border-border bg-input-background py-3 pl-10 pr-4 text-foreground placeholder-muted outline-none focus:border-primary transition-all"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-gray-600">
+              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-foreground">
                 Password
               </label>
               <div className="relative">
-                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
@@ -101,12 +100,12 @@ export default function Login() {
                   placeholder="••••••••"
                   required
                   autoComplete="current-password"
-                  className="w-full rounded-2xl border border-pink-200 bg-pink-50/50 py-3 pl-10 pr-12 text-gray-700 placeholder-gray-400 outline-none focus:border-pink-400 focus:bg-white transition-all"
+                  className="w-full rounded-2xl border border-border bg-input-background py-3 pl-10 pr-12 text-foreground placeholder-muted outline-none focus:border-primary transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -128,7 +127,7 @@ export default function Login() {
             </button>
 
             <div className="text-center">
-              <span className="text-sm text-gray-400">Don't have an account? </span>
+              <span className="text-sm text-muted">Don't have an account? </span>
               <button
                 type="button"
                 onClick={() => navigate('/register')}

@@ -8,8 +8,6 @@ import {
   Lock,
   Monitor,
   RefreshCw,
-  Shield,
-  ShieldAlert,
   Sparkles,
   XCircle,
 } from 'lucide-react';
@@ -87,13 +85,6 @@ export default function Dashboard() {
   const unknownCount = monitors.length - upCount - downCount;
   const allUp = monitors.length > 0 && downCount === 0;
 
-  const scoreColor =
-    (summary?.score ?? 0) >= 85
-      ? 'text-success'
-      : (summary?.score ?? 0) >= 65
-      ? 'text-warning'
-      : 'text-destructive';
-
   const alertColor = (type: string) => {
     if (type === 'danger') return 'border-destructive/30 bg-destructive/10 text-destructive';
     if (type === 'warning') return 'border-warning/30 bg-warning/10 text-warning';
@@ -101,9 +92,8 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden pb-[calc(9rem+env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(135deg, #FFF5F7 0%, #FDF0FF 50%, #F0F7FF 100%)' }}>
-      {/* Cute pastel blobs */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+    <div className="relative min-h-screen overflow-hidden bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden dark:hidden">
         <div className="absolute -top-16 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-pink-200/40 blur-3xl" />
         <div className="absolute right-[-4rem] top-32 h-56 w-56 rounded-full bg-purple-200/30 blur-3xl" />
         <div className="absolute bottom-40 left-8 h-48 w-48 rounded-full bg-yellow-200/25 blur-3xl" />
@@ -114,8 +104,8 @@ export default function Dashboard() {
         {/* Header */}
         <section className="flex items-center justify-between pt-2">
           <div>
-            <p className="text-sm font-medium text-gray-400">Welcome back 👋</p>
-            <h1 className="text-2xl font-bold text-gray-800">{firstName}</h1>
+            <p className="text-sm font-medium text-muted">Welcome back 👋</p>
+            <h1 className="text-2xl font-bold text-foreground">{firstName}</h1>
           </div>
           <button
             onClick={() => load()}
@@ -148,15 +138,15 @@ export default function Dashboard() {
                     : `${downCount} monitor${downCount > 1 ? 's' : ''} down`}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-gray-400">
+              <p className="mt-1 text-sm text-muted">
                 {lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : 'Loading...'}
               </p>
             </div>
             <div className="text-right">
-              <div className="text-3xl font-bold text-gray-800">
-                {upCount}<span className="text-base text-gray-400">/{monitors.length}</span>
+              <div className="text-3xl font-bold text-foreground">
+                {upCount}<span className="text-base text-muted">/{monitors.length}</span>
               </div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Online</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">Online</p>
             </div>
           </div>
 
@@ -187,51 +177,18 @@ export default function Dashboard() {
             >
               <div className="text-2xl mb-2">{emoji}</div>
               <div className={`text-2xl font-bold ${text}`}>{value}</div>
-              <div className="text-xs font-medium text-gray-400 mt-0.5">{label}</div>
+              <div className="text-xs font-medium text-muted mt-0.5">{label}</div>
             </button>
           ))}
         </section>
 
-        {/* Security score */}
-        {summary && (
-          <section className="rounded-3xl bg-white border border-pink-100 p-5 shadow-[0_4px_20px_rgba(244,114,182,0.1)]">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">{summary.score >= 65 ? '🛡️' : '⚠️'}</span>
-                <h2 className="font-bold text-gray-700">Security Score</h2>
-              </div>
-              <span className={`text-3xl font-bold ${scoreColor}`}>
-                {summary.score}<span className="text-sm font-normal text-gray-400">/100</span>
-              </span>
-            </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-gray-100">
-              <div
-                className={`h-full rounded-full transition-all duration-700 ${summary.score >= 85 ? 'bg-gradient-to-r from-green-400 to-emerald-400' : summary.score >= 65 ? 'bg-gradient-to-r from-yellow-400 to-amber-400' : 'bg-gradient-to-r from-red-400 to-pink-400'}`}
-                style={{ width: `${summary.score}%` }}
-              />
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[
-                { label: 'Weak PWs', value: summary.weak_passwords, bad: summary.weak_passwords > 0 },
-                { label: 'Old PWs', value: summary.old_passwords, bad: summary.old_passwords > 0 },
-                { label: 'Duplicates', value: summary.duplicate_passwords, bad: summary.duplicate_passwords > 0 },
-                { label: 'No 2FA', value: summary.missing_2fa, bad: summary.missing_2fa > 0 },
-              ].map(({ label, value, bad }) => (
-                <div key={label} className={`rounded-2xl px-3 py-2 text-center border ${bad ? 'bg-red-50 border-red-100' : 'bg-green-50 border-green-100'}`}>
-                  <div className={`text-xl font-bold ${bad ? 'text-red-500' : 'text-green-500'}`}>{value}</div>
-                  <div className="text-[11px] font-medium text-gray-400 mt-0.5">{label}</div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* Alerts */}
         {alerts.length > 0 && (
-          <section className="rounded-3xl bg-white border border-pink-100 p-5 shadow-[0_4px_20px_rgba(244,114,182,0.1)]">
+          <section className="rounded-3xl bg-card border border-border p-5 shadow-[0_4px_20px_rgba(244,114,182,0.08)]">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles size={15} className="text-pink-400" />
-              <h2 className="font-bold text-sm text-gray-600 uppercase tracking-wider">Security Alerts</h2>
+              <h2 className="font-bold text-sm text-muted uppercase tracking-wider">Security Alerts</h2>
             </div>
             <div className="space-y-2">
               {alerts.map((alert, i) => (
@@ -246,9 +203,9 @@ export default function Dashboard() {
 
         {/* Recent monitors */}
         {monitors.length > 0 && (
-          <section className="rounded-3xl bg-white border border-pink-100 p-5 shadow-[0_4px_20px_rgba(244,114,182,0.1)]">
+          <section className="rounded-3xl bg-card border border-border p-5 shadow-[0_4px_20px_rgba(244,114,182,0.08)]">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-gray-700">Recent Monitors</h2>
+              <h2 className="font-bold text-foreground">Recent Monitors</h2>
               <button
                 onClick={() => navigate('/monitors')}
                 className="text-sm font-semibold text-pink-500 hover:text-pink-600 transition-colors"
@@ -258,18 +215,18 @@ export default function Dashboard() {
             </div>
             <div className="space-y-2">
               {monitors.slice(0, 5).map((m) => (
-                <div key={m.id} className="flex items-center gap-3 rounded-2xl bg-gray-50 border border-gray-100 px-4 py-3">
+                <div key={m.id} className="flex items-center gap-3 rounded-2xl bg-card-surface2 border border-border px-4 py-3">
                   <div className={`h-2.5 w-2.5 rounded-full flex-shrink-0 ${
                     m.status === 'up' ? 'bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.7)]' :
                     m.status === 'down' ? 'bg-red-400 shadow-[0_0_6px_rgba(248,113,113,0.7)]' :
                     'bg-gray-300'
                   } ${m.status === 'up' ? 'animate-pulse' : ''}`} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold text-sm text-gray-700">{m.name || m.url}</div>
-                    <div className="truncate text-xs text-gray-400">{m.url}</div>
+                    <div className="truncate font-semibold text-sm text-foreground">{m.name || m.url}</div>
+                    <div className="truncate text-xs text-muted">{m.url}</div>
                   </div>
                   {m.response_time != null && (
-                    <span className="text-xs font-medium text-gray-400 flex-shrink-0 bg-white rounded-full px-2 py-0.5 border border-gray-100">{m.response_time}ms</span>
+                    <span className="text-xs font-medium text-muted flex-shrink-0 bg-card rounded-full px-2 py-0.5 border border-border">{m.response_time}ms</span>
                   )}
                 </div>
               ))}
@@ -281,8 +238,8 @@ export default function Dashboard() {
         {!loading && monitors.length === 0 && (
           <section className="rounded-3xl bg-white border border-pink-100 p-8 text-center shadow-[0_4px_20px_rgba(244,114,182,0.1)]">
             <div className="text-5xl mb-3">📡</div>
-            <h2 className="font-bold text-gray-700 text-lg mb-1">No monitors yet</h2>
-            <p className="text-sm text-gray-400 mb-4">Add your first URL or service to start monitoring uptime.</p>
+            <h2 className="font-bold text-foreground text-lg mb-1">No monitors yet</h2>
+            <p className="text-sm text-muted mb-4">Add your first URL or service to start monitoring uptime.</p>
             <button
               onClick={() => navigate('/monitors')}
               className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-pink-400 to-purple-400 px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:shadow-lg transition-all active:scale-95"
@@ -296,7 +253,7 @@ export default function Dashboard() {
         {loading && (
           <div className="rounded-3xl bg-white border border-pink-100 p-6 text-center shadow-sm">
             <div className="animate-pulse text-2xl">✨</div>
-            <p className="mt-2 text-sm text-gray-400">Loading dashboard...</p>
+            <p className="mt-2 text-sm text-muted">Loading dashboard...</p>
           </div>
         )}
 
