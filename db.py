@@ -4,8 +4,20 @@ try:
 except Exception:
     pass
 
-import os, aiosqlite, sqlite3
+import os, re, aiosqlite, sqlite3
+from datetime import datetime
 from pathlib import Path
+
+_TS_RE = re.compile(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$')
+
+def _pg_params(params):
+    result = []
+    for p in params:
+        if isinstance(p, str) and _TS_RE.match(p):
+            result.append(datetime.strptime(p, "%Y-%m-%d %H:%M:%S"))
+        else:
+            result.append(p)
+    return result
 
 DRIVER = os.getenv("DB_DRIVER", "sqlite").lower()
 SQLITE_PATH = os.getenv("DB_PATH", "uptime.db")
@@ -110,7 +122,7 @@ class _DB:
             await self._cursor.execute(sql, params)
             return self._cursor
         elif DRIVER == "postgres":
-            return await self._conn.execute(sql, *params)
+            return await self._conn.execute(sql, *_pg_params(params))
         else:
             return await self._conn.execute(sql, params)
 
@@ -137,7 +149,7 @@ class _DB:
             row = await self._cursor.fetchone()
             return dict(row) if row else None
         elif DRIVER == "postgres":
-            row = await self._conn.fetchrow(_convert_placeholders(sql), *params)
+            row = await self._conn.fetchrow(_convert_placeholders(sql), *_pg_params(params))
             return dict(row) if row else None
         else:
             async with self._conn.execute(sql, params) as cur:
@@ -152,7 +164,7 @@ class _DB:
             rows = await self._cursor.fetchall()
             return [dict(r) for r in rows]
         elif DRIVER == "postgres":
-            rows = await self._conn.fetch(_convert_placeholders(sql), *params)
+            rows = await self._conn.fetch(_convert_placeholders(sql), *_pg_params(params))
             return [dict(r) for r in rows]
         else:
             async with self._conn.execute(sql, params) as cur:
