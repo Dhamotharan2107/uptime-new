@@ -4,7 +4,7 @@ try:
 except Exception:
     pass
 
-import os, aiosqlite
+import os, aiosqlite, sqlite3
 from pathlib import Path
 
 DRIVER = os.getenv("DB_DRIVER", "sqlite").lower()
@@ -69,6 +69,7 @@ class _DB:
     async def connect(self):
         if DRIVER == "sqlite":
             self._conn = await aiosqlite.connect(SQLITE_PATH)
+            self._conn.row_factory = sqlite3.Row
         else:
             pool = await get_pool()
             self._conn = await pool.acquire()
