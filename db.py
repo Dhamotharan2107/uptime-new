@@ -2,11 +2,18 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import os, aiosqlite
+from pathlib import Path
 
 DRIVER = os.getenv("DB_DRIVER", "sqlite").lower()
 SQLITE_PATH = os.getenv("DB_PATH", "uptime.db")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 DB_SSL_CA = os.getenv("DB_SSL_CA", "")
+
+if DB_SSL_CA and not os.path.isfile(DB_SSL_CA):
+    _script_dir = Path(__file__).resolve().parent
+    _alt = _script_dir / DB_SSL_CA
+    if _alt.is_file():
+        DB_SSL_CA = str(_alt)
 
 _pool = None
 
