@@ -180,6 +180,14 @@ button, a {
 
 body {
   background:
+    radial-gradient(circle at top left, rgba(244, 114, 182, 0.18), transparent 30%),
+    radial-gradient(circle at 80% 20%, rgba(251, 207, 232, 0.22), transparent 25%),
+    radial-gradient(circle at bottom right, rgba(167, 243, 208, 0.14), transparent 30%),
+    linear-gradient(180deg, #FFF5F7 0%, #FFF0F5 50%, #FFFFFF 100%);
+}
+
+.dark body {
+  background:
     radial-gradient(circle at top, rgba(139, 92, 246, 0.18), transparent 28%),
     radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.14), transparent 22%),
     linear-gradient(180deg, rgba(5, 8, 22, 0.92), rgba(5, 8, 22, 1));

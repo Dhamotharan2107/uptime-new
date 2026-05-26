@@ -96,41 +96,43 @@
 }
 
 .light {
-  --background: #F5F7FF;
-  --foreground: #0F172A;
+  --background: #FFF5F7;
+  --foreground: #1E1023;
   --card: #FFFFFF;
-  --card-foreground: #0F172A;
-  --card-surface2: #EEF2FF;
+  --card-foreground: #1E1023;
+  --card-surface2: #FFF0F5;
   --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
-  --primary: #7C3AED;
+  --popover-foreground: #1E1023;
+  --primary: #F472B6;
   --primary-foreground: #FFFFFF;
-  --secondary: #EEF2FF;
-  --secondary-foreground: #0F172A;
-  --muted: #64748B;
-  --muted-foreground: #64748B;
-  --accent: #06B6D4;
+  --secondary: #FFF0F5;
+  --secondary-foreground: #1E1023;
+  --muted: #9CA3AF;
+  --muted-foreground: #9CA3AF;
+  --accent: #34D399;
   --accent-foreground: #FFFFFF;
   --destructive: #FB7185;
   --destructive-foreground: #FFFFFF;
   --success: #10B981;
-  --warning: #FFB800;
-  --info: #3B82F6;
-  --border: rgba(124, 58, 237, 0.12);
-  --input: rgba(124, 58, 237, 0.12);
-  --input-background: #EEF2FF;
-  --switch-background: #E2E8F0;
-  --ring: #7C3AED;
-  --gradient-start: #7C3AED;
-  --gradient-end: #06B6D4;
+  --warning: #F59E0B;
+  --info: #60A5FA;
+  --border: rgba(244, 114, 182, 0.15);
+  --input: rgba(244, 114, 182, 0.15);
+  --input-background: #FFF0F5;
+  --switch-background: #FCE7F3;
+  --ring: #F472B6;
+  --gradient-start: #F472B6;
+  --gradient-end: #C084FC;
 
-  /* Pastel card colors */
-  --card-purple: #DDD6FE;
-  --card-pink: #FBCFE8;
-  --card-yellow: #FEF3C7;
-  --card-green: #BBF7D0;
-  --card-blue: #BAE6FD;
-  --card-coral: #FED7AA;
+  /* Cute pastel card colors */
+  --card-purple: #F3E8FF;
+  --card-pink: #FCE7F3;
+  --card-yellow: #FEF9C3;
+  --card-green: #DCFCE7;
+  --card-blue: #DBEAFE;
+  --card-coral: #FFEDD5;
+  --card-mint: #CCFBF1;
+  --card-rose: #FFE4E6;
 }
 
 @theme inline {
@@ -160,6 +162,8 @@
   --color-card-green: var(--card-green);
   --color-card-blue: var(--card-blue);
   --color-card-coral: var(--card-coral);
+  --color-card-mint: var(--card-mint);
+  --color-card-rose: var(--card-rose);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-input-background: var(--input-background);
