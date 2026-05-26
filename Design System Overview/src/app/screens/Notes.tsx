@@ -68,9 +68,12 @@ export default function Notes() {
     setTitle(note.title);
     setContent(note.content);
     if (note.reminder_at) {
-      const d = new Date(note.reminder_at.replace(' ', 'T'));
-      setReminderDate(d.toISOString().split('T')[0]);
-      setReminderTime(d.toTimeString().slice(0, 5));
+      // Use local date parts to prevent timezone shifting
+      const [datePart, timePart] = note.reminder_at.split(' ');
+      setReminderDate(datePart);
+      if (timePart) {
+        setReminderTime(timePart.slice(0, 5));
+      }
     } else {
       setReminderDate('');
       setReminderTime('');
@@ -103,7 +106,7 @@ export default function Notes() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Delete this note?')) return;
+    if (!window.confirm('Delete this note?')) return;
     try {
       const res = await fetch(`/api/notes/${id}`, { method: 'DELETE' });
       if (res.ok) await loadNotes();
@@ -221,7 +224,7 @@ export default function Notes() {
         {!loading && viewMode === 'list' && (
           <div className="grid gap-3 sm:grid-cols-2">
             {filtered.map((note, idx) => {
-              const palette = NOTE_PALETTES[note.id % NOTE_PALETTES.length];
+              const palette = NOTE_PALETTES[Math.abs(note.id) % NOTE_PALETTES.length];
               return (
                 <article
                   key={note.id}
@@ -402,8 +405,9 @@ function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick }: {
     const map: Record<string, Note[]> = {};
     for (const n of notes) {
       if (!n.reminder_at) continue;
-      const d = new Date(n.reminder_at.replace(' ', 'T'));
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      // Parse date string directly to avoid timezone conversion bugs
+      const [y, m, d] = n.reminder_at.split(' ')[0].split('-').map(Number);
+      const key = `${y}-${m - 1}-${d}`;
       if (!map[key]) map[key] = [];
       map[key].push(n);
     }
