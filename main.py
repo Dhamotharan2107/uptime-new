@@ -1,5 +1,8 @@
-from dotenv import load_dotenv
-load_dotenv()
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except Exception:
+    pass
 
 from fastapi import FastAPI, Request, Depends, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
@@ -184,7 +187,7 @@ async def register(request: Request):
         err = str(e)
         if "UNIQUE" in err or "duplicate" in err.lower():
             return {"ok": False, "error": "Username or email already exists"}
-        return {"ok": False, "error": "Registration failed, try again"}
+        return {"ok": False, "error": f"Registration failed: {err}"}
 
 @app.post("/api/login")
 async def login(request: Request):
