@@ -1,5 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Home, Sparkles } from 'lucide-react';
 
 interface Props {
   children?: ReactNode;
@@ -38,7 +38,10 @@ class ErrorBoundary extends Component<Props, State> {
               <AlertTriangle size={48} />
             </div>
             
-            <h1 className="text-3xl font-bold mb-3 tracking-tight">Something went wrong ✨</h1>
+            <h1 className="text-3xl font-bold mb-3 tracking-tight flex items-center justify-center gap-2">
+              Something went wrong 
+              <Sparkles className="text-yellow-400 animate-pulse" size={28} />
+            </h1>
             <p className="text-base text-muted mb-8 max-w-sm mx-auto leading-relaxed">
               The application encountered an unexpected error. Please try refreshing the page or returning to the dashboard.
             </p>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Trash2, Bell, BellOff, Edit3, Clock, CalendarDays, List, StickyNote } from 'lucide-react';
+import { Plus, Search, Trash2, Bell, BellOff, Edit3, Clock, CalendarDays, List, StickyNote, Sparkles } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
 type Note = {
@@ -136,7 +136,10 @@ export default function Notes() {
                 <StickyNote size={12} />
                 My Notes
               </div>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Notes ✨</h1>
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl flex items-center gap-2">
+                Notes 
+                <Sparkles className="text-yellow-400" size={32} />
+              </h1>
               <p className="mt-1 text-sm text-muted">Save thoughts, set reminders, stay organized.</p>
             </div>
             <button
@@ -305,7 +308,10 @@ export default function Notes() {
             <div className="mb-1 flex items-center justify-between">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-widest text-primary">Notes</div>
-                <h3 className="mt-0.5 text-xl font-bold text-foreground">{editNote ? 'Edit Note' : 'New Note ✨'}</h3>
+                <h3 className="mt-0.5 text-xl font-bold text-foreground flex items-center gap-2">
+                  {editNote ? 'Edit Note' : 'New Note'} 
+                  {!editNote && <Sparkles size={18} className="text-yellow-400" />}
+                </h3>
               </div>
               <button
                 onClick={() => setShowModal(false)}
