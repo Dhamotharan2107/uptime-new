@@ -1,0 +1,92 @@
+===== Application Startup at 2026-05-26 09:06:01 =====
+
+INFO:     Started server process [7]
+INFO:     Waiting for application startup.
+ERROR:    Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 638, in lifespan
+    async with self.lifespan_context(app) as maybe_state:
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 241, in __aenter__
+    await self._router._startup()
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 4884, in _startup
+    await handler()
+  File "/app/main.py", line 35, in startup
+    await init_db()
+  File "/app/database.py", line 9, in init_db
+    await db.execute(f"""
+  File "/app/db.py", line 101, in execute
+    await self._cursor.execute(sql, params)
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/cursors.py", line 239, in execute
+    await self._query(query)
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/cursors.py", line 457, in _query
+    await conn.query(q)
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 469, in query
+    await self._read_query_result(unbuffered=unbuffered)
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 683, in _read_query_result
+    await result.read()
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 1164, in read
+    first_packet = await self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 652, in _read_packet
+    packet.raise_for_error()
+  File "/usr/local/lib/python3.11/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/usr/local/lib/python3.11/site-packages/pymysql/err.py", line 154, in raise_mysql_exception
+    raise errorclass(errno, errval, sqlstate=sqlstate)
+pymysql.err.OperationalError: (1170, "BLOB/TEXT column 'username' used in key specification without a key length")
+
+ERROR:    Application startup failed. Exiting.
+Exception ignored in: <function Connection.__del__ at 0x7f97d7483100>
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 1131, in __del__
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 339, in close
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 116, in close
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 624, in _start_shutdown
+  File "/usr/local/lib/python3.11/asyncio/base_events.py", line 728, in call_later
+  File "/usr/local/lib/python3.11/asyncio/base_events.py", line 741, in call_at
+  File "/usr/local/lib/python3.11/asyncio/base_events.py", line 520, in _check_closed
+RuntimeError: Event loop is closed
+INFO:     Started server process [7]
+INFO:     Waiting for application startup.
+ERROR:    Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 638, in lifespan
+    async with self.lifespan_context(app) as maybe_state:
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 241, in __aenter__
+    await self._router._startup()
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 4884, in _startup
+    await handler()
+  File "/app/main.py", line 35, in startup
+    await init_db()
+  File "/app/database.py", line 9, in init_db
+    await db.execute(f"""
+  File "/app/db.py", line 101, in execute
+    await self._cursor.execute(sql, params)
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/cursors.py", line 239, in execute
+    await self._query(query)
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/cursors.py", line 457, in _query
+    await conn.query(q)
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 469, in query
+    await self._read_query_result(unbuffered=unbuffered)
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 683, in _read_query_result
+    await result.read()
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 1164, in read
+    first_packet = await self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 652, in _read_packet
+    packet.raise_for_error()
+  File "/usr/local/lib/python3.11/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/usr/local/lib/python3.11/site-packages/pymysql/err.py", line 154, in raise_mysql_exception
+    raise errorclass(errno, errval, sqlstate=sqlstate)
+pymysql.err.OperationalError: (1170, "BLOB/TEXT column 'username' used in key specification without a key length")
+
+ERROR:    Application startup failed. Exiting.
+Exception ignored in: <function Connection.__del__ at 0x7f77636ff100>
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 1131, in __del__
+  File "/usr/local/lib/python3.11/site-packages/aiomysql/connection.py", line 339, in close
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 116, in close
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 624, in _start_shutdown
+  File "/usr/local/lib/python3.11/asyncio/base_events.py", line 728, in call_later
+  File "/usr/local/lib/python3.11/asyncio/base_events.py", line 741, in call_at
+  File "/usr/local/lib/python3.11/asyncio/base_events.py", line 520, in _check_closed
+RuntimeError: Event loop is closed
