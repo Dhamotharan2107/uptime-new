@@ -25,8 +25,13 @@ async def get_pool():
     if _pool is not None:
         return _pool
     if DRIVER == "postgres":
-        import asyncpg
-        _pool = await asyncpg.create_pool(DATABASE_URL)
+        import asyncpg, ssl as _ssl
+        _ssl_ctx = _ssl.create_default_context()
+        _ssl_ctx.check_hostname = False
+        _ssl_ctx.verify_mode = _ssl.CERT_NONE
+        # Strip sslmode from URL — asyncpg uses the ssl kwarg instead
+        _url = DATABASE_URL.split("?")[0]
+        _pool = await asyncpg.create_pool(_url, ssl=_ssl_ctx)
     elif DRIVER == "mysql":
         import aiomysql
         import ssl as ssl_module
