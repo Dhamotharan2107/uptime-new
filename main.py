@@ -86,6 +86,8 @@ def _safe_json(obj, fallback=None):
 def _parse_dt(value):
     if not value:
         return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M"):
         try:
             return datetime.strptime(value, fmt).replace(tzinfo=UTC)
