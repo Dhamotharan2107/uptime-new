@@ -1,4 +1,3 @@
-import asyncio
 from db import _DB, DRIVER
 
 PK = "INTEGER PRIMARY KEY AUTOINCREMENT" if DRIVER == "sqlite" else "SERIAL PRIMARY KEY"
@@ -12,6 +11,11 @@ async def init_db():
                 email TEXT UNIQUE NOT NULL,
                 password TEXT NOT NULL,
                 telegram_chat_id TEXT DEFAULT '',
+                vault_key TEXT DEFAULT '',
+                master_pin_hash TEXT DEFAULT '',
+                master_pin_salt TEXT DEFAULT '',
+                pin_enabled INTEGER DEFAULT 0,
+                pin_timeout_minutes INTEGER DEFAULT 5,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
@@ -40,6 +44,8 @@ async def init_db():
                 expected_status INTEGER DEFAULT 0,
                 maintenance_from TEXT DEFAULT '',
                 maintenance_to TEXT DEFAULT '',
+                response_history TEXT DEFAULT '[]',
+                tags TEXT DEFAULT '',
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
@@ -64,6 +70,9 @@ async def init_db():
                 password TEXT DEFAULT '',
                 api_key TEXT DEFAULT '',
                 notes TEXT DEFAULT '',
+                category TEXT DEFAULT '',
+                password_changed_at TEXT DEFAULT '',
+                favorite INTEGER DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
@@ -143,24 +152,24 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
+        # SQLite-only: add columns that may be missing from older schemas
         if DRIVER == "sqlite":
-            for col in ["vault_key", "master_pin_hash", "master_pin_salt", "pin_enabled", "pin_timeout_minutes",
-                        "response_history", "tags", "category", "password_changed_at", "favorite"]:
-                tbl = "users" if col in ["vault_key", "master_pin_hash", "master_pin_salt", "pin_enabled", "pin_timeout_minutes"] else \
-                      "monitors" if col in ["response_history", "tags"] else "vault"
-                if col in ["pin_enabled", "favorite"]:
-                    try:
-                        await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} INTEGER DEFAULT 0")
-                    except:
-                        pass
-                elif col == "pin_timeout_minutes":
-                    try:
-                        await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} INTEGER DEFAULT 5")
-                    except:
-                        pass
-                else:
-                    try:
-                        await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} TEXT DEFAULT ''")
-                    except:
-                        pass
+            for col, typ in [
+                ("vault_key", "TEXT DEFAULT ''"),
+                ("master_pin_hash", "TEXT DEFAULT ''"),
+                ("master_pin_salt", "TEXT DEFAULT ''"),
+                ("pin_enabled", "INTEGER DEFAULT 0"),
+                ("pin_timeout_minutes", "INTEGER DEFAULT 5"),
+                ("response_history", "TEXT DEFAULT '[]'"),
+                ("tags", "TEXT DEFAULT ''"),
+                ("category", "TEXT DEFAULT ''"),
+                ("password_changed_at", "TEXT DEFAULT ''"),
+                ("favorite", "INTEGER DEFAULT 0"),
+            ]:
+                tbl = "vault" if col in ("category", "password_changed_at", "favorite") else \
+                       "monitors" if col in ("response_history", "tags") else "users"
+                try:
+                    await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ}")
+                except:
+                    pass
         await db.commit()

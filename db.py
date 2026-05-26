@@ -1,40 +1,80 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-import os, aiosqlite, asyncpg
-from typing import Optional, Any
+import os, aiosqlite
 
 DRIVER = os.getenv("DB_DRIVER", "sqlite").lower()
 SQLITE_PATH = os.getenv("DB_PATH", "uptime.db")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
+DB_SSL_CA = os.getenv("DB_SSL_CA", "")
 
-_postgres_pool = None
+_pool = None
 
 async def get_pool():
-    global _postgres_pool
-    if DRIVER == "postgres" and _postgres_pool is None:
-        _postgres_pool = await asyncpg.create_pool(DATABASE_URL)
-    return _postgres_pool
+    global _pool
+    if _pool is not None:
+        return _pool
+    if DRIVER == "postgres":
+        import asyncpg
+        _pool = await asyncpg.create_pool(DATABASE_URL)
+    elif DRIVER == "mysql":
+        import aiomysql
+        ssl_args = {}
+        if DB_SSL_CA and os.path.isfile(DB_SSL_CA):
+            ssl_args["ssl"] = {"ca": DB_SSL_CA}
+        _pool = await aiomysql.create_pool(
+            host=os.getenv("DB_HOST", "localhost"),
+            port=int(os.getenv("DB_PORT", "4000")),
+            user=os.getenv("DB_USER", "root"),
+            password=os.getenv("DB_PASSWORD", ""),
+            db=os.getenv("DB_NAME", "test"),
+            cursorclass=aiomysql.cursors.DictCursor,
+            **ssl_args,
+        )
+    return _pool
+
+def _convert_placeholders(sql: str) -> str:
+    if DRIVER == "postgres":
+        i = 0
+        result = []
+        for c in sql:
+            if c == '?':
+                i += 1
+                result.append(f'${i}')
+            else:
+                result.append(c)
+        return ''.join(result)
+    if DRIVER == "mysql":
+        return sql.replace('?', '%s')
+    return sql
 
 class _DB:
     def __init__(self):
         self._conn = None
+        self._cursor = None
 
     async def connect(self):
-        if DRIVER == "postgres":
+        if DRIVER == "sqlite":
+            self._conn = await aiosqlite.connect(SQLITE_PATH)
+        else:
             pool = await get_pool()
             self._conn = await pool.acquire()
-        else:
-            self._conn = await aiosqlite.connect(SQLITE_PATH)
+            if DRIVER == "mysql":
+                self._cursor = await self._conn.cursor()
         return self
 
     async def close(self):
-        if self._conn:
-            if DRIVER == "postgres":
-                pool = await get_pool()
-                await pool.release(self._conn)
-            else:
-                await self._conn.close()
+        if not self._conn:
+            return
+        if DRIVER == "sqlite":
+            await self._conn.close()
+        else:
+            if DRIVER == "mysql" and self._cursor:
+                await self._cursor.close()
+            pool = await get_pool()
+            await pool.release(self._conn)
+        self._conn = None
+        self._cursor = None
 
     async def __aenter__(self):
         await self.connect()
@@ -43,14 +83,23 @@ class _DB:
     async def __aexit__(self, *args):
         await self.close()
 
-    async def execute(self, sql: str, params: Optional[list] = None):
-        if DRIVER == "postgres":
-            return await self._conn.execute(sql, *(params or []))
+    async def execute(self, sql: str, params: list = None):
+        sql = _convert_placeholders(sql)
+        if params is None:
+            params = []
+        if DRIVER == "mysql":
+            await self._cursor.execute(sql, params)
+            return self._cursor
+        elif DRIVER == "postgres":
+            return await self._conn.execute(sql, *params)
         else:
-            return await self._conn.execute(sql, params or [])
+            return await self._conn.execute(sql, params)
 
     async def executemany(self, sql: str, params_list: list):
-        if DRIVER == "postgres":
+        sql = _convert_placeholders(sql)
+        if DRIVER == "mysql":
+            await self._cursor.executemany(sql, params_list)
+        elif DRIVER == "postgres":
             await self._conn.executemany(sql, params_list)
         else:
             await self._conn.executemany(sql, params_list)
@@ -58,21 +107,35 @@ class _DB:
     async def commit(self):
         if DRIVER == "sqlite":
             await self._conn.commit()
+        elif DRIVER == "mysql":
+            await self._conn.commit()
 
-    async def fetchone(self, sql: str, params: Optional[list] = None):
-        if DRIVER == "postgres":
-            row = await self._conn.fetchrow(sql, *(params or []))
+    async def fetchone(self, sql: str, params: list = None):
+        if params is None:
+            params = []
+        if DRIVER == "mysql":
+            await self.execute(sql, params)
+            row = await self._cursor.fetchone()
+            return dict(row) if row else None
+        elif DRIVER == "postgres":
+            row = await self._conn.fetchrow(_convert_placeholders(sql), *params)
             return dict(row) if row else None
         else:
-            async with self._conn.execute(sql, params or []) as cur:
+            async with self._conn.execute(sql, params) as cur:
                 row = await cur.fetchone()
             return dict(row) if row else None
 
-    async def fetchall(self, sql: str, params: Optional[list] = None):
-        if DRIVER == "postgres":
-            rows = await self._conn.fetch(sql, *(params or []))
+    async def fetchall(self, sql: str, params: list = None):
+        if params is None:
+            params = []
+        if DRIVER == "mysql":
+            await self.execute(sql, params)
+            rows = await self._cursor.fetchall()
+            return [dict(r) for r in rows]
+        elif DRIVER == "postgres":
+            rows = await self._conn.fetch(_convert_placeholders(sql), *params)
             return [dict(r) for r in rows]
         else:
-            async with self._conn.execute(sql, params or []) as cur:
+            async with self._conn.execute(sql, params) as cur:
                 rows = await cur.fetchall()
             return [dict(r) for r in rows]
