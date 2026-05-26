@@ -93,7 +93,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="relative min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground">
+    <div className="relative min-h-screen bg-background pb-[calc(11rem+env(safe-area-inset-bottom))] text-foreground">
       {/* Cartoon Background Elements */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-10 left-10 h-32 w-32 rounded-[40px] bg-pink-300/20 rotate-12 blur-xl animate-pulse" />
