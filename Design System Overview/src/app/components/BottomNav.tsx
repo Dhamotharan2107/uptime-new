@@ -30,7 +30,7 @@ export default function BottomNav() {
         raised ? 'translate-y-0 opacity-100' : 'translate-y-0.5 opacity-95'
       }`}
     >
-      <div className="mx-auto flex max-w-xl items-center justify-around rounded-[28px] border border-pink-100 bg-white/90 px-2 py-2 shadow-[0_-4px_30px_rgba(244,114,182,0.18)] backdrop-blur-2xl">
+      <div className="mx-auto flex max-w-xl items-center justify-around rounded-[28px] border border-border bg-card/95 px-2 py-2 shadow-[0_-4px_24px_rgba(0,0,0,0.15)] backdrop-blur-2xl">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
@@ -38,25 +38,21 @@ export default function BottomNav() {
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
-              className={`pointer-events-auto flex min-w-[56px] flex-1 flex-col items-center gap-1 rounded-2xl px-2 py-2 transition-all duration-200 ${
+              className={`pointer-events-auto flex flex-1 flex-col items-center gap-1 rounded-2xl px-1.5 py-2 transition-all duration-200 ${
                 isActive
-                  ? 'bg-gradient-to-b from-pink-100 to-purple-100 text-pink-600 shadow-sm'
-                  : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'
+                  ? 'bg-primary/10 text-primary shadow-sm'
+                  : 'text-muted hover:text-foreground hover:bg-card-surface2'
               }`}
             >
               <Icon
-                size={21}
+                size={20}
                 strokeWidth={isActive ? 2.2 : 1.8}
-                className={isActive ? 'text-pink-500' : 'text-current'}
+                className="text-current"
               />
-              <span
-                className={`text-[10px] font-semibold tracking-wide ${
-                  isActive ? 'text-pink-500' : 'text-current'
-                }`}
-              >
+              <span className="text-[10px] font-semibold tracking-wide text-current">
                 {item.label}
               </span>
-              {isActive && <span className="h-1 w-4 rounded-full bg-gradient-to-r from-pink-400 to-purple-400" />}
+              {isActive && <span className="h-0.5 w-4 rounded-full bg-primary" />}
             </button>
           );
         })}

@@ -267,7 +267,7 @@ export default function Settings() {
       </div>
 
       {showTelegramModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShowTelegramModal(false)}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" onClick={() => setShowTelegramModal(false)}>
           <div
             className="w-full max-w-md space-y-5 rounded-[24px] border border-white/10 bg-card p-5 shadow-[0_30px_80px_rgba(0,0,0,0.4)]"
             onClick={(e) => e.stopPropagation()}

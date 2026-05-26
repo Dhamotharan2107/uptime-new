@@ -226,7 +226,7 @@ export default function Servers() {
       </div>
 
       {showAdd && !newServerResult && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => setShowAdd(false)}>
+        <div className="fixed inset-0 z-[100] flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => setShowAdd(false)}>
           <div
             className="w-full rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[28px]"
             onClick={(e) => e.stopPropagation()}
@@ -270,7 +270,7 @@ export default function Servers() {
       )}
 
       {newServerResult && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => { setShowAdd(false); setNewServerResult(null); }}>
+        <div className="fixed inset-0 z-[100] flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => { setShowAdd(false); setNewServerResult(null); }}>
           <div
             className="w-full rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[28px]"
             onClick={(e) => e.stopPropagation()}
