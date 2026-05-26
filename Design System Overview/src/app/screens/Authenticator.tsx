@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Plus, QrCode, RefreshCw, Search, ShieldCheck, Star, Trash2, X } from 'lucide-react';
+import { Check, Copy, Plus, QrCode, RefreshCw, Search, ShieldCheck, Sparkles, Star, Trash2, X } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 import QRScanner from '../components/QRScanner';
 

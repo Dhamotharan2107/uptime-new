@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { LockKeyhole, User, Lock, Eye, EyeOff } from 'lucide-react';
+import { LockKeyhole, User, Lock, Eye, EyeOff, Sparkles } from 'lucide-react';
 
 export default function Login() {
   const navigate = useNavigate();
