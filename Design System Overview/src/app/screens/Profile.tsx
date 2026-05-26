@@ -57,7 +57,6 @@ export default function Profile() {
 
   const stats = useMemo(() => {
     return [
-      { label: 'Security Score', value: `${summary?.score ?? 0}/100`, color: 'text-warning' },
       { label: 'Total Monitors', value: `${summary?.monitors ?? 0}`, color: 'text-primary' },
       { label: 'Vault Items', value: `${summary?.vault_entries ?? 0}`, color: 'text-success' },
       { label: 'Authenticator', value: `${summary?.authenticator_accounts ?? 0}`, color: 'text-muted' },

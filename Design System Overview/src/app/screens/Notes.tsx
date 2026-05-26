@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Plus, Search, Trash2, Bell, BellOff, Edit3, Sparkles, Clock } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Plus, Search, Trash2, Bell, BellOff, Edit3, Sparkles, Clock, CalendarDays, List } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
 type Note = {
@@ -24,6 +24,9 @@ export default function Notes() {
   const [reminderDate, setReminderDate] = useState('');
   const [reminderTime, setReminderTime] = useState('');
   const [busy, setBusy] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date().getMonth());
+  const [calendarYear, setCalendarYear] = useState(() => new Date().getFullYear());
 
   const loadNotes = async () => {
     try {
@@ -131,39 +134,77 @@ export default function Notes() {
             </button>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.22em] text-muted">Total</div>
-              <div className="mt-2 text-2xl font-semibold">{notes.length}</div>
-              <div className="mt-1 text-sm text-muted">Saved notes</div>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="rounded-[14px] border border-white/10 bg-white/5 p-3">
+              <div className="text-[10px] uppercase tracking-[0.22em] text-muted">Total</div>
+              <div className="mt-1 text-lg font-semibold">{notes.length}</div>
             </div>
-            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.22em] text-muted">Reminders</div>
-              <div className="mt-2 text-2xl font-semibold text-cyan-300">{notes.filter((n) => n.reminder_at && !n.reminder_sent).length}</div>
-              <div className="mt-1 text-sm text-muted">Pending alerts</div>
+            <div className="rounded-[14px] border border-white/10 bg-white/5 p-3">
+              <div className="text-[10px] uppercase tracking-[0.22em] text-muted">Reminders</div>
+              <div className="mt-1 text-lg font-semibold text-cyan-300">{notes.filter((n) => n.reminder_at && !n.reminder_sent).length}</div>
             </div>
-            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.22em] text-muted">Sent</div>
-              <div className="mt-2 text-2xl font-semibold text-emerald-400">{notes.filter((n) => n.reminder_sent).length}</div>
-              <div className="mt-1 text-sm text-muted">Delivered reminders</div>
+            <div className="rounded-[14px] border border-white/10 bg-white/5 p-3">
+              <div className="text-[10px] uppercase tracking-[0.22em] text-muted">Sent</div>
+              <div className="mt-1 text-lg font-semibold text-emerald-400">{notes.filter((n) => n.reminder_sent).length}</div>
             </div>
           </div>
         </section>
 
-        <div className="relative">
-          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search notes..."
-            className="w-full rounded-[14px] border-none bg-card-surface2 py-3 pl-12 pr-4 text-foreground outline-none"
-          />
+        <div className="flex items-center gap-3">
+          <div className="relative flex-1">
+            <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search notes..."
+              className="w-full rounded-[14px] border-none bg-card-surface2 py-3 pl-12 pr-4 text-foreground outline-none"
+            />
+          </div>
+          <div className="flex rounded-[14px] border border-white/10 bg-card-surface2 p-1">
+            <button
+              onClick={() => setViewMode('list')}
+              className={`rounded-[10px] p-2 transition-colors ${viewMode === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted'}`}
+            >
+              <List size={18} />
+            </button>
+            <button
+              onClick={() => setViewMode('calendar')}
+              className={`rounded-[10px] p-2 transition-colors ${viewMode === 'calendar' ? 'bg-primary text-primary-foreground' : 'text-muted'}`}
+            >
+              <CalendarDays size={18} />
+            </button>
+          </div>
         </div>
 
         {loading && <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-muted">Loading notes...</div>}
 
-        {!loading && (
+        {!loading && viewMode === 'calendar' && (
+          <CalendarView
+            notes={filtered}
+            month={calendarMonth}
+            year={calendarYear}
+            onPrev={() => {
+              if (calendarMonth === 0) {
+                setCalendarMonth(11);
+                setCalendarYear(calendarYear - 1);
+              } else {
+                setCalendarMonth(calendarMonth - 1);
+              }
+            }}
+            onNext={() => {
+              if (calendarMonth === 11) {
+                setCalendarMonth(0);
+                setCalendarYear(calendarYear + 1);
+              } else {
+                setCalendarMonth(calendarMonth + 1);
+              }
+            }}
+            onNoteClick={openEdit}
+          />
+        )}
+
+        {!loading && viewMode === 'list' && (
           <div className="grid gap-3">
             {filtered.map((note) => (
               <article
@@ -289,6 +330,88 @@ export default function Notes() {
       )}
 
       <BottomNav />
+    </div>
+  );
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick }: {
+  notes: Note[];
+  month: number;
+  year: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onNoteClick: (note: Note) => void;
+}) {
+  const reminderMap = useMemo(() => {
+    const map: Record<string, Note[]> = {};
+    for (const n of notes) {
+      if (!n.reminder_at) continue;
+      const d = new Date(n.reminder_at.replace(' ', 'T'));
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      if (!map[key]) map[key] = [];
+      map[key].push(n);
+    }
+    return map;
+  }, [notes]);
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
+
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < firstDay; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  return (
+    <div className="rounded-[22px] border border-white/10 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)]">
+      <div className="mb-4 flex items-center justify-between">
+        <button onClick={onPrev} className="rounded-lg bg-card-surface2 px-3 py-1.5 text-sm text-muted">&larr;</button>
+        <div className="text-lg font-medium">{MONTHS[month]} {year}</div>
+        <button onClick={onNext} className="rounded-lg bg-card-surface2 px-3 py-1.5 text-sm text-muted">&rarr;</button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted mb-2">
+        {DAYS.map(d => <div key={d} className="py-1 uppercase tracking-[0.1em]">{d.slice(0,2)}</div>)}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((day, i) => {
+          const key = day ? `${year}-${month}-${day}` : `empty-${i}`;
+          const dayNotes = day ? reminderMap[`${year}-${month}-${day}`] || [] : [];
+          const isToday = day ? `${year}-${month}-${day}` === todayKey : false;
+          return (
+            <div
+              key={key}
+              onClick={() => dayNotes.length === 1 && onNoteClick(dayNotes[0])}
+              className={`relative min-h-[44px] rounded-[12px] p-1.5 text-sm transition-colors ${
+                day ? 'bg-white/5 hover:bg-white/10 cursor-pointer' : ''
+              } ${isToday ? 'ring-1 ring-primary' : ''}`}
+            >
+              {day && (
+                <>
+                  <div className={`font-medium ${isToday ? 'text-primary' : 'text-foreground'}`}>{day}</div>
+                  {dayNotes.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-0.5">
+                      {dayNotes.slice(0, 3).map((n, j) => (
+                        <div
+                          key={j}
+                          className={`h-1.5 w-1.5 rounded-full ${n.reminder_sent ? 'bg-emerald-400' : 'bg-cyan-400'}`}
+                          title={n.title}
+                        />
+                      ))}
+                      {dayNotes.length > 3 && (
+                        <span className="text-[9px] text-muted">+{dayNotes.length - 3}</span>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

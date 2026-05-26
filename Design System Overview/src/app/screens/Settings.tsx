@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 import { useTheme } from '../context/ThemeContext';
-import TelegramScheduler, { ScheduledAlert } from '../components/TelegramScheduler';
+import TelegramScheduler from '../components/TelegramScheduler';
 
 type BotInfo = {
   enabled?: boolean;
@@ -24,16 +24,9 @@ export default function Settings() {
   const { theme, toggleTheme } = useTheme();
   const [showTelegramModal, setShowTelegramModal] = useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
-  const [showPinModal, setShowPinModal] = useState(false);
   const [telegramChatId, setTelegramChatId] = useState('');
-  const [pinEnabled, setPinEnabled] = useState(false);
-  const [pinTimeoutMinutes, setPinTimeoutMinutes] = useState(5);
-  const [pinValue, setPinValue] = useState('');
-  const [pinConfirm, setPinConfirm] = useState('');
-  const [pinError, setPinError] = useState('');
-  const [pinBusy, setPinBusy] = useState(false);
   const [telegramStatus, setTelegramStatus] = useState('');
-  const [scheduledAlerts, setScheduledAlerts] = useState<ScheduledAlert[]>(() => {
+  const [scheduledAlerts, setScheduledAlerts] = useState<any[]>(() => {
     const saved = localStorage.getItem('scheduledAlerts');
     return saved ? JSON.parse(saved) : [];
   });
@@ -63,8 +56,6 @@ export default function Settings() {
         }
         if (!alive) return;
         setTelegramChatId(settingsJson.telegram_chat_id || '');
-        setPinEnabled(Boolean(settingsJson.pin_enabled));
-        setPinTimeoutMinutes(Number(settingsJson.pin_timeout_minutes || 5));
         setBotInfo(botJson || { enabled: false, username: null });
       } catch (err) {
         if (!alive) return;
@@ -91,55 +82,10 @@ export default function Settings() {
     }
   };
 
-  const handleScheduleAlert = (alert: ScheduledAlert) => {
+  const handleScheduleAlert = (alert: any) => {
     const newAlerts = [...scheduledAlerts, alert];
     setScheduledAlerts(newAlerts);
     localStorage.setItem('scheduledAlerts', JSON.stringify(newAlerts));
-  };
-
-  const handlePinSubmit = async () => {
-    try {
-      setPinBusy(true);
-      setPinError('');
-      if (!pinValue.trim()) {
-        throw new Error('Enter a PIN first');
-      }
-      if (!pinEnabled && pinValue !== pinConfirm) {
-        throw new Error('PINs do not match');
-      }
-
-      if (!pinEnabled) {
-        const setupResponse = await fetch('/api/security/pin/setup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin: pinValue, confirm: pinConfirm, timeout: pinTimeoutMinutes }),
-        });
-        const setupJson = await setupResponse.json();
-        if (!setupResponse.ok || !setupJson.ok) {
-          throw new Error(setupJson.error || 'Unable to enable device lock');
-        }
-      }
-
-      const verifyResponse = await fetch('/api/security/pin/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: pinValue }),
-      });
-      const verifyJson = await verifyResponse.json();
-      if (!verifyResponse.ok || !verifyJson.ok) {
-        throw new Error(verifyJson.error || 'Unable to unlock');
-      }
-
-      setPinEnabled(true);
-      setTelegramStatus('');
-      setShowPinModal(false);
-      setPinValue('');
-      setPinConfirm('');
-    } catch (err) {
-      setPinError(err instanceof Error ? err.message : 'Unable to unlock');
-    } finally {
-      setPinBusy(false);
-    }
   };
 
   const settingsSections = [
@@ -267,12 +213,12 @@ export default function Settings() {
         <section className="rounded-[24px] border border-white/10 bg-card/75 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm uppercase tracking-[0.2em] text-muted">Control center</p>
-              <h3 className="mt-1 text-xl font-medium">Telegram & device lock</h3>
+              <p className="text-sm uppercase tracking-[0.2em] text-muted">Telegram</p>
+              <h3 className="mt-1 text-xl font-medium">Notifications & alerts</h3>
             </div>
             <MessageCircle className="text-cyan-300" size={18} />
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4">
             <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
               <div className="text-xs uppercase tracking-[0.18em] text-muted">Telegram</div>
               <div className="mt-2 text-lg font-medium">{telegramChatId ? 'Connected' : 'Not connected'}</div>
@@ -297,23 +243,6 @@ export default function Settings() {
                   className="rounded-full bg-card-surface2 px-4 py-2 text-sm font-medium text-foreground disabled:opacity-40"
                 >
                   Test
-                </button>
-              </div>
-            </div>
-            <div className="rounded-[18px] border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.18em] text-muted">Device lock</div>
-              <div className="mt-2 text-lg font-medium">{pinEnabled ? 'Enabled' : 'Off'}</div>
-              <div className="mt-1 text-sm text-muted">
-                {pinEnabled
-                  ? `Unlock stays active for ${pinTimeoutMinutes} minutes.`
-                  : 'Set a PIN to protect the app.'}
-              </div>
-              <div className="mt-4 flex gap-2">
-                <button
-                  onClick={() => setShowPinModal(true)}
-                  className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-                >
-                  {pinEnabled ? 'Update' : 'Set up'}
                 </button>
               </div>
             </div>
@@ -388,81 +317,6 @@ export default function Settings() {
             >
               Done
             </button>
-          </div>
-        </div>
-      )}
-
-      {showPinModal && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/60 sm:items-center sm:justify-center sm:p-4" onClick={() => setShowPinModal(false)}>
-          <div
-            className="w-full rounded-t-[28px] border border-white/10 bg-card p-5 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[28px]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs uppercase tracking-[0.18em] text-muted">Device lock</div>
-                <h3 className="mt-1 text-xl font-medium">{pinEnabled ? 'Verify and refresh' : 'Set up PIN lock'}</h3>
-              </div>
-              <button onClick={() => setShowPinModal(false)} className="rounded-lg bg-card-surface2 px-3 py-2 text-sm">Close</button>
-            </div>
-
-            <div className="mt-4 space-y-4">
-              {!pinEnabled && (
-                <div className="rounded-[16px] border border-white/10 bg-white/5 p-4">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-sm text-foreground">Unlock window</span>
-                    <span className="text-xs uppercase tracking-[0.18em] text-muted">{pinTimeoutMinutes} min</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="2"
-                    max="15"
-                    value={pinTimeoutMinutes}
-                    onChange={(e) => setPinTimeoutMinutes(Number(e.target.value))}
-                    className="h-2 w-full cursor-pointer appearance-none rounded-full bg-card-surface2"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="mb-2 block text-sm font-medium">PIN</label>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  value={pinValue}
-                  onChange={(e) => setPinValue(e.target.value)}
-                  placeholder="Enter a 4+ digit PIN"
-                  className="w-full rounded-[14px] border border-white/10 bg-input-background px-4 py-3 outline-none transition-colors focus:border-primary"
-                />
-              </div>
-
-              {!pinEnabled && (
-                <div>
-                  <label className="mb-2 block text-sm font-medium">Confirm PIN</label>
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    value={pinConfirm}
-                    onChange={(e) => setPinConfirm(e.target.value)}
-                    placeholder="Confirm your PIN"
-                    className="w-full rounded-[14px] border border-white/10 bg-input-background px-4 py-3 outline-none transition-colors focus:border-primary"
-                  />
-                </div>
-              )}
-
-              {pinError && <div className="rounded-[14px] border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{pinError}</div>}
-
-              <div className="flex gap-3">
-                <button onClick={() => setShowPinModal(false)} className="flex-1 rounded-[14px] bg-card-surface2 py-3 font-medium">Cancel</button>
-                <button
-                  onClick={handlePinSubmit}
-                  disabled={pinBusy}
-                  className="flex-1 rounded-[14px] bg-primary py-3 font-medium text-primary-foreground disabled:opacity-60"
-                >
-                  {pinEnabled ? 'Unlock' : 'Enable'}
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}
