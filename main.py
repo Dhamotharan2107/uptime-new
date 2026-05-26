@@ -1262,5 +1262,4 @@ async def resolve_incident(incident_id: int, request: Request, user=Depends(get_
             [now, data.get("root_cause",""), incident_id, user["id"]]
         )
         await db.commit()
-    return {"ok": True}      await db.commit()
     return {"ok": True}
