@@ -254,6 +254,10 @@ async def analytics_page():
 async def notes_page():
     return _frontend_response()
 
+@app.get("/lock")
+async def lock_page():
+    return _frontend_response()
+
 @app.get("/api/status/{username}")
 async def public_status(username: str):
     async with _DB() as db:
