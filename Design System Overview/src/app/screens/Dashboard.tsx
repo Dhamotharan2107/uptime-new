@@ -1,254 +1,227 @@
 import { useEffect, useState } from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Globe,
-  Key,
-  Lock,
-  Monitor,
-  RefreshCw,
-  Sparkles,
-  XCircle,
-} from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, ChevronRight, Database, Globe, Key, RefreshCw, Server, ShieldCheck, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BottomNav from '../components/BottomNav';
 
 type Summary = {
-  score: number;
-  label: string;
-  monitors: number;
-  down_monitors: number;
-  vault_entries: number;
-  weak_passwords: number;
-  old_passwords: number;
-  duplicate_passwords: number;
-  missing_2fa: number;
-  authenticator_accounts: number;
+  score: number; label: string;
+  monitors: number; down_monitors: number;
+  vault_entries: number; weak_passwords: number;
+  missing_2fa: number; authenticator_accounts: number;
 };
+type MonitorRow = { id: number; name: string; url: string; status: string; response_time?: number };
+type AlertItem = { type: string; title: string; detail: string };
 
-type MonitorRow = {
-  id: number;
-  name: string;
-  url: string;
-  status: string;
-  last_checked?: string;
-  response_time?: number;
-};
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
+}
 
-type AlertItem = {
-  type: string;
-  title: string;
-  detail: string;
-};
+function ScoreRing({ score }: { score: number }) {
+  const r = 28;
+  const circ = 2 * Math.PI * r;
+  const offset = circ * (1 - score / 100);
+  const color = score >= 85 ? '#10b981' : score >= 65 ? '#f59e0b' : score >= 45 ? '#f97316' : '#ef4444';
+  return (
+    <div className="relative flex items-center justify-center" style={{ width: 72, height: 72 }}>
+      <svg width="72" height="72" className="absolute inset-0 -rotate-90">
+        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="5" className="stroke-border" />
+        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="5" stroke={color}
+          strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 0.8s ease' }}
+        />
+      </svg>
+      <div className="relative text-center">
+        <div className="text-xl font-black" style={{ color }}>{score}</div>
+        <div className="text-[9px] font-bold text-muted-foreground -mt-0.5">SCORE</div>
+      </div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const [userName, setUserName] = useState('User');
-  const firstName = userName.split(' ')[0];
-
+  const [userName, setUserName] = useState('');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [monitors, setMonitors] = useState<MonitorRow[]>([]);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [serverCount, setServerCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   useEffect(() => {
     fetch('/api/me').then(r => r.ok && r.json()).then(d => { if (d?.username) setUserName(d.username); }).catch(() => {});
   }, []);
 
-  const load = async (showLoading = true) => {
-    if (showLoading) setLoading(true);
+  const load = async (spin = true) => {
+    if (spin) setLoading(true);
     try {
-      const [summaryRes, monitorsRes, alertsRes] = await Promise.all([
+      const [sRes, mRes, aRes, svRes] = await Promise.all([
         fetch('/api/security/summary'),
         fetch('/api/monitors'),
         fetch('/api/security/alerts'),
+        fetch('/api/servers'),
       ]);
-      if (summaryRes.ok) setSummary(await summaryRes.json());
-      if (monitorsRes.ok) setMonitors(await monitorsRes.json());
-      if (alertsRes.ok) setAlerts(await alertsRes.json());
-      setLastUpdated(new Date());
+      if (sRes.ok) setSummary(await sRes.json());
+      if (mRes.ok) setMonitors(await mRes.json());
+      if (aRes.ok) setAlerts(await aRes.json());
+      if (svRes.ok) { const s = await svRes.json(); setServerCount(Array.isArray(s) ? s.length : 0); }
     } finally {
-      if (showLoading) setLoading(false);
+      if (spin) setLoading(false);
     }
   };
 
-  useEffect(() => {
-    load();
-    const interval = setInterval(() => load(false), 30000);
-    return () => clearInterval(interval);
-  }, []);
+  useEffect(() => { load(); const t = setInterval(() => load(false), 30000); return () => clearInterval(t); }, []);
 
-  const upCount = monitors.filter((m) => m.status === 'up').length;
-  const downCount = monitors.filter((m) => m.status === 'down').length;
-  const unknownCount = monitors.length - upCount - downCount;
+  const upCount = monitors.filter(m => m.status === 'up').length;
+  const downCount = monitors.filter(m => m.status === 'down').length;
   const allUp = monitors.length > 0 && downCount === 0;
+  const firstName = userName.split(' ')[0] || 'there';
 
-  const alertColor = (type: string) => {
-    if (type === 'danger') return 'border-destructive/30 bg-destructive/10 text-destructive';
-    if (type === 'warning') return 'border-warning/30 bg-warning/10 text-warning';
-    return 'border-success/30 bg-success/10 text-success';
-  };
+  const quickStats = [
+    { label: 'Monitors', value: monitors.length, sub: `${upCount} up`, icon: Globe, color: 'text-blue-500', bg: 'bg-blue-50', path: '/monitors' },
+    { label: 'Servers', value: serverCount, sub: 'tracked', icon: Server, color: 'text-indigo-500', bg: 'bg-indigo-50', path: '/servers' },
+    { label: 'Vault', value: summary?.vault_entries ?? 0, sub: 'entries', icon: Database, color: 'text-purple-500', bg: 'bg-purple-50', path: '/vault' },
+    { label: '2FA', value: summary?.authenticator_accounts ?? 0, sub: 'accounts', icon: ShieldCheck, color: 'text-green-500', bg: 'bg-green-50', path: '/authenticator' },
+  ];
 
   return (
-    <div className="relative min-h-screen bg-background pb-[calc(11rem+env(safe-area-inset-bottom))] text-foreground">
-      {/* Cartoon Background Elements */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-10 left-10 h-32 w-32 rounded-[40px] bg-pink-300/20 rotate-12 blur-xl animate-pulse" />
-        <div className="absolute right-10 top-1/4 h-24 w-24 rounded-full bg-yellow-200/30 blur-lg" />
-        <div className="absolute bottom-1/4 left-[-2rem] h-40 w-40 rounded-full bg-blue-200/20 blur-2xl" />
+    <div className="min-h-screen bg-background pb-32 text-foreground">
+      {/* Header */}
+      <div className="px-5 pt-12 pb-4 flex items-center justify-between">
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">{greeting()}</p>
+          <h1 className="text-2xl font-bold tracking-tight">{userName ? `${firstName} 👋` : 'Dashboard'}</h1>
+        </div>
+        <button onClick={() => load()} className="flex h-10 w-10 items-center justify-center rounded-full bg-card border border-border shadow-sm">
+          <RefreshCw size={16} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
+        </button>
       </div>
 
-      <div className="relative z-10 space-y-6 p-6">
-        {/* Header Section */}
-        <header className="flex items-center justify-between pt-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-primary ring-2 ring-primary/20">
-              <Sparkles size={12} className="animate-spin" style={{ animationDuration: '3s' }} />
-              Super System!
-            </div>
-            <h1 className="text-3xl font-black tracking-tight text-foreground">
-              Hi, {firstName}! 👋
-            </h1>
+      <div className="px-4 space-y-4">
+        {/* Status hero */}
+        <div className={`rounded-2xl p-4 flex items-center gap-4 ${allUp ? 'bg-green-50 border border-green-100' : downCount > 0 ? 'bg-red-50 border border-red-100' : 'bg-card border border-border'}`}>
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${allUp ? 'bg-green-100' : downCount > 0 ? 'bg-red-100' : 'bg-secondary'}`}>
+            {monitors.length === 0
+              ? <Globe size={22} className="text-muted-foreground" />
+              : allUp
+              ? <CheckCircle2 size={22} className="text-green-600" />
+              : <XCircle size={22} className="text-red-500" />
+            }
           </div>
-          <button
-            onClick={() => load()}
-            className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white border-4 border-primary/20 shadow-[0_6px_0_rgba(139,92,246,0.1)] transition-all hover:rotate-12"
-          >
-            <RefreshCw size={24} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
-          </button>
-        </header>
-
-        {/* Hero Status Card */}
-        <section className={`relative overflow-hidden rounded-[40px] border-4 p-6 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1 hover:shadow-[0_6px_0_rgba(0,0,0,0.05)] ${
-          allUp
-            ? 'bg-success/10 border-success/30'
-            : downCount > 0
-            ? 'bg-destructive/10 border-destructive/30'
-            : 'bg-card border-primary/20'
-        }`}>
-          <div className="relative z-10 flex items-center justify-between gap-6">
-            <div className="space-y-1">
-              <div className="flex items-center gap-3">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl shadow-inner ${allUp ? 'bg-success text-white' : 'bg-destructive text-white'}`}>
-                  {monitors.length === 0 ? '📡' : allUp ? '✨' : '⚠️'}
-                </div>
-                <div>
-                  <h2 className="text-sm font-black uppercase tracking-wider text-muted-foreground">Status</h2>
-                  <p className="text-xl font-black">
-                    {monitors.length === 0 ? 'No URLS yet!' : allUp ? 'All Good! ✨' : `${downCount} Down! 😱`}
-                  </p>
-                </div>
-              </div>
+          <div className="flex-1 min-w-0">
+            <div className="font-bold text-foreground">
+              {monitors.length === 0 ? 'No monitors yet' : allUp ? 'All systems operational' : `${downCount} service${downCount > 1 ? 's' : ''} down`}
             </div>
-            <div className="text-right">
-              <div className="text-4xl font-black tracking-tighter text-foreground">
-                {upCount}<span className="text-lg text-muted-foreground">/{monitors.length}</span>
-              </div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Online</p>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              {monitors.length > 0 ? `${upCount}/${monitors.length} monitors up` : 'Add your first monitor'}
             </div>
+            {monitors.length > 0 && (
+              <div className="mt-2 h-1.5 w-full rounded-full bg-black/5">
+                <div className={`h-full rounded-full transition-all ${allUp ? 'bg-green-500' : 'bg-red-400'}`}
+                  style={{ width: `${monitors.length > 0 ? (upCount / monitors.length) * 100 : 0}%` }} />
+              </div>
+            )}
           </div>
-          
-          {monitors.length > 0 && (
-            <div className="mt-6 h-4 w-full rounded-full border-2 border-black/5 bg-black/5 p-1">
-              <div
-                className={`h-full rounded-full transition-all duration-1000 ${allUp ? 'bg-success' : 'bg-destructive'}`}
-                style={{ width: `${(upCount / monitors.length) * 100}%` }}
-              />
-            </div>
-          )}
-        </section>
-
-        {/* Playful Stat Grid */}
-        <div className="grid grid-cols-2 gap-4">
-          <button
-            onClick={() => navigate('/monitors')}
-            className="group relative flex flex-col gap-4 rounded-[32px] border-4 border-blue-200 bg-blue-50 p-6 text-left shadow-[0_8px_0_#bae6fd] transition-all"
-          >
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-400 text-white shadow-inner group-hover:rotate-12 transition-transform">
-              <Globe size={24} strokeWidth={3} />
-            </div>
-            <div>
-              <div className="text-3xl font-black text-blue-900">{monitors.length}</div>
-              <div className="text-xs font-black uppercase tracking-widest text-blue-500">Monitors</div>
-            </div>
-          </button>
-
-          <button
-            onClick={() => navigate('/vault')}
-            className="group relative flex flex-col gap-4 rounded-[32px] border-4 border-purple-200 bg-purple-50 p-6 text-left shadow-[0_8px_0_#ddd6fe] transition-all"
-          >
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-400 text-white shadow-inner group-hover:-rotate-12 transition-transform">
-              <Lock size={24} strokeWidth={3} />
-            </div>
-            <div>
-              <div className="text-3xl font-black text-purple-900">{summary?.vault_entries ?? 0}</div>
-              <div className="text-xs font-black uppercase tracking-widest text-purple-500">Vault</div>
-            </div>
-          </button>
+          {summary && <ScoreRing score={summary.score} />}
         </div>
 
-        {/* Security Alerts (Bubbles) */}
-        {alerts.length > 0 && (
-          <section className="space-y-4">
-            <h3 className="flex items-center gap-2 px-2 text-sm font-black uppercase tracking-widest text-muted-foreground">
-              <AlertTriangle size={16} className="text-warning" />
-              Watch Out!
-            </h3>
-            <div className="space-y-3">
-              {alerts.map((alert, i) => (
-                <div 
-                  key={i} 
-                  className={`relative rounded-[24px] border-4 p-4 shadow-[0_6px_0_rgba(0,0,0,0.05)] ${
-                    alert.type === 'danger' ? 'bg-red-50 border-red-200 text-red-900' : 'bg-yellow-50 border-yellow-200 text-yellow-900'
-                  }`}
-                >
-                  <div className="font-black text-sm mb-0.5">{alert.title}</div>
-                  <div className="text-xs font-bold opacity-70 leading-relaxed">{alert.detail}</div>
-                </div>
-              ))}
+        {/* Quick stats */}
+        <div className="grid grid-cols-2 gap-3">
+          {quickStats.map(s => (
+            <button key={s.label} onClick={() => navigate(s.path)}
+              className="flex items-center gap-3 rounded-2xl bg-card border border-border p-4 text-left transition-all active:scale-[0.98]">
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.bg}`}>
+                <s.icon size={18} className={s.color} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-2xl font-black text-foreground leading-none">{s.value}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
+                <div className="text-[10px] text-muted-foreground/70">{s.sub}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* Alerts */}
+        {alerts.filter(a => a.type !== 'success').length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 px-1">
+              <AlertTriangle size={14} className="text-amber-500" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Alerts</span>
             </div>
-          </section>
+            {alerts.filter(a => a.type !== 'success').map((alert, i) => (
+              <div key={i} className={`rounded-2xl border p-3.5 ${alert.type === 'danger' ? 'bg-red-50 border-red-100' : 'bg-amber-50 border-amber-100'}`}>
+                <div className="text-sm font-semibold text-foreground">{alert.title}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">{alert.detail}</div>
+              </div>
+            ))}
+          </div>
         )}
 
-        {/* Monitor List (Cartoon Cards) */}
-        {monitors.length > 0 && (
-          <section className="space-y-4 pb-4">
-            <div className="flex items-center justify-between px-2">
-              <h3 className="text-sm font-black uppercase tracking-widest text-muted-foreground">Live Feed</h3>
-              <button onClick={() => navigate('/monitors')} className="text-xs font-black text-primary hover:underline">See All ✨</button>
+        {/* Security highlights */}
+        {summary && (summary.weak_passwords > 0 || summary.missing_2fa > 0) && (
+          <div className="rounded-2xl bg-card border border-border overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+              <Key size={14} className="text-primary" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Security tips</span>
             </div>
-            <div className="space-y-4">
-              {monitors.slice(0, 5).map((m) => (
-                <div 
-                  key={m.id} 
-                  className="flex items-center gap-4 rounded-[32px] border-4 border-black/5 bg-card p-4 transition-all hover:scale-[1.02] hover:shadow-xl"
-                >
-                  <div className={`relative flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] font-black text-white shadow-inner ${
-                    m.status === 'up' ? 'bg-success' : 'bg-destructive'
-                  }`}>
-                    {m.name?.[0]?.toUpperCase() || 'M'}
-                    <div className="absolute -right-1 -top-1 h-5 w-5 rounded-full border-4 border-card bg-white p-0.5 shadow-sm">
-                      <div className={`h-full w-full rounded-full ${m.status === 'up' ? 'bg-success' : 'bg-destructive'}`} />
-                    </div>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-lg font-black leading-tight text-foreground">{m.name || m.url}</div>
-                    <div className="truncate text-xs font-bold text-muted-foreground">{m.url}</div>
-                  </div>
-                  {m.response_time != null && (
-                    <div className="rounded-xl border-2 border-black/5 bg-card-surface2 px-3 py-1 text-[10px] font-black shadow-sm">
-                      {m.response_time}ms
-                    </div>
-                  )}
+            {summary.weak_passwords > 0 && (
+              <button onClick={() => navigate('/vault')} className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-secondary/50 transition-colors border-b border-border last:border-0">
+                <div>
+                  <div className="text-sm font-medium text-foreground">Weak passwords</div>
+                  <div className="text-xs text-muted-foreground">{summary.weak_passwords} password{summary.weak_passwords > 1 ? 's' : ''} need updating</div>
                 </div>
-              ))}
+                <ChevronRight size={16} className="text-muted-foreground" />
+              </button>
+            )}
+            {summary.missing_2fa > 0 && (
+              <button onClick={() => navigate('/authenticator')} className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-secondary/50 transition-colors">
+                <div>
+                  <div className="text-sm font-medium text-foreground">Enable 2FA</div>
+                  <div className="text-xs text-muted-foreground">{summary.missing_2fa} account{summary.missing_2fa > 1 ? 's' : ''} without authenticator</div>
+                </div>
+                <ChevronRight size={16} className="text-muted-foreground" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Recent monitors */}
+        {monitors.length > 0 && (
+          <div className="rounded-2xl bg-card border border-border overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Activity size={14} className="text-primary" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Monitors</span>
+              </div>
+              <button onClick={() => navigate('/monitors')} className="text-xs text-primary font-semibold">View all</button>
             </div>
-          </section>
+            {monitors.slice(0, 5).map(m => (
+              <div key={m.id} className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-0">
+                <div className={`h-2.5 w-2.5 shrink-0 rounded-full ${m.status === 'up' ? 'bg-green-500' : m.status === 'down' ? 'bg-red-500' : 'bg-gray-300'}`} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium text-foreground truncate">{m.name || m.url}</div>
+                  <div className="text-xs text-muted-foreground truncate">{m.url}</div>
+                </div>
+                {m.response_time != null && (
+                  <span className="text-xs text-muted-foreground font-mono flex-shrink-0">{m.response_time}ms</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {monitors.length === 0 && !loading && (
+          <button onClick={() => navigate('/monitors')} className="w-full rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center">
+            <Globe size={28} className="mx-auto text-muted-foreground mb-2" />
+            <div className="text-sm font-semibold text-foreground">Add your first monitor</div>
+            <div className="text-xs text-muted-foreground mt-1">Track uptime for any URL or server</div>
+          </button>
         )}
       </div>
+
       <BottomNav />
     </div>
   );

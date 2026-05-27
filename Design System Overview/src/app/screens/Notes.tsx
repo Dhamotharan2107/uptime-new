@@ -54,12 +54,12 @@ export default function Notes() {
 
   useEffect(() => { loadNotes(); }, []);
 
-  const openCreate = () => {
+  const openCreate = (prefillDate?: string) => {
     setEditNote(null);
     setTitle('');
     setContent('');
-    setReminderDate('');
-    setReminderTime('');
+    setReminderDate(prefillDate || '');
+    setReminderTime(prefillDate ? '09:00' : '');
     setShowModal(true);
   };
 
@@ -218,6 +218,7 @@ export default function Notes() {
               else setCalendarMonth(calendarMonth + 1);
             }}
             onNoteClick={openEdit}
+            onDateClick={(dateStr) => openCreate(dateStr)}
           />
         )}
 
@@ -393,13 +394,14 @@ export default function Notes() {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick }: {
+function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick, onDateClick }: {
   notes: Note[];
   month: number;
   year: number;
   onPrev: () => void;
   onNext: () => void;
   onNoteClick: (note: Note) => void;
+  onDateClick: (dateStr: string) => void;
 }) {
   const reminderMap = useMemo(() => {
     const map: Record<string, Note[]> = {};
@@ -441,7 +443,13 @@ function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick }: {
           return (
             <div
               key={key}
-              onClick={() => dayNotes.length === 1 && onNoteClick(dayNotes[0])}
+              onClick={() => {
+                if (!day) return;
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                if (dayNotes.length === 0) onDateClick(dateStr);
+                else if (dayNotes.length === 1) onNoteClick(dayNotes[0]);
+                else onNoteClick(dayNotes[0]);
+              }}
               className={`relative min-h-[44px] rounded-2xl p-1.5 text-sm transition-all ${
                 day ? 'hover:bg-pink-50 cursor-pointer' : ''
               } ${isToday ? 'bg-pink-100 ring-2 ring-pink-400' : ''}`}
