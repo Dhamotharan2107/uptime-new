@@ -244,6 +244,7 @@ export default function Servers() {
   const [saving, setSaving] = useState(false);
   const [newServerResult, setNewServerResult] = useState<{ id: number; token: string } | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerData | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ServerData | null>(null);
 
   const loadServers = async (showSpinner = true) => {
     try {
@@ -292,11 +293,10 @@ export default function Servers() {
     }
   };
 
-  const deleteServer = async (e: React.MouseEvent, id: number, name: string) => {
-    e.stopPropagation();
-    if (!window.confirm(`Delete server "${name}"? This cannot be undone.`)) return;
+  const deleteServer = async (id: number) => {
     await fetch(`/api/servers/${id}`, { method: 'DELETE' });
     if (selectedServer?.id === id) setSelectedServer(null);
+    setDeleteTarget(null);
     loadServers(false);
   };
 
@@ -409,7 +409,7 @@ export default function Servers() {
                       <Copy size={14} className="text-muted" />
                     </button>
                     <button
-                      onClick={(e) => deleteServer(e, s.id, s.hostname)}
+                      onClick={(e) => { e.stopPropagation(); setDeleteTarget(s); }}
                       className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-destructive/10"
                       title="Delete"
                     >
@@ -562,6 +562,52 @@ export default function Servers() {
                 className="w-full rounded-[12px] bg-primary py-2.5 text-sm font-medium text-primary-foreground"
               >
                 Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirmation modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[200] flex items-end bg-black/60 sm:items-center sm:justify-center" onClick={() => setDeleteTarget(null)}>
+          <div
+            className="w-full rounded-t-[28px] border border-white/10 bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[28px]"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start gap-3">
+              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[14px] bg-destructive/15">
+                <Trash2 size={20} className="text-destructive" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground">Delete "{deleteTarget.hostname}"?</h3>
+                <p className="mt-0.5 text-sm text-muted">
+                  This removes the server from your dashboard. The monitoring agent will automatically stop on its next heartbeat.
+                </p>
+              </div>
+            </div>
+
+            <div className="mb-5 rounded-[14px] border border-white/8 bg-white/4 px-4 py-3">
+              <p className="text-[11px] text-muted mb-2 font-medium uppercase tracking-wide">Manual uninstall (if needed)</p>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 truncate text-xs font-mono text-foreground">
+                  systemctl stop opentrack-agent && systemctl disable opentrack-agent
+                </code>
+                <button
+                  onClick={() => copyToClipboard('systemctl stop opentrack-agent && systemctl disable opentrack-agent && rm -f /etc/systemd/system/opentrack-agent.service')}
+                  className="flex-shrink-0 flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary/10 text-primary"
+                >
+                  <Copy size={14} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button onClick={() => setDeleteTarget(null)} className="flex-1 rounded-[14px] border border-white/10 bg-white/5 py-2.5 text-sm font-medium">
+                Cancel
+              </button>
+              <button onClick={() => deleteServer(deleteTarget.id)} className="flex-1 rounded-[14px] bg-destructive py-2.5 text-sm font-semibold text-white">
+                Delete server
               </button>
             </div>
           </div>

@@ -24,13 +24,13 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png', 'pwa-192.png', 'pwa-512.png', 'pwa-maskable-512.png'],
+      includeAssets: ['apple-touch-icon.png', 'pwa-192.png'],
       manifest: {
         name: 'OpenTrack Manager',
         short_name: 'OpenTrack',
         description: 'Monitor uptime, store secrets, track servers — by OpenDrap',
         theme_color: '#8b5cf6',
-        background_color: '#ffffff',
+        background_color: '#8b5cf6',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',
@@ -42,13 +42,8 @@ export default defineConfig({
             type: 'image/png',
           },
           {
-            src: 'pwa-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-          },
-          {
-            src: 'pwa-maskable-512.png',
-            sizes: '512x512',
+            src: 'pwa-192.png',
+            sizes: '192x192',
             type: 'image/png',
             purpose: 'maskable',
           },

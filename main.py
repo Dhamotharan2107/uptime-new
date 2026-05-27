@@ -965,6 +965,7 @@ TOKEN=$(cat ~/.monitor_agent/token.txt 2>/dev/null)
 
 BASE_URL="https://opentrack-manager.hf.space"
 LAST_DISK_FILE="/tmp/.uw_last_disk"
+SCRIPT_PATH="$(realpath "$0" 2>/dev/null || echo "$0")"
 
 esc_json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\r\n\t'; }
 
@@ -1072,10 +1073,21 @@ while true; do
 
   PAYLOAD="{\"hostname\":\"$(esc_json "$HOST")\",\"cpu\":$CPU,\"ram\":$RAM,\"disk\":$DISK,\"ip\":\"$(esc_json "$IP")\",\"uptime\":\"$(esc_json "$UPTIME")\",\"load_avg\":\"$(esc_json "$LOAD")\",\"os_info\":\"$(esc_json "$OS")\",\"docker_count\":$DOCKER,\"nginx_status\":\"$NGINX\",\"db_mysql\":\"$MYSQL\",\"db_postgres\":\"$PGRES\",\"db_redis\":\"$REDIS\",\"bw_rx\":$BW_RX,\"bw_tx\":$BW_TX,\"latency\":$LATENCY,\"disk_growth\":$DISK_GROWTH,\"svc_count\":$SVC_COUNT,\"proj_count\":$PROJ,\"projects\":$PROJ_JSON}"
 
-  curl -sSL -X POST "$BASE_URL/api/metrics" \
+  HTTP_CODE=$(curl -sSL -w "%{http_code}" -o /dev/null -X POST "$BASE_URL/api/metrics" \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
-    -d "$PAYLOAD" >/dev/null 2>&1
+    -d "$PAYLOAD" 2>/dev/null)
+
+  if [ "$HTTP_CODE" = "401" ] || [ "$HTTP_CODE" = "410" ]; then
+    # Server was deleted from dashboard — self-uninstall
+    systemctl stop opentrack-agent 2>/dev/null || true
+    systemctl disable opentrack-agent 2>/dev/null || true
+    rm -f /etc/systemd/system/opentrack-agent.service
+    systemctl daemon-reload 2>/dev/null || true
+    (crontab -l 2>/dev/null | grep -v opentrack-agent) | crontab - 2>/dev/null || true
+    rm -f "$SCRIPT_PATH" 2>/dev/null || true
+    exit 0
+  fi
 
   sleep 29
 done

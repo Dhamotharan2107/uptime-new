@@ -1,4 +1,5 @@
-import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote, ShieldCheck, Server, X, LayoutGrid, Shield } from 'lucide-react';
+import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote, ShieldCheck, Server, X, LayoutGrid } from 'lucide-react';
+import logoUrl from '../../assets/logoData';
 import { useNavigate, useLocation } from 'react-router';
 import { useState } from 'react';
 
@@ -27,11 +28,9 @@ export default function BottomNav() {
       {/* ── Desktop Sidebar ── */}
       <aside className="hidden md:flex fixed left-0 top-0 h-full w-64 flex-col bg-card border-r border-border z-50 shadow-sm">
         {/* Brand */}
-        <div className="px-5 py-5 border-b border-border flex-shrink-0">
+        <div className="px-5 py-4 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-primary flex items-center justify-center shadow-md flex-shrink-0">
-              <Shield size={17} className="text-white" />
-            </div>
+            <img src={logoUrl} alt="OpenTrack" className="h-10 w-10 rounded-xl object-cover flex-shrink-0" />
             <div className="min-w-0">
               <div className="text-sm font-bold tracking-tight text-foreground">OpenTrack</div>
               <div className="text-[10px] text-muted-foreground font-medium leading-tight">by OpenDrap</div>
