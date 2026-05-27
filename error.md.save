@@ -1,55 +1,48 @@
-===== Build Queued at 2026-05-27 06:48:09 / Commit SHA: c1453e5 =====
+INFO:     Started server process [7]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
+INFO:     10.16.25.130:51624 - "GET /?logs=container HTTP/1.1" 200 OK
+INFO:     10.16.4.224:59714 - "GET /api/monitors HTTP/1.1" 423 Locked
+Telegram bot @ running
+INFO:     10.16.46.186:37493 - "GET /api/me HTTP/1.1" 423 Locked
+INFO:     10.16.25.130:55726 - "GET /api/security/alerts HTTP/1.1" 423 Locked
+INFO:     10.16.5.171:32961 - "GET /api/security/summary HTTP/1.1" 423 Locked
+INFO:     10.16.4.224:53326 - "GET /api/monitors HTTP/1.1" 423 Locked
+INFO:     10.16.17.88:54755 - "GET /api/monitors HTTP/1.1" 423 Locked
 
---> FROM docker.io/library/python:3.11-slim@sha256:a3ab0b966bc4e91546a033e22093cb840908979487a9fc0e6e38295747e49ac0
-DONE 0.0s
+
+
+Logs
+
+build
+container
+
+Logs Endpoint
+
+
+
+
+Copy
+===== Build Queued at 2026-05-27 07:07:02 / Commit SHA: 36bb535 =====
 
 --> FROM docker.io/library/node:22-slim@sha256:7af03b14a13c8cdd38e45058fd957bf00a72bbe17feac43b1c15a689c029c732
 DONE 0.0s
 
---> WORKDIR /app
-CACHED
+--> FROM docker.io/library/python:3.11-slim@sha256:a3ab0b966bc4e91546a033e22093cb840908979487a9fc0e6e38295747e49ac0
+DONE 0.0s
 
 --> COPY requirements.txt .
 CACHED
 
---> WORKDIR /workspace
+--> WORKDIR /app
 CACHED
-
---> RUN pip install --no-cache-dir -r requirements.txt
-CACHED
-
---> Restoring cache
-DONE 0.6s
 
 --> WORKDIR /workspace
 CACHED
 
 --> Restoring cache
-DONE 1.0s
 
---> RUN pip install --no-cache-dir -r requirements.txt
-CACHED
-
---> Restoring cache
-DONE 1.0s
-
---> WORKDIR /workspace
-CACHED
-
---> Restoring cache
-DONE 1.1s
-
---> RUN pip install --no-cache-dir -r requirements.txt
-CACHED
-
---> Restoring cache
-DONE 1.2s
-
---> WORKDIR /workspace
-CACHED
-
---> Restoring cache
-DONE 1.2s
 
 --> RUN pip install --no-cache-dir -r requirements.txt
 CACHED
@@ -61,29 +54,22 @@ DONE 2.0s
 CACHED
 
 --> Restoring cache
-DONE 2.1s
+DONE 2.0s
 
---> RUN pip install --no-cache-dir -r requirements.txt
-CACHED
-
---> Restoring cache
-DONE 2.1s
-
---> WORKDIR /workspace
-CACHED
-
---> Restoring cache
-DONE 2.2s
-
---> COPY . .
-DONE 0.0s
-
---> RUN npm install --prefix "Design System Overview" --legacy-peer-deps && npm run build --prefix "Design System Overview" && mkdir -p /tmp/frontend-dist && cp -r "Design System Overview/dist/." /tmp/frontend-dist/
 --> RUN pip install --no-cache-dir -r requirements.txt
 CACHED
 
 --> Restoring cache
 DONE 2.5s
+
+--> COPY . .
+DONE 0.0s
+
+--> WORKDIR /workspace
+CACHED
+
+--> Restoring cache
+DONE 2.6s
 
 --> COPY . .
 DONE 0.0s
@@ -129,8 +115,8 @@ dist/assets/index-C27R3OjQ.js   735.17 kB │ gzip: 211.42 kB
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 3.92s
-DONE 16.2s
+✓ built in 4.22s
+DONE 15.6s
 
 --> COPY --from=frontend /tmp/frontend-dist /app/frontend/dist
 DONE 0.0s
@@ -142,34 +128,4 @@ DONE 0.1s
 DONE 0.7s
 
 --> Exporting cache
-DONE 11.2s
-
- ===== Application Startup at 2026-05-27 06:48:49 =====
-
-INFO:     Started server process [7]
-INFO:     Waiting for application startup.
-INFO:     Application startup complete.
-INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
-Telegram bot @ running
-INFO:     10.20.12.208:35641 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.38.104:52136 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.12.208:15514 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.38.104:4184 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.38.104:6730 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.30.63:48420 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.16.4.224:58293 - "GET /api/monitors HTTP/1.1" 423 Locked
-INFO:     10.16.5.171:22206 - "GET /api/monitors HTTP/1.1" 423 Locked
-INFO:     10.16.4.224:58293 - "GET /monitors HTTP/1.1" 404 Not Found
-INFO:     10.16.5.171:6453 - "GET /api/me HTTP/1.1" 423 Locked
-INFO:     10.16.46.186:20123 - "GET /api/security/summary HTTP/1.1" 423 Locked
-INFO:     10.16.25.130:41639 - "GET /api/monitors HTTP/1.1" 423 Locked
-INFO:     10.16.17.88:53568 - "GET /api/security/alerts HTTP/1.1" 423 Locked
-INFO:     10.16.46.186:1791 - "GET /api/monitors HTTP/1.1" 423 Locked
-INFO:     10.20.38.104:1080 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.38.104:54620 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.12.208:62176 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.38.104:53826 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.30.63:15389 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.30.63:18430 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.30.63:7812 - "POST /api/metrics HTTP/1.1" 200 OK
-INFO:     10.20.12.208:60831 - "POST /api/metrics HTTP/1.1" 200 OK
+DONE 10.5s
