@@ -159,7 +159,7 @@ export default function Authenticator() {
   }, [accounts, search]);
 
   return (
-    <div className="min-h-screen bg-background pb-32 text-foreground">
+    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
       {/* Header */}
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md border-b border-border px-4 pt-12 pb-4">
         <div className="flex items-center justify-between mb-4">
@@ -185,13 +185,13 @@ export default function Authenticator() {
         </div>
       </div>
 
-      <div className="px-4 pt-3 space-y-2">
+      <div className="px-4 pt-3 space-y-2 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 lg:grid-cols-3">
         {loading && (
-          <div className="py-16 text-center text-sm text-muted-foreground">Loading...</div>
+          <div className="py-16 text-center text-sm text-muted-foreground md:col-span-2 lg:col-span-3">Loading...</div>
         )}
 
         {!loading && filtered.length === 0 && (
-          <div className="py-16 text-center">
+          <div className="py-16 text-center md:col-span-2 lg:col-span-3">
             <div className="text-5xl mb-3">🔐</div>
             <p className="font-semibold text-foreground">No accounts yet</p>
             <p className="text-sm text-muted-foreground mt-1 mb-6">Add your first authenticator account</p>

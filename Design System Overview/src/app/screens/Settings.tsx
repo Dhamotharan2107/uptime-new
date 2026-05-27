@@ -161,14 +161,14 @@ export default function Settings() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground">
+    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64 text-foreground">
       {/* Cartoon Background Elements */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl animate-pulse" />
         <div className="absolute right-[-5rem] top-40 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
       </div>
 
-      <div className="relative z-10 space-y-8 p-6">
+      <div className="relative z-10 space-y-8 p-6 md:max-w-2xl md:mx-auto">
         {/* Header Section */}
         <section className="overflow-hidden rounded-[40px] border-4 border-primary/20 bg-card p-6 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1">
           <div className="flex items-start justify-between gap-4">

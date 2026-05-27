@@ -123,7 +123,7 @@ export default function Notes() {
   const sentReminders = notes.filter((n) => n.reminder_sent).length;
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
+    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64 text-foreground">
       <div className="pointer-events-none fixed inset-0 overflow-hidden dark:hidden">
         <div className="absolute -left-16 top-8 h-48 w-48 rounded-full bg-pink-200/40 blur-3xl" />
         <div className="absolute right-[-3rem] top-24 h-56 w-56 rounded-full bg-purple-200/30 blur-3xl" />

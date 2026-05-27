@@ -125,7 +125,7 @@ export default function Monitors() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground">
+    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64 text-foreground">
       {/* Background bubbles */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute left-[-2rem] top-20 h-40 w-40 rounded-full bg-blue-300/20 blur-2xl" />
@@ -195,7 +195,7 @@ export default function Monitors() {
         {error && !loading && <div className="rounded-3xl border-4 border-destructive/20 bg-destructive/10 p-6 font-bold text-destructive">{error}</div>}
 
         {!loading && !error && (
-          <div className="space-y-6">
+          <div className="space-y-6 md:space-y-0 md:grid md:grid-cols-2 md:gap-4">
             {filteredMonitors.map((monitor, index) => (
               <div
                 key={monitor.id}

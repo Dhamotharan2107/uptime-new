@@ -1,15 +1,15 @@
-import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote, ShieldCheck, Server, X, LayoutGrid } from 'lucide-react';
+import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote, ShieldCheck, Server, X, LayoutGrid, Shield } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router';
 import { useState } from 'react';
 
 const navItems = [
-  { path: '/dashboard', icon: Home },
-  { path: '/monitors', icon: Monitor },
-  { path: '/servers', icon: Server },
-  { path: '/notes', icon: StickyNote },
-  { path: '/vault', icon: Lock },
-  { path: '/authenticator', icon: ShieldCheck },
-  { path: '/settings', icon: SettingsIcon },
+  { path: '/dashboard', icon: Home, label: 'Dashboard' },
+  { path: '/monitors', icon: Monitor, label: 'Monitors' },
+  { path: '/servers', icon: Server, label: 'Servers' },
+  { path: '/notes', icon: StickyNote, label: 'Notes' },
+  { path: '/vault', icon: Lock, label: 'Vault' },
+  { path: '/authenticator', icon: ShieldCheck, label: 'Authenticator' },
+  { path: '/settings', icon: SettingsIcon, label: 'Settings' },
 ];
 
 const N = navItems.length;
@@ -24,15 +24,60 @@ export default function BottomNav() {
 
   return (
     <>
+      {/* ── Desktop Sidebar ── */}
+      <aside className="hidden md:flex fixed left-0 top-0 h-full w-64 flex-col bg-card border-r border-border z-50 shadow-sm">
+        {/* Brand */}
+        <div className="px-5 py-5 border-b border-border flex-shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-primary flex items-center justify-center shadow-md flex-shrink-0">
+              <Shield size={17} className="text-white" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold tracking-tight text-foreground">UptimeWatch</div>
+              <div className="text-[10px] text-muted-foreground font-medium leading-tight">Monitor · Secure · Track</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = location.pathname === item.path;
+            return (
+              <button
+                key={item.path}
+                onClick={() => go(item.path)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all group ${
+                  active
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
+                }`}
+              >
+                <Icon size={17} strokeWidth={active ? 2.5 : 1.8} className="flex-shrink-0" />
+                <span className={`text-sm flex-1 ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+                {active && <div className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Footer */}
+        <div className="px-5 py-4 border-t border-border flex-shrink-0">
+          <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest text-center">v2.0</div>
+        </div>
+      </aside>
+
+      {/* ── Mobile Arc FAB ── */}
       {open && (
         <div
-          className="fixed inset-0 z-[90] bg-black/30 backdrop-blur-sm"
+          className="fixed inset-0 z-[90] bg-black/30 backdrop-blur-sm md:hidden"
           onClick={() => setOpen(false)}
         />
       )}
 
       <div
-        className="fixed bottom-7 left-1/2 z-[100] -translate-x-1/2"
+        className="fixed bottom-7 left-1/2 z-[100] -translate-x-1/2 md:hidden"
         style={{ width: 56, height: 56 }}
       >
         {navItems.map((item, i) => {
@@ -79,10 +124,7 @@ export default function BottomNav() {
             open ? 'bg-card text-foreground scale-95' : 'bg-primary text-white scale-100'
           }`}
         >
-          {open
-            ? <X size={22} />
-            : <LayoutGrid size={22} />
-          }
+          {open ? <X size={22} /> : <LayoutGrid size={22} />}
         </button>
       </div>
     </>

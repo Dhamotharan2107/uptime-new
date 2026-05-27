@@ -87,9 +87,9 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-32 text-foreground">
+    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
       {/* Header */}
-      <div className="px-5 pt-12 pb-4 flex items-center justify-between">
+      <div className="px-5 pt-12 md:pt-8 pb-4 flex items-center justify-between border-b border-border/50 md:border-0">
         <div>
           <p className="text-xs font-medium text-muted-foreground">{greeting()}</p>
           <h1 className="text-2xl font-bold tracking-tight">{userName ? `${firstName} 👋` : 'Dashboard'}</h1>
@@ -99,127 +99,159 @@ export default function Dashboard() {
         </button>
       </div>
 
-      <div className="px-4 space-y-4">
-        {/* Status hero */}
-        <div className={`rounded-2xl p-4 flex items-center gap-4 ${allUp ? 'bg-green-50 border border-green-100' : downCount > 0 ? 'bg-red-50 border border-red-100' : 'bg-card border border-border'}`}>
-          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${allUp ? 'bg-green-100' : downCount > 0 ? 'bg-red-100' : 'bg-secondary'}`}>
-            {monitors.length === 0
-              ? <Globe size={22} className="text-muted-foreground" />
-              : allUp
-              ? <CheckCircle2 size={22} className="text-green-600" />
-              : <XCircle size={22} className="text-red-500" />
-            }
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="font-bold text-foreground">
-              {monitors.length === 0 ? 'No monitors yet' : allUp ? 'All systems operational' : `${downCount} service${downCount > 1 ? 's' : ''} down`}
-            </div>
-            <div className="text-xs text-muted-foreground mt-0.5">
-              {monitors.length > 0 ? `${upCount}/${monitors.length} monitors up` : 'Add your first monitor'}
-            </div>
-            {monitors.length > 0 && (
-              <div className="mt-2 h-1.5 w-full rounded-full bg-black/5">
-                <div className={`h-full rounded-full transition-all ${allUp ? 'bg-green-500' : 'bg-red-400'}`}
-                  style={{ width: `${monitors.length > 0 ? (upCount / monitors.length) * 100 : 0}%` }} />
-              </div>
-            )}
-          </div>
-          {summary && <ScoreRing score={summary.score} />}
-        </div>
+      {/* Desktop: 2-col layout | Mobile: single col */}
+      <div className="px-4 md:px-6 py-4 md:grid md:grid-cols-2 md:gap-6 md:items-start">
 
-        {/* Quick stats */}
-        <div className="grid grid-cols-2 gap-3">
-          {quickStats.map(s => (
-            <button key={s.label} onClick={() => navigate(s.path)}
-              className="flex items-center gap-3 rounded-2xl bg-card border border-border p-4 text-left transition-all active:scale-[0.98]">
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.bg}`}>
-                <s.icon size={18} className={s.color} />
+        {/* ── Left column ── */}
+        <div className="space-y-4">
+          {/* Status hero */}
+          <div className={`rounded-2xl p-4 flex items-center gap-4 ${allUp ? 'bg-green-50 border border-green-100' : downCount > 0 ? 'bg-red-50 border border-red-100' : 'bg-card border border-border'}`}>
+            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${allUp ? 'bg-green-100' : downCount > 0 ? 'bg-red-100' : 'bg-secondary'}`}>
+              {monitors.length === 0
+                ? <Globe size={22} className="text-muted-foreground" />
+                : allUp
+                ? <CheckCircle2 size={22} className="text-green-600" />
+                : <XCircle size={22} className="text-red-500" />
+              }
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-bold text-foreground">
+                {monitors.length === 0 ? 'No monitors yet' : allUp ? 'All systems operational' : `${downCount} service${downCount > 1 ? 's' : ''} down`}
               </div>
-              <div className="min-w-0">
-                <div className="text-2xl font-black text-foreground leading-none">{s.value}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
-                <div className="text-[10px] text-muted-foreground/70">{s.sub}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                {monitors.length > 0 ? `${upCount}/${monitors.length} monitors up` : 'Add your first monitor'}
               </div>
+              {monitors.length > 0 && (
+                <div className="mt-2 h-1.5 w-full rounded-full bg-black/5">
+                  <div className={`h-full rounded-full transition-all ${allUp ? 'bg-green-500' : 'bg-red-400'}`}
+                    style={{ width: `${monitors.length > 0 ? (upCount / monitors.length) * 100 : 0}%` }} />
+                </div>
+              )}
+            </div>
+            {summary && <ScoreRing score={summary.score} />}
+          </div>
+
+          {/* Quick stats */}
+          <div className="grid grid-cols-2 gap-3">
+            {quickStats.map(s => (
+              <button key={s.label} onClick={() => navigate(s.path)}
+                className="flex items-center gap-3 rounded-2xl bg-card border border-border p-4 text-left transition-all active:scale-[0.98] hover:border-primary/30 hover:shadow-sm">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.bg}`}>
+                  <s.icon size={18} className={s.color} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-2xl font-black text-foreground leading-none">{s.value}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
+                  <div className="text-[10px] text-muted-foreground/70">{s.sub}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Recent monitors */}
+          {monitors.length > 0 && (
+            <div className="rounded-2xl bg-card border border-border overflow-hidden">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Activity size={14} className="text-primary" />
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Monitors</span>
+                </div>
+                <button onClick={() => navigate('/monitors')} className="text-xs text-primary font-semibold">View all</button>
+              </div>
+              {monitors.slice(0, 5).map(m => (
+                <div key={m.id} className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-0">
+                  <div className={`h-2.5 w-2.5 shrink-0 rounded-full ${m.status === 'up' ? 'bg-green-500' : m.status === 'down' ? 'bg-red-500' : 'bg-gray-300'}`} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium text-foreground truncate">{m.name || m.url}</div>
+                    <div className="text-xs text-muted-foreground truncate">{m.url}</div>
+                  </div>
+                  {m.response_time != null && (
+                    <span className="text-xs text-muted-foreground font-mono flex-shrink-0">{m.response_time}ms</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {monitors.length === 0 && !loading && (
+            <button onClick={() => navigate('/monitors')} className="w-full rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center hover:border-primary/40 transition-colors">
+              <Globe size={28} className="mx-auto text-muted-foreground mb-2" />
+              <div className="text-sm font-semibold text-foreground">Add your first monitor</div>
+              <div className="text-xs text-muted-foreground mt-1">Track uptime for any URL or server</div>
             </button>
-          ))}
+          )}
         </div>
 
-        {/* Alerts */}
-        {alerts.filter(a => a.type !== 'success').length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 px-1">
-              <AlertTriangle size={14} className="text-amber-500" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Alerts</span>
-            </div>
-            {alerts.filter(a => a.type !== 'success').map((alert, i) => (
-              <div key={i} className={`rounded-2xl border p-3.5 ${alert.type === 'danger' ? 'bg-red-50 border-red-100' : 'bg-amber-50 border-amber-100'}`}>
-                <div className="text-sm font-semibold text-foreground">{alert.title}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">{alert.detail}</div>
+        {/* ── Right column ── */}
+        <div className="space-y-4 mt-4 md:mt-0">
+          {/* Alerts */}
+          {alerts.filter(a => a.type !== 'success').length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 px-1">
+                <AlertTriangle size={14} className="text-amber-500" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Alerts</span>
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* Security highlights */}
-        {summary && (summary.weak_passwords > 0 || summary.missing_2fa > 0) && (
-          <div className="rounded-2xl bg-card border border-border overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex items-center gap-2">
-              <Key size={14} className="text-primary" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Security tips</span>
+              {alerts.filter(a => a.type !== 'success').map((alert, i) => (
+                <div key={i} className={`rounded-2xl border p-3.5 ${alert.type === 'danger' ? 'bg-red-50 border-red-100' : 'bg-amber-50 border-amber-100'}`}>
+                  <div className="text-sm font-semibold text-foreground">{alert.title}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">{alert.detail}</div>
+                </div>
+              ))}
             </div>
-            {summary.weak_passwords > 0 && (
-              <button onClick={() => navigate('/vault')} className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-secondary/50 transition-colors border-b border-border last:border-0">
-                <div>
-                  <div className="text-sm font-medium text-foreground">Weak passwords</div>
-                  <div className="text-xs text-muted-foreground">{summary.weak_passwords} password{summary.weak_passwords > 1 ? 's' : ''} need updating</div>
-                </div>
-                <ChevronRight size={16} className="text-muted-foreground" />
-              </button>
-            )}
-            {summary.missing_2fa > 0 && (
-              <button onClick={() => navigate('/authenticator')} className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-secondary/50 transition-colors">
-                <div>
-                  <div className="text-sm font-medium text-foreground">Enable 2FA</div>
-                  <div className="text-xs text-muted-foreground">{summary.missing_2fa} account{summary.missing_2fa > 1 ? 's' : ''} without authenticator</div>
-                </div>
-                <ChevronRight size={16} className="text-muted-foreground" />
-              </button>
-            )}
-          </div>
-        )}
+          )}
 
-        {/* Recent monitors */}
-        {monitors.length > 0 && (
-          <div className="rounded-2xl bg-card border border-border overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <div className="flex items-center gap-2">
+          {/* Security highlights */}
+          {summary && (summary.weak_passwords > 0 || summary.missing_2fa > 0) && (
+            <div className="rounded-2xl bg-card border border-border overflow-hidden">
+              <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+                <Key size={14} className="text-primary" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Security tips</span>
+              </div>
+              {summary.weak_passwords > 0 && (
+                <button onClick={() => navigate('/vault')} className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-secondary/50 transition-colors border-b border-border last:border-0">
+                  <div>
+                    <div className="text-sm font-medium text-foreground">Weak passwords</div>
+                    <div className="text-xs text-muted-foreground">{summary.weak_passwords} password{summary.weak_passwords > 1 ? 's' : ''} need updating</div>
+                  </div>
+                  <ChevronRight size={16} className="text-muted-foreground" />
+                </button>
+              )}
+              {summary.missing_2fa > 0 && (
+                <button onClick={() => navigate('/authenticator')} className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-secondary/50 transition-colors">
+                  <div>
+                    <div className="text-sm font-medium text-foreground">Enable 2FA</div>
+                    <div className="text-xs text-muted-foreground">{summary.missing_2fa} account{summary.missing_2fa > 1 ? 's' : ''} without authenticator</div>
+                  </div>
+                  <ChevronRight size={16} className="text-muted-foreground" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Score breakdown card (desktop bonus) */}
+          {summary && (
+            <div className="rounded-2xl bg-card border border-border p-4">
+              <div className="flex items-center gap-2 mb-3">
                 <Activity size={14} className="text-primary" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Monitors</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Security overview</span>
               </div>
-              <button onClick={() => navigate('/monitors')} className="text-xs text-primary font-semibold">View all</button>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: 'Vault entries', value: summary.vault_entries, color: 'text-purple-600', bg: 'bg-purple-50' },
+                  { label: 'Weak passwords', value: summary.weak_passwords, color: summary.weak_passwords > 0 ? 'text-red-500' : 'text-green-600', bg: summary.weak_passwords > 0 ? 'bg-red-50' : 'bg-green-50' },
+                  { label: '2FA accounts', value: summary.authenticator_accounts, color: 'text-green-600', bg: 'bg-green-50' },
+                  { label: 'Missing 2FA', value: summary.missing_2fa, color: summary.missing_2fa > 0 ? 'text-amber-500' : 'text-green-600', bg: summary.missing_2fa > 0 ? 'bg-amber-50' : 'bg-green-50' },
+                ].map(item => (
+                  <div key={item.label} className={`rounded-xl ${item.bg} p-3`}>
+                    <div className={`text-xl font-black ${item.color}`}>{item.value}</div>
+                    <div className="text-[10px] text-muted-foreground font-medium mt-0.5">{item.label}</div>
+                  </div>
+                ))}
+              </div>
             </div>
-            {monitors.slice(0, 5).map(m => (
-              <div key={m.id} className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-0">
-                <div className={`h-2.5 w-2.5 shrink-0 rounded-full ${m.status === 'up' ? 'bg-green-500' : m.status === 'down' ? 'bg-red-500' : 'bg-gray-300'}`} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-foreground truncate">{m.name || m.url}</div>
-                  <div className="text-xs text-muted-foreground truncate">{m.url}</div>
-                </div>
-                {m.response_time != null && (
-                  <span className="text-xs text-muted-foreground font-mono flex-shrink-0">{m.response_time}ms</span>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+          )}
+        </div>
 
-        {monitors.length === 0 && !loading && (
-          <button onClick={() => navigate('/monitors')} className="w-full rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center">
-            <Globe size={28} className="mx-auto text-muted-foreground mb-2" />
-            <div className="text-sm font-semibold text-foreground">Add your first monitor</div>
-            <div className="text-xs text-muted-foreground mt-1">Track uptime for any URL or server</div>
-          </button>
-        )}
       </div>
 
       <BottomNav />

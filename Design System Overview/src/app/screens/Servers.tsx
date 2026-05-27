@@ -270,7 +270,7 @@ export default function Servers() {
   const onlineCount = servers.filter((s) => s.is_online).length;
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] text-foreground">
+    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64 text-foreground">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -left-20 top-12 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
         <div className="absolute right-[-6rem] top-32 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />

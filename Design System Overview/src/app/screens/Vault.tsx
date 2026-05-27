@@ -218,7 +218,7 @@ export default function Vault() {
   const selectedLabels = selected ? fieldLabels(getType(selected.category)) : fieldLabels('password');
 
   return (
-    <div className="min-h-screen bg-background pb-32 text-foreground">
+    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
       {/* Header */}
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md border-b border-border px-4 pt-12 pb-4">
         <div className="flex items-center justify-between mb-4">
@@ -250,11 +250,70 @@ export default function Vault() {
         </div>
       </div>
 
-      <div className="px-4 pt-3 space-y-3">
+      {/* Desktop: 2-col | Mobile: single col */}
+      <div className="px-4 pt-3 md:grid md:grid-cols-[1fr_360px] md:gap-4 md:items-start">
 
-        {/* Selected item detail panel */}
+        {/* ── Left: Items list ── */}
+        <div className="space-y-3 md:order-1">
+
+        {/* Items list */}
+        {loading && <div className="py-12 text-center text-sm text-muted-foreground">Loading...</div>}
+
+        {!loading && filtered.map(item => {
+          const type = getType(item.category);
+          const typeInfo = TYPES.find(t => t.id === type) || TYPES[0];
+          const isSelected = item.id === selectedId;
+
+          return (
+            <button
+              key={item.id}
+              onClick={() => { setSelectedId(isSelected ? null : item.id); setShowDetailSecret(false); }}
+              className={`w-full flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all active:scale-[0.99] ${
+                isSelected ? 'border-primary/40 bg-primary/5' : 'border-border bg-card'
+              }`}
+            >
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${typeInfo.bg}`}>
+                <typeInfo.icon size={18} className={typeInfo.color} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-foreground truncate">{item.name || 'Unnamed'}</span>
+                  {item.favorite && <Star size={12} className="fill-amber-400 text-amber-400 flex-shrink-0" />}
+                </div>
+                <div className="text-xs text-muted-foreground truncate">{item.username || item.url || typeInfo.label}</div>
+              </div>
+              <ChevronDown size={16} className={`text-muted-foreground flex-shrink-0 transition-transform ${isSelected ? 'rotate-180' : ''}`} />
+            </button>
+          );
+        })}
+
+        {!loading && filtered.length === 0 && (
+          <div className="py-16 text-center">
+            <div className="text-5xl mb-3">🔐</div>
+            <p className="font-semibold">{items.length === 0 ? 'Your vault is empty' : 'No matches'}</p>
+            <p className="text-sm text-muted-foreground mt-1 mb-6">{items.length === 0 ? 'Store passwords, API keys, tokens and more' : 'Try a different search or filter'}</p>
+            {items.length === 0 && (
+              <button onClick={() => openAdd()} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-md">
+                <Plus size={16} /> Add entry
+              </button>
+            )}
+          </div>
+        )}
+
+        <button
+          onClick={() => setShowGen(true)}
+          className="w-full flex items-center justify-center gap-2 rounded-2xl bg-secondary border border-border py-3 text-sm font-semibold text-foreground"
+        >
+          <RefreshCw size={15} /> Generate password
+        </button>
+        </div>
+
+        {/* ── Right: Detail panel (sticky on desktop, inline on mobile) ── */}
+        <div className="md:order-2 md:sticky md:top-4">
+
+        {/* Mobile detail panel (shown inline above list on mobile) */}
         {selected && (
-          <div className="rounded-2xl border-2 border-primary/30 bg-card shadow-[0_4px_24px_rgba(139,92,246,0.12)] overflow-hidden">
+          <div className="rounded-2xl border-2 border-primary/30 bg-card shadow-[0_4px_24px_rgba(139,92,246,0.12)] overflow-hidden mb-3 md:mb-0">
             <div className="flex items-center justify-between px-4 pt-4 pb-2">
               <div className="flex items-center gap-3">
                 <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${TYPES.find(t => t.id === getType(selected.category))?.bg || 'bg-secondary'}`}>
@@ -329,56 +388,16 @@ export default function Vault() {
           </div>
         )}
 
-        {/* Items list */}
-        {loading && <div className="py-12 text-center text-sm text-muted-foreground">Loading...</div>}
+          {/* Desktop empty state for detail panel */}
+          {!selected && (
+            <div className="hidden md:flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card/50 py-16 text-center">
+              <Lock size={32} className="text-muted-foreground/40 mb-3" />
+              <p className="text-sm font-medium text-muted-foreground">Select an entry</p>
+              <p className="text-xs text-muted-foreground/60 mt-1">to view details here</p>
+            </div>
+          )}
+        </div>
 
-        {!loading && filtered.map(item => {
-          const type = getType(item.category);
-          const typeInfo = TYPES.find(t => t.id === type) || TYPES[0];
-          const isSelected = item.id === selectedId;
-
-          return (
-            <button
-              key={item.id}
-              onClick={() => { setSelectedId(isSelected ? null : item.id); setShowDetailSecret(false); }}
-              className={`w-full flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all active:scale-[0.99] ${
-                isSelected ? 'border-primary/40 bg-primary/5' : 'border-border bg-card'
-              }`}
-            >
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${typeInfo.bg}`}>
-                <typeInfo.icon size={18} className={typeInfo.color} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-foreground truncate">{item.name || 'Unnamed'}</span>
-                  {item.favorite && <Star size={12} className="fill-amber-400 text-amber-400 flex-shrink-0" />}
-                </div>
-                <div className="text-xs text-muted-foreground truncate">{item.username || item.url || typeInfo.label}</div>
-              </div>
-              <ChevronDown size={16} className={`text-muted-foreground flex-shrink-0 transition-transform ${isSelected ? 'rotate-180' : ''}`} />
-            </button>
-          );
-        })}
-
-        {!loading && filtered.length === 0 && (
-          <div className="py-16 text-center">
-            <div className="text-5xl mb-3">🔐</div>
-            <p className="font-semibold">{items.length === 0 ? 'Your vault is empty' : 'No matches'}</p>
-            <p className="text-sm text-muted-foreground mt-1 mb-6">{items.length === 0 ? 'Store passwords, API keys, tokens and more' : 'Try a different search or filter'}</p>
-            {items.length === 0 && (
-              <button onClick={() => openAdd()} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-md">
-                <Plus size={16} /> Add entry
-              </button>
-            )}
-          </div>
-        )}
-
-        <button
-          onClick={() => setShowGen(true)}
-          className="w-full flex items-center justify-center gap-2 rounded-2xl bg-secondary border border-border py-3 text-sm font-semibold text-foreground"
-        >
-          <RefreshCw size={15} /> Generate password
-        </button>
       </div>
 
       {/* Add/Edit modal */}
