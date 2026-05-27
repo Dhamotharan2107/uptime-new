@@ -46,8 +46,4 @@ async def get_current_user_raw(token: Optional[str] = Cookie(None)):
     return user
 
 async def get_current_user(token: Optional[str] = Cookie(None), pin_unlock: Optional[str] = Cookie(None)):
-    user = await get_current_user_raw(token)
-    if user.get("pin_enabled"):
-        if not pin_unlock or not verify_pin_unlock(pin_unlock, user["id"]):
-            raise HTTPException(status_code=423, detail="App locked")
-    return user
+    return await get_current_user_raw(token)
