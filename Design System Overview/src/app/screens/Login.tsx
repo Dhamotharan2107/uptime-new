@@ -147,7 +147,10 @@ export default function Login() {
           </form>
         </div>
         
-        <p className="text-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">UptimeWatch Super v2.0</p>
+        <p className="text-center text-[11px] text-muted-foreground/60">
+          OpenTrack Manager &nbsp;·&nbsp;{' '}
+          <a href="https://opendrap.website" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary/70 hover:text-primary">OpenDrap</a>
+        </p>
       </div>
     </div>
   );

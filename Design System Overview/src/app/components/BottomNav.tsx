@@ -33,8 +33,8 @@ export default function BottomNav() {
               <Shield size={17} className="text-white" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold tracking-tight text-foreground">UptimeWatch</div>
-              <div className="text-[10px] text-muted-foreground font-medium leading-tight">Monitor · Secure · Track</div>
+              <div className="text-sm font-bold tracking-tight text-foreground">OpenTrack</div>
+              <div className="text-[10px] text-muted-foreground font-medium leading-tight">by OpenDrap</div>
             </div>
           </div>
         </div>
@@ -64,7 +64,7 @@ export default function BottomNav() {
 
         {/* Footer */}
         <div className="px-5 py-4 border-t border-border flex-shrink-0">
-          <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest text-center">v2.0</div>
+          <a href="https://opendrap.website" target="_blank" rel="noopener noreferrer" className="block text-[10px] text-muted-foreground font-medium text-center hover:text-primary transition-colors">opendrap.website</a>
         </div>
       </aside>
 

@@ -26,9 +26,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png', 'pwa-192.png', 'pwa-512.png', 'pwa-maskable-512.png'],
       manifest: {
-        name: 'UptimeWatch',
-        short_name: 'UptimeWatch',
-        description: 'Monitor uptime, store secrets, track servers',
+        name: 'OpenTrack Manager',
+        short_name: 'OpenTrack',
+        description: 'Monitor uptime, store secrets, track servers — by OpenDrap',
         theme_color: '#8b5cf6',
         background_color: '#ffffff',
         display: 'standalone',

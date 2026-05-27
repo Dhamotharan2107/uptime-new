@@ -294,7 +294,10 @@ export default function Settings() {
           >
             Sign Out 👋
           </button>
-          <div className="text-center text-xs font-black text-muted-foreground uppercase tracking-widest">UptimeWatch Super v2.0</div>
+          <div className="text-center text-xs text-muted-foreground">
+            OpenTrack Manager &nbsp;·&nbsp;{' '}
+            <a href="https://opendrap.website" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">Developed by OpenDrap</a>
+          </div>
         </div>
       </div>
 
