@@ -220,7 +220,7 @@ export default function Settings() {
             </div>
             <button
               onClick={() => load()}
-              className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_0_#be185d] transition-transform active:translate-y-1 active:shadow-none"
+              className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_0_#be185d] transition-transform"
             >
               <RefreshCw size={24} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -294,21 +294,21 @@ export default function Settings() {
                     href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 rounded-2xl bg-[#229ED9] px-6 py-3 text-center text-sm font-black text-white shadow-[0_6px_0_#1d86b9] active:translate-y-1 active:shadow-none"
+                    className="flex-1 rounded-2xl bg-[#229ED9] px-6 py-3 text-center text-sm font-black text-white shadow-[0_6px_0_#1d86b9]"
                   >
                     Open Bot
                   </a>
                 )}
                 <button
                   onClick={() => setShowTelegramModal(true)}
-                  className="flex-1 rounded-2xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground shadow-[0_6px_0_#be185d] active:translate-y-1 active:shadow-none"
+                  className="flex-1 rounded-2xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground shadow-[0_6px_0_#be185d]"
                 >
                   Info ✨
                 </button>
                 <button
                   onClick={handleTestTelegram}
                   disabled={!telegramChatId}
-                  className="flex-1 rounded-2xl bg-secondary px-6 py-3 text-sm font-black text-foreground shadow-[0_6px_0_rgba(0,0,0,0.05)] disabled:opacity-40 active:translate-y-1 active:shadow-none"
+                  className="flex-1 rounded-2xl bg-secondary px-6 py-3 text-sm font-black text-foreground shadow-[0_6px_0_rgba(0,0,0,0.05)] disabled:opacity-40"
                 >
                   Test 🔔
                 </button>
@@ -326,7 +326,7 @@ export default function Settings() {
               localStorage.removeItem('userName');
               window.location.href = '/logout';
             }}
-            className="w-full flex items-center justify-center gap-2 rounded-[24px] border-4 border-destructive/30 bg-destructive/10 py-4 text-lg font-black text-destructive hover:bg-destructive/20 shadow-[0_8px_0_rgba(248,113,113,0.2)] active:translate-y-1 active:shadow-none transition-all"
+            className="w-full flex items-center justify-center gap-2 rounded-[24px] border-4 border-destructive/30 bg-destructive/10 py-4 text-lg font-black text-destructive hover:bg-destructive/20 shadow-[0_8px_0_rgba(248,113,113,0.2)] transition-all"
           >
             Sign Out 👋
           </button>
@@ -371,7 +371,7 @@ export default function Settings() {
                 href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-2xl bg-[#229ED9] py-4 text-lg font-black text-white shadow-[0_8px_0_#1d86b9] active:translate-y-1 active:shadow-none"
+                className="flex items-center justify-center gap-2 rounded-2xl bg-[#229ED9] py-4 text-lg font-black text-white shadow-[0_8px_0_#1d86b9]"
               >
                 Go to @gspnew_bot! 🚀
               </a>
@@ -379,7 +379,7 @@ export default function Settings() {
 
             <button
               onClick={() => setShowTelegramModal(false)}
-              className="w-full rounded-2xl bg-primary py-4 text-lg font-black text-primary-foreground shadow-[0_8px_0_#be185d] active:translate-y-1 active:shadow-none"
+              className="w-full rounded-2xl bg-primary py-4 text-lg font-black text-primary-foreground shadow-[0_8px_0_#be185d]"
             >
               Done! ✨
             </button>

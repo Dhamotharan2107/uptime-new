@@ -57,7 +57,7 @@ export default function Register() {
       <div className="relative z-10 w-full max-w-sm space-y-8">
         {/* Logo Section */}
         <div className="flex flex-col items-center gap-4">
-          <div className="group relative flex h-20 w-20 items-center justify-center rounded-[28px] border-4 border-primary/20 bg-white shadow-[0_10px_0_rgba(139,92,246,0.1)] transition-transform hover:-rotate-12 active:translate-y-1 active:shadow-none">
+          <div className="group relative flex h-20 w-20 items-center justify-center rounded-[28px] border-4 border-primary/20 bg-white shadow-[0_10px_0_rgba(139,92,246,0.1)] transition-transform hover:-rotate-12">
             <LockKeyhole size={40} className="text-primary animate-pulse" strokeWidth={3} />
             <div className="absolute -left-2 -bottom-2 h-7 w-7 rounded-full border-4 border-white bg-success p-1.5 text-white shadow-sm">
               <Sparkles size={12} strokeWidth={3} />
@@ -125,7 +125,7 @@ export default function Register() {
             )}
 
             <button type="submit" disabled={loading}
-              className="w-full rounded-2xl bg-primary py-4 text-sm font-black text-white shadow-[0_8px_0_#be185d] transition-all hover:shadow-[0_4px_0_#be185d] active:translate-y-1 active:shadow-none disabled:opacity-60 mt-4">
+              className="w-full rounded-2xl bg-primary py-4 text-sm font-black text-white shadow-[0_8px_0_#be185d] transition-all hover:shadow-[0_4px_0_#be185d] disabled:opacity-60 mt-4">
               {loading ? 'Creating Magic... ✨' : 'Join the Fun! 🎉'}
             </button>
 

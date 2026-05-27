@@ -147,13 +147,13 @@ export default function Monitors() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => loadMonitors()}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)] active:translate-y-1 active:shadow-none"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)]"
               >
                 <RefreshCw size={20} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
               </button>
               <button
                 onClick={openAdd}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)] active:translate-y-1 active:shadow-none"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)]"
               >
                 <Plus size={24} strokeWidth={3} />
               </button>
@@ -263,7 +263,7 @@ export default function Monitors() {
                 {monitors.length === 0 && (
                   <button
                     onClick={openAdd}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] active:translate-y-1 active:shadow-none"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d]"
                   >
                     <Plus size={20} strokeWidth={3} /> Add Monitor
                   </button>
@@ -343,14 +343,14 @@ export default function Monitors() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 rounded-2xl border-4 border-black/5 bg-secondary py-3 text-sm font-black active:translate-y-1 active:shadow-none"
+                  className="flex-1 rounded-2xl border-4 border-black/5 bg-secondary py-3 text-sm font-black"
                 >
                   Close
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 rounded-2xl bg-primary py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 active:translate-y-1 active:shadow-none"
+                  className="flex-1 rounded-2xl bg-primary py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Ready! ✨'}
                 </button>

@@ -131,7 +131,9 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow;
+    transition-duration: 0.15s;
+    transition-timing-function: ease;
   }
 
   body {
@@ -143,10 +145,6 @@
   h1, h2, h3, h4, h5, h6 {
     @apply tracking-tight;
     font-family: var(--font-family-body);
-  }
-
-  button:active {
-    transform: scale(0.95);
   }
 }
 

@@ -115,7 +115,7 @@ export default function Dashboard() {
           </div>
           <button
             onClick={() => load()}
-            className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white border-4 border-primary/20 shadow-[0_6px_0_rgba(139,92,246,0.1)] transition-all active:translate-y-1 active:shadow-none hover:rotate-12"
+            className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white border-4 border-primary/20 shadow-[0_6px_0_rgba(139,92,246,0.1)] transition-all hover:rotate-12"
           >
             <RefreshCw size={24} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -165,7 +165,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 gap-4">
           <button
             onClick={() => navigate('/monitors')}
-            className="group relative flex flex-col gap-4 rounded-[32px] border-4 border-blue-200 bg-blue-50 p-6 text-left shadow-[0_8px_0_#bae6fd] transition-all active:translate-y-1 active:shadow-none"
+            className="group relative flex flex-col gap-4 rounded-[32px] border-4 border-blue-200 bg-blue-50 p-6 text-left shadow-[0_8px_0_#bae6fd] transition-all"
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-400 text-white shadow-inner group-hover:rotate-12 transition-transform">
               <Globe size={24} strokeWidth={3} />
@@ -178,7 +178,7 @@ export default function Dashboard() {
 
           <button
             onClick={() => navigate('/vault')}
-            className="group relative flex flex-col gap-4 rounded-[32px] border-4 border-purple-200 bg-purple-50 p-6 text-left shadow-[0_8px_0_#ddd6fe] transition-all active:translate-y-1 active:shadow-none"
+            className="group relative flex flex-col gap-4 rounded-[32px] border-4 border-purple-200 bg-purple-50 p-6 text-left shadow-[0_8px_0_#ddd6fe] transition-all"
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-400 text-white shadow-inner group-hover:-rotate-12 transition-transform">
               <Lock size={24} strokeWidth={3} />

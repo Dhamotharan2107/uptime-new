@@ -200,13 +200,13 @@ export default function Vault() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => loadItems()}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)] active:translate-y-1 active:shadow-none"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)]"
               >
                 <RefreshCw size={20} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
               </button>
               <button
                 onClick={openAdd}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground border-4 border-black/5 shadow-[0_4px_0_#be185d] active:translate-y-1 active:shadow-none"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground border-4 border-black/5 shadow-[0_4px_0_#be185d]"
               >
                 <Plus size={24} strokeWidth={3} />
               </button>
@@ -334,7 +334,7 @@ export default function Vault() {
                 {items.length === 0 && (
                   <button
                     onClick={openAdd}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] active:translate-y-1 active:shadow-none"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d]"
                   >
                     <Plus size={20} strokeWidth={3} /> Add Secret
                   </button>
@@ -346,7 +346,7 @@ export default function Vault() {
 
         <button
           onClick={() => { setShowGenerator(true); if (!generatedPassword) generateNewPassword(); }}
-          className="w-full rounded-[24px] bg-primary py-4 text-sm font-black text-white shadow-[0_8px_0_#be185d] transition-all active:translate-y-1 active:shadow-none"
+          className="w-full rounded-[24px] bg-primary py-4 text-sm font-black text-white shadow-[0_8px_0_#be185d] transition-all"
         >
           ✨ Generate Super Password ✨
         </button>
@@ -477,7 +477,7 @@ export default function Vault() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 rounded-2xl bg-primary py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 active:translate-y-1 active:shadow-none transition-all"
+                  className="flex-1 rounded-2xl bg-primary py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 transition-all"
                 >
                   {saving ? 'Saving...' : 'Ready! ✨'}
                 </button>
@@ -513,7 +513,7 @@ export default function Vault() {
                 <button 
                   onClick={() => copyPassword(generatedPassword)} 
                   disabled={!generatedPassword}
-                  className="rounded-xl bg-white border-2 border-black/5 px-4 py-1.5 text-xs font-black text-primary shadow-sm active:translate-y-1 active:shadow-none transition-all"
+                  className="rounded-xl bg-white border-2 border-black/5 px-4 py-1.5 text-xs font-black text-primary shadow-sm transition-all"
                 >
                   Copy ✨
                 </button>
@@ -556,10 +556,10 @@ export default function Vault() {
             </div>
 
             <div className="flex gap-4">
-              <button onClick={() => setShowGenerator(false)} className="flex-1 rounded-2xl border-4 border-black/5 bg-secondary py-4 text-sm font-black active:translate-y-1 active:shadow-none transition-all">
+              <button onClick={() => setShowGenerator(false)} className="flex-1 rounded-2xl border-4 border-black/5 bg-secondary py-4 text-sm font-black transition-all">
                 Close
               </button>
-              <button onClick={generateNewPassword} disabled={genLoading} className="flex-1 rounded-2xl bg-primary py-4 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 active:translate-y-1 active:shadow-none transition-all">
+              <button onClick={generateNewPassword} disabled={genLoading} className="flex-1 rounded-2xl bg-primary py-4 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 transition-all">
                 {genLoading ? 'Magic...' : 'Make Magic! ✨'}
               </button>
             </div>

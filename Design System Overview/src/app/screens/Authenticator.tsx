@@ -174,13 +174,13 @@ export default function Authenticator() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => loadAccounts()}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)] active:translate-y-1 active:shadow-none"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary border-4 border-black/5 shadow-[0_4px_0_rgba(0,0,0,0.05)]"
               >
                 <RefreshCw size={20} className={`text-primary ${loading ? 'animate-spin' : ''}`} />
               </button>
               <button
                 onClick={() => { setShowAddMenu(true); setShowManualForm(false); }}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground border-4 border-black/5 shadow-[0_4px_0_#be185d] active:translate-y-1 active:shadow-none"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground border-4 border-black/5 shadow-[0_4px_0_#be185d]"
               >
                 <Plus size={24} strokeWidth={3} />
               </button>
@@ -285,7 +285,7 @@ export default function Authenticator() {
 
                         <button
                           onClick={() => copyCode(account.id, account.code)}
-                          className={`w-full rounded-2xl border-4 border-black/10 py-4 font-black transition-all active:translate-y-1 active:shadow-none ${
+                          className={`w-full rounded-2xl border-4 border-black/10 py-4 font-black transition-all ${
                             copiedId === account.id 
                               ? 'bg-success text-white shadow-none translate-y-1' 
                               : 'bg-primary text-white shadow-[0_6px_0_#be185d]'
@@ -388,7 +388,7 @@ export default function Authenticator() {
                 <p className="text-sm font-bold text-muted-foreground mb-6">Add your first magic code to get started!</p>
                 <button
                   onClick={() => setShowAddMenu(true)}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] active:translate-y-1 active:shadow-none"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d]"
                 >
                   <Plus size={20} strokeWidth={3} /> Add Account
                 </button>
@@ -500,7 +500,7 @@ export default function Authenticator() {
                   <button
                     type="submit"
                     disabled={adding}
-                    className="flex-1 rounded-2xl bg-primary py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60 active:translate-y-1 active:shadow-none"
+                    className="flex-1 rounded-2xl bg-primary py-3 text-sm font-black text-primary-foreground shadow-[0_8px_0_#be185d] disabled:opacity-60"
                   >
                     {adding ? 'Adding...' : 'Ready! ✨'}
                   </button>

@@ -293,11 +293,6 @@ async def security_summary(user=Depends(get_current_user)):
         "authenticator_accounts": len(auths),
     }
 
-@app.get("/api/monitors")
-async def api_monitors(user=Depends(get_current_user)):
-    async with _DB() as db:
-        return await db.fetchall("SELECT * FROM monitors WHERE user_id=? ORDER BY id DESC", [user["id"]])
-
 @app.get("/api/security/alerts")
 async def security_alerts(user=Depends(get_current_user)):
     s = await security_summary(user)

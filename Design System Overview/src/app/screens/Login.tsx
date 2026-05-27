@@ -51,7 +51,7 @@ export default function Login() {
       <div className="relative z-10 w-full max-w-sm space-y-8">
         {/* Logo Section */}
         <div className="flex flex-col items-center gap-4">
-          <div className="group relative flex h-24 w-24 items-center justify-center rounded-[32px] border-4 border-primary/20 bg-white shadow-[0_12px_0_rgba(139,92,246,0.1)] transition-transform hover:rotate-12 active:translate-y-1 active:shadow-none">
+          <div className="group relative flex h-24 w-24 items-center justify-center rounded-[32px] border-4 border-primary/20 bg-white shadow-[0_12px_0_rgba(139,92,246,0.1)] transition-transform hover:rotate-12">
             <LockKeyhole size={48} className="text-primary animate-bounce" strokeWidth={3} />
             <div className="absolute -right-2 -top-2 h-8 w-8 rounded-full border-4 border-white bg-pink-400 p-1.5 text-white shadow-sm">
               <Sparkles size={16} strokeWidth={3} />
@@ -127,7 +127,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-2xl bg-primary py-4 text-sm font-black text-white shadow-[0_8px_0_#be185d] transition-all hover:shadow-[0_4px_0_#be185d] active:translate-y-1 active:shadow-none disabled:opacity-60"
+              className="w-full rounded-2xl bg-primary py-4 text-sm font-black text-white shadow-[0_8px_0_#be185d] transition-all hover:shadow-[0_4px_0_#be185d] disabled:opacity-60"
             >
               {loading ? 'Entering... ✨' : 'Let\'s Go! 🚀'}
             </button>
