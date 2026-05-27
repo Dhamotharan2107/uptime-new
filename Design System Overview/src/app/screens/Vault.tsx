@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Copy, Database, Eye, EyeOff, Key, KeyRound, Lock, Plus, RefreshCw, Search, ShieldAlert, Star, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Copy, Database, Eye, EyeOff, Key, KeyRound, Lock, Plus, RefreshCw, Search, Send, Share2, ShieldAlert, Star, Trash2, X } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
 type VaultItem = {
@@ -71,6 +71,13 @@ export default function Vault() {
   const [genPw, setGenPw] = useState('');
   const [genLen, setGenLen] = useState(16);
   const [genSymbols, setGenSymbols] = useState(true);
+  const [showShare, setShowShare] = useState(false);
+  const [shareTab, setShareTab] = useState<'text' | 'user'>('text');
+  const [userSearch, setUserSearch] = useState('');
+  const [userResults, setUserResults] = useState<{ id: number; username: string }[]>([]);
+  const [shareTarget, setShareTarget] = useState('');
+  const [shareSending, setShareSending] = useState(false);
+  const [shareMsg, setShareMsg] = useState('');
 
   const load = async (spin = true) => {
     if (spin) setLoading(true);
@@ -159,6 +166,43 @@ export default function Vault() {
 
   useEffect(() => { if (showGen) genPassword(); }, [showGen]);
 
+  const buildShareText = (item: VaultItem) => {
+    const type = getType(item.category);
+    const lbl = fieldLabels(type);
+    const secret = secretValue(item);
+    const lines = [`🔐 *${item.name || 'Vault Entry'}*`];
+    if (item.username) lines.push(`👤 ${lbl.user}: ${item.username}`);
+    if (secret) lines.push(`🔑 ${lbl.secret}: ${secret}`);
+    if (item.url) lines.push(`🌐 ${lbl.url}: ${item.url}`);
+    if (item.notes) lines.push(`📝 Notes: ${item.notes}`);
+    return lines.join('\n');
+  };
+
+  const searchUsers = async (q: string) => {
+    setUserSearch(q);
+    if (q.length < 2) { setUserResults([]); return; }
+    try {
+      const r = await fetch(`/api/users/search?q=${encodeURIComponent(q)}`);
+      if (r.ok) setUserResults(await r.json());
+    } catch {}
+  };
+
+  const sendToUser = async (item: VaultItem) => {
+    if (!shareTarget) return;
+    setShareSending(true); setShareMsg('');
+    try {
+      const r = await fetch(`/api/vault/${item.id}/share-to-user`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: shareTarget }),
+      });
+      const d = await r.json();
+      if (d.ok) { setShareMsg(`✓ Sent to @${shareTarget}`); setShareTarget(''); setUserSearch(''); setUserResults([]); }
+      else setShareMsg(`✗ ${d.error}`);
+    } catch { setShareMsg('✗ Failed to send'); }
+    finally { setShareSending(false); }
+  };
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return items.filter(item => {
@@ -224,6 +268,9 @@ export default function Vault() {
               <div className="flex gap-2">
                 <button onClick={() => openEdit(selected)} className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <RefreshCw size={14} />
+                </button>
+                <button onClick={() => { setShowShare(true); setShareTab('text'); setShareMsg(''); setShareTarget(''); setUserSearch(''); setUserResults([]); }} className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-50 text-green-600">
+                  <Share2 size={14} />
                 </button>
                 <button onClick={() => del(selected.id, selected.name)} className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-500">
                   <Trash2 size={14} />
@@ -434,6 +481,108 @@ export default function Vault() {
               </button>
               <button onClick={genPassword} className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-semibold text-white">Generate</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Share modal */}
+      {showShare && selected && (
+        <div className="fixed inset-0 z-[200] flex items-end bg-black/50 backdrop-blur-sm" onClick={() => setShowShare(false)}>
+          <div className="w-full animate-[slideUp_0.3s_ease-out] rounded-t-[28px] bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-bold">Share</h3>
+                <p className="text-xs text-muted-foreground truncate max-w-[220px]">{selected.name}</p>
+              </div>
+              <button onClick={() => setShowShare(false)} className="rounded-xl bg-secondary p-2 text-muted-foreground"><X size={18} /></button>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex rounded-xl bg-secondary p-1 mb-4">
+              <button onClick={() => setShareTab('text')} className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-colors ${shareTab === 'text' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}>
+                Copy & Share
+              </button>
+              <button onClick={() => setShareTab('user')} className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-colors ${shareTab === 'user' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}>
+                Send to User
+              </button>
+            </div>
+
+            {shareTab === 'text' && (
+              <div className="space-y-3 pb-2">
+                {/* Preview */}
+                <div className="rounded-2xl bg-secondary border border-border p-4 font-mono text-xs text-foreground whitespace-pre-wrap leading-relaxed">
+                  {buildShareText(selected)}
+                </div>
+                {/* Actions */}
+                <button
+                  onClick={async () => { await navigator.clipboard.writeText(buildShareText(selected)); setCopiedField('share'); setTimeout(() => setCopiedField(null), 2000); }}
+                  className={`w-full flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold border transition-colors ${copiedField === 'share' ? 'bg-green-50 border-green-200 text-green-600' : 'bg-secondary border-border text-foreground'}`}
+                >
+                  {copiedField === 'share' ? <><Check size={16} /> Copied!</> : <><Copy size={16} /> Copy all as text</>}
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(buildShareText(selected))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold bg-[#25D366] text-white"
+                >
+                  <Send size={16} /> Share via WhatsApp
+                </a>
+              </div>
+            )}
+
+            {shareTab === 'user' && (
+              <div className="space-y-3 pb-2">
+                <div className="relative">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    value={userSearch}
+                    onChange={e => searchUsers(e.target.value)}
+                    placeholder="Search by username..."
+                    className="w-full rounded-2xl border border-border bg-secondary py-2.5 pl-9 pr-4 text-sm outline-none focus:border-primary"
+                  />
+                </div>
+
+                {/* User results */}
+                {userResults.length > 0 && (
+                  <div className="rounded-2xl border border-border bg-card overflow-hidden">
+                    {userResults.map(u => (
+                      <button
+                        key={u.id}
+                        onClick={() => { setShareTarget(u.username); setUserSearch(u.username); setUserResults([]); }}
+                        className={`w-full flex items-center gap-3 px-4 py-3 text-left text-sm border-b border-border last:border-0 transition-colors ${shareTarget === u.username ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-secondary'}`}
+                      >
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">
+                          {u.username[0].toUpperCase()}
+                        </div>
+                        @{u.username}
+                        {shareTarget === u.username && <Check size={14} className="ml-auto" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {shareTarget && (
+                  <div className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 text-sm text-primary font-semibold">
+                    <Check size={14} /> Sending to @{shareTarget}
+                  </div>
+                )}
+
+                {shareMsg && (
+                  <div className={`rounded-xl px-3 py-2 text-sm font-semibold ${shareMsg.startsWith('✓') ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-500'}`}>
+                    {shareMsg}
+                  </div>
+                )}
+
+                <button
+                  onClick={() => sendToUser(selected)}
+                  disabled={!shareTarget || shareSending}
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary py-3 text-sm font-semibold text-white disabled:opacity-50"
+                >
+                  {shareSending ? 'Sending...' : <><Send size={16} /> Send to @{shareTarget || 'user'}</>}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -478,6 +478,57 @@ async def export_authenticator(user=Depends(get_current_user)):
 async def import_authenticator(request: Request, user=Depends(get_current_user)):
     return await import_backup(request, user)
 
+@app.get("/api/users/search")
+async def search_users(q: str = "", user=Depends(get_current_user)):
+    if len(q.strip()) < 2:
+        return []
+    async with _DB() as db:
+        rows = await db.fetchall(
+            "SELECT id, username FROM users WHERE username LIKE ? AND id != ? LIMIT 10",
+            [f"%{q.strip()}%", user["id"]]
+        )
+    return [{"id": r["id"], "username": r["username"]} for r in rows]
+
+@app.post("/api/vault/{vid}/share-to-user")
+async def share_vault_to_user(vid: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    target_username = (data.get("username") or "").strip()
+    if not target_username:
+        return {"ok": False, "error": "Username required"}
+    async with _DB() as db:
+        item = await db.fetchone("SELECT * FROM vault WHERE id=? AND user_id=?", [vid, user["id"]])
+        if not item:
+            return {"ok": False, "error": "Item not found"}
+        target = await db.fetchone("SELECT * FROM users WHERE username=?", [target_username])
+        if not target:
+            return {"ok": False, "error": "User not found"}
+        if target["id"] == user["id"]:
+            return {"ok": False, "error": "Cannot share with yourself"}
+    f_src = get_vault_key(dict(user))
+    password = decrypt_val(f_src, item.get("password", ""))
+    api_key_val = decrypt_val(f_src, item.get("api_key", ""))
+    target_dict = dict(target)
+    f_tgt = get_vault_key(target_dict)
+    pw_enc = encrypt_val(f_tgt, password)
+    ak_enc = encrypt_val(f_tgt, api_key_val)
+    async with _DB() as db:
+        await db.execute("""
+            INSERT INTO vault (user_id, name, url, username, password, api_key, notes, category, password_changed_at, favorite)
+            VALUES (?,?,?,?,?,?,?,?,?,?)
+        """, [
+            target["id"],
+            f"[Shared] {item.get('name', '')}",
+            item.get("url", ""),
+            item.get("username", ""),
+            pw_enc, ak_enc,
+            f"Shared by {user['username']}. {item.get('notes', '')}".strip(". "),
+            item.get("category", ""),
+            _ts(), 0
+        ])
+        await db.commit()
+    await audit_log(user["id"], "vault_share_user", f"vid={vid} to={target_username}")
+    return {"ok": True}
+
 @app.post("/api/vault/{vid}/share")
 async def create_share_link(vid: int, request: Request, user=Depends(get_current_user)):
     data = await request.json()
