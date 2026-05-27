@@ -3,11 +3,9 @@ import { useNavigate } from 'react-router';
 import {
   Calendar,
   ChevronRight,
-  Lock,
   MessageCircle,
   Moon,
   RefreshCw,
-  Shield,
   Sparkles,
   Sun,
   User,
@@ -28,8 +26,6 @@ export default function Settings() {
   const [showTelegramModal, setShowTelegramModal] = useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
   const [telegramChatId, setTelegramChatId] = useState('');
-  const [pinEnabled, setPinEnabled] = useState(false);
-  const [pinTimeout, setPinTimeout] = useState(5);
   const [telegramStatus, setTelegramStatus] = useState('');
   const [scheduledAlerts, setScheduledAlerts] = useState<any[]>(() => {
     const saved = localStorage.getItem('scheduledAlerts');
@@ -59,8 +55,6 @@ export default function Settings() {
         setUserName(me.username || '');
       }
       setTelegramChatId(settingsJson.telegram_chat_id || '');
-      setPinEnabled(!!settingsJson.pin_enabled);
-      setPinTimeout(settingsJson.pin_timeout_minutes || 5);
       setBotInfo(botJson || { enabled: false, username: null });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load settings');
@@ -122,36 +116,6 @@ export default function Settings() {
           title: userName || 'Account',
           subtitle: 'View your super profile',
           onClick: () => navigate('/profile'),
-        },
-      ],
-    },
-    {
-      title: 'Security',
-      items: [
-        {
-          id: 'pin',
-          icon: Shield,
-          iconColor: 'var(--success)',
-          iconBg: 'rgba(52, 211, 153, 0.18)',
-          title: 'PIN Lock',
-          subtitle: pinEnabled ? 'Enabled' : 'Disabled',
-          onClick: () => saveSetting('pin_enabled', !pinEnabled),
-          showToggle: true,
-          toggleValue: pinEnabled,
-        },
-        {
-          id: 'timeout',
-          icon: Lock,
-          iconColor: 'var(--warning)',
-          iconBg: 'rgba(251, 146, 60, 0.18)',
-          title: 'Auto-lock timeout',
-          subtitle: `${pinTimeout} minutes`,
-          onClick: () => {
-            const val = prompt('Enter timeout in minutes (1-60):', pinTimeout.toString());
-            if (val && !isNaN(parseInt(val))) {
-              saveSetting('pin_timeout_minutes', parseInt(val));
-            }
-          },
         },
       ],
     },
