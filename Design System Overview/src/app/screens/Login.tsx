@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { LockKeyhole, User, Lock, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { User, Lock, Eye, EyeOff } from 'lucide-react';
+import logoUrl from '../../assets/logoData';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -50,18 +51,17 @@ export default function Login() {
 
       <div className="relative z-10 w-full max-w-sm space-y-8">
         {/* Logo Section */}
-        <div className="flex flex-col items-center gap-4">
-          <div className="group relative flex h-24 w-24 items-center justify-center rounded-[32px] border-4 border-primary/20 bg-white shadow-[0_12px_0_rgba(139,92,246,0.1)] transition-transform hover:rotate-12">
-            <LockKeyhole size={48} className="text-primary animate-bounce" strokeWidth={3} />
-            <div className="absolute -right-2 -top-2 h-8 w-8 rounded-full border-4 border-white bg-pink-400 p-1.5 text-white shadow-sm">
-              <Sparkles size={16} strokeWidth={3} />
-            </div>
-          </div>
+        <div className="flex flex-col items-center gap-3">
+          <img
+            src={logoUrl}
+            alt="OpenTrack"
+            className="h-24 w-24 rounded-[28px] object-cover drop-shadow-xl transition-transform hover:scale-105"
+          />
           <div className="text-center space-y-1">
-            <h1 className="text-4xl font-black tracking-tighter text-foreground drop-shadow-sm">
-              Uptime<span className="text-primary">Watch</span>
+            <h1 className="text-3xl font-black tracking-tight text-foreground">
+              OpenTrack <span className="text-primary">Manager</span>
             </h1>
-            <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Super Cute Monitor ✨</p>
+            <p className="text-xs font-medium text-muted-foreground">by OpenDrap</p>
           </div>
         </div>
 
