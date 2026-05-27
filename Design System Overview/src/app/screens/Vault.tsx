@@ -207,14 +207,6 @@ export default function Vault() {
       </div>
 
       <div className="px-4 pt-3 space-y-3">
-        {/* Quick add type row */}
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-          {TYPES.map(t => (
-            <button key={t.id} onClick={() => openAdd(t.id)} className={`flex-shrink-0 flex items-center gap-1.5 rounded-xl ${t.bg} px-3 py-2 text-xs font-semibold ${t.color} border border-current/20`}>
-              <t.icon size={12} /> + {t.label}
-            </button>
-          ))}
-        </div>
 
         {/* Selected item detail panel */}
         {selected && (
