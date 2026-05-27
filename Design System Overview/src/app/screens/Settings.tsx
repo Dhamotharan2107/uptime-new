@@ -33,13 +33,11 @@ export default function Settings() {
   });
   const [botInfo, setBotInfo] = useState<BotInfo>({ enabled: false, username: null });
   const [userName, setUserName] = useState('');
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const load = async (quiet = false) => {
+  const load = async () => {
     try {
-      if (!quiet) setLoading(true);
       const [settingsRes, botRes, meRes] = await Promise.all([
         fetch('/api/settings'),
         fetch('/api/bot-info'),
@@ -58,8 +56,6 @@ export default function Settings() {
       setBotInfo(botJson || { enabled: false, username: null });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load settings');
-    } finally {
-      if (!quiet) setLoading(false);
     }
   };
 
@@ -76,7 +72,7 @@ export default function Settings() {
         body: JSON.stringify({ [key]: value }),
       });
       if (!res.ok) throw new Error('Failed to save');
-      await load(true);
+      await load();
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to save');
     } finally {
@@ -186,15 +182,14 @@ export default function Settings() {
               onClick={() => load()}
               className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_0_#be185d] transition-transform"
             >
-              <RefreshCw size={24} className={loading ? 'animate-spin' : ''} />
+              <RefreshCw size={24} className={saving ? 'animate-spin' : ''} />
             </button>
           </div>
         </section>
 
-        {loading && <div className="rounded-3xl border-4 border-black/5 bg-card/75 p-8 text-center font-bold text-muted-foreground">✨ Setting things up...</div>}
-        {error && !loading && <div className="rounded-3xl border-4 border-destructive/20 bg-destructive/10 p-6 font-bold text-destructive">{error}</div>}
+        {error && <div className="rounded-3xl border-4 border-destructive/20 bg-destructive/10 p-6 font-bold text-destructive">{error}</div>}
 
-        {!loading && !error && settingsSections.map((section) => (
+        {settingsSections.map((section) => (
           <div key={section.title} className="space-y-3">
             <h3 className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{section.title}</h3>
             <div className="overflow-hidden rounded-[32px] border-4 border-black/5 bg-card shadow-[0_12px_0_rgba(0,0,0,0.05)]">
