@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, AlertTriangle, CheckCircle2, ChevronRight, Database, Globe, Key, RefreshCw, Server, ShieldCheck, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router';
+import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import BottomNav from '../components/BottomNav';
 
 type Summary = {
@@ -87,7 +88,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
+    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground animate-[fadeIn_0.4s_ease-out]">
       {/* Header */}
       <div className="px-5 pt-12 md:pt-8 pb-4 flex items-center justify-between border-b border-border/50 md:border-0">
         <div>
@@ -127,15 +128,26 @@ export default function Dashboard() {
                     style={{ width: `${monitors.length > 0 ? (upCount / monitors.length) * 100 : 0}%` }} />
                 </div>
               )}
+              {monitors.length > 0 && (
+                <div className="mt-2 flex items-center justify-center" style={{height: 64}}>
+                  <PieChart width={64} height={64}>
+                    <Pie data={[{name:'Up',value:upCount},{name:'Down',value:downCount||0.001}]} cx={28} cy={28} innerRadius={18} outerRadius={28} paddingAngle={2} dataKey="value" stroke="none">
+                      <Cell fill="#10b981"/>
+                      <Cell fill="#ef4444"/>
+                    </Pie>
+                  </PieChart>
+                </div>
+              )}
             </div>
             {summary && <ScoreRing score={summary.score} />}
           </div>
 
           {/* Quick stats */}
           <div className="grid grid-cols-2 gap-3">
-            {quickStats.map(s => (
+            {quickStats.map((s, i) => (
               <button key={s.label} onClick={() => navigate(s.path)}
-                className="flex items-center gap-3 rounded-2xl bg-card border border-border p-4 text-left transition-all active:scale-[0.98] hover:border-primary/30 hover:shadow-sm">
+                className="flex items-center gap-3 rounded-2xl bg-card border border-border p-4 text-left transition-all active:scale-[0.98] hover:border-primary/30 hover:shadow-sm animate-[slideUp_0.35s_ease-out]"
+                style={{ animationDelay: `${i * 0.05}s` }}>
                 <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.bg}`}>
                   <s.icon size={18} className={s.color} />
                 </div>

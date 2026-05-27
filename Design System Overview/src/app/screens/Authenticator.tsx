@@ -204,7 +204,7 @@ export default function Authenticator() {
           </div>
         )}
 
-        {!loading && filtered.map(account => {
+        {!loading && filtered.map((account, index) => {
           const color = brandColor(account.issuer || account.name || '');
           const initial = (account.name || account.issuer || '?')[0].toUpperCase();
           const urgent = account.remaining <= 5;
@@ -212,7 +212,8 @@ export default function Authenticator() {
           return (
             <div
               key={account.id}
-              className="flex items-center gap-3 rounded-2xl bg-card border border-border px-4 py-3 shadow-sm transition-all active:scale-[0.99]"
+              className="flex items-center gap-3 rounded-2xl bg-card border border-border px-4 py-3 shadow-sm transition-all active:scale-[0.99] animate-[slideUp_0.3s_ease-out]"
+              style={{ animationDelay: `${index * 0.05}s` }}
             >
               {/* Avatar */}
               <div

@@ -870,6 +870,15 @@ async def list_servers(user=Depends(get_current_user)):
     return rows
 
 
+@app.get("/api/servers/{server_id}/projects")
+async def get_server_projects(server_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        row = await db.fetchone("SELECT projects FROM servers WHERE id=? AND user_id=?", [server_id, user["id"]])
+    if not row:
+        raise HTTPException(404, "Not found")
+    return _safe_json(row.get("projects", "[]"), [])
+
+
 @app.delete("/api/servers/{server_id}")
 async def delete_server(server_id: int, user=Depends(get_current_user)):
     async with _DB() as db:
@@ -918,17 +927,18 @@ async def receive_metrics(request: Request):
         disk_growth = float(data.get("disk_growth", 0))
         svc_count = int(data.get("svc_count", 0))
         proj_count = int(data.get("proj_count", 0))
+        projects = json.dumps(data.get("projects", [])[:20])
         now = _ts()
         await db.execute(
             """UPDATE servers SET hostname=?, cpu=?, ram=?, disk=?, last_heartbeat=?,
                ip=?, uptime=?, load_avg=?, os_info=?, docker_count=?,
                nginx_status=?, db_mysql=?, db_postgres=?, db_redis=?,
-               bw_rx=?, bw_tx=?, latency=?, disk_growth=?, svc_count=?, proj_count=?
+               bw_rx=?, bw_tx=?, latency=?, disk_growth=?, svc_count=?, proj_count=?, projects=?
                WHERE id=?""",
             [hostname, cpu, ram, disk, now,
              ip, uptime, load_avg, os_info, docker_count,
              nginx_status, db_mysql, db_postgres, db_redis,
-             bw_rx, bw_tx, latency, disk_growth, svc_count, proj_count,
+             bw_rx, bw_tx, latency, disk_growth, svc_count, proj_count, projects,
              server["id"]]
         )
         await db.commit()
@@ -1012,7 +1022,28 @@ while true; do
   SVC_COUNT="${SVC_COUNT:-0}"
 
   PROJ=0
-  [ -d /var/www ] && PROJ=$(find /var/www -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+  PROJ_JSON="[]"
+  if [ -d /var/www ]; then
+    _pj=""
+    for _d in /var/www/*/; do
+      [ -d "$_d" ] || continue
+      _n=$(basename "$_d")
+      _t="unknown"
+      [ -f "$_d/manage.py" ] && _t="django"
+      if [ "$_t" = "unknown" ]; then
+        { [ -f "$_d/Dockerfile" ] || [ -f "$_d/docker-compose.yml" ] || [ -f "$_d/docker-compose.yaml" ]; } && _t="docker"
+      fi
+      [ "$_t" = "unknown" ] && [ -f "$_d/requirements.txt" ] && _t="python"
+      [ "$_t" = "unknown" ] && [ -f "$_d/package.json" ] && _t="node"
+      [ "$_t" = "unknown" ] && [ -f "$_d/composer.json" ] && _t="php"
+      [ "$_t" = "unknown" ] && [ -f "$_d/go.mod" ] && _t="go"
+      [ "$_t" = "unknown" ] && [ -f "$_d/Gemfile" ] && _t="ruby"
+      [ -n "$_pj" ] && _pj="$_pj,"
+      _pj="$_pj{\"name\":\"$(esc_json "$_n")\",\"type\":\"$_t\"}"
+      PROJ=$((PROJ+1))
+    done
+    PROJ_JSON="[$_pj]"
+  fi
   PROJ="${PROJ:-0}"
 
   # Bandwidth (1-second sample)
@@ -1039,7 +1070,7 @@ while true; do
   DISK_GROWTH=$(( DISK_KB - LAST_KB )); [ $DISK_GROWTH -lt 0 ] && DISK_GROWTH=0
   echo "$DISK_KB" > "$LAST_DISK_FILE"
 
-  PAYLOAD="{\"hostname\":\"$(esc_json "$HOST")\",\"cpu\":$CPU,\"ram\":$RAM,\"disk\":$DISK,\"ip\":\"$(esc_json "$IP")\",\"uptime\":\"$(esc_json "$UPTIME")\",\"load_avg\":\"$(esc_json "$LOAD")\",\"os_info\":\"$(esc_json "$OS")\",\"docker_count\":$DOCKER,\"nginx_status\":\"$NGINX\",\"db_mysql\":\"$MYSQL\",\"db_postgres\":\"$PGRES\",\"db_redis\":\"$REDIS\",\"bw_rx\":$BW_RX,\"bw_tx\":$BW_TX,\"latency\":$LATENCY,\"disk_growth\":$DISK_GROWTH,\"svc_count\":$SVC_COUNT,\"proj_count\":$PROJ}"
+  PAYLOAD="{\"hostname\":\"$(esc_json "$HOST")\",\"cpu\":$CPU,\"ram\":$RAM,\"disk\":$DISK,\"ip\":\"$(esc_json "$IP")\",\"uptime\":\"$(esc_json "$UPTIME")\",\"load_avg\":\"$(esc_json "$LOAD")\",\"os_info\":\"$(esc_json "$OS")\",\"docker_count\":$DOCKER,\"nginx_status\":\"$NGINX\",\"db_mysql\":\"$MYSQL\",\"db_postgres\":\"$PGRES\",\"db_redis\":\"$REDIS\",\"bw_rx\":$BW_RX,\"bw_tx\":$BW_TX,\"latency\":$LATENCY,\"disk_growth\":$DISK_GROWTH,\"svc_count\":$SVC_COUNT,\"proj_count\":$PROJ,\"projects\":$PROJ_JSON}"
 
   curl -sSL -X POST "$BASE_URL/api/metrics" \
     -H "Authorization: Bearer $TOKEN" \

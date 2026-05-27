@@ -1,4 +1,9 @@
 /* Wavy Card Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes float {
   0%, 100% {
     transform: translateY(0px);

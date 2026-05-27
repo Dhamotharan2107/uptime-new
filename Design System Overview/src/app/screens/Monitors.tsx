@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Edit2, Globe, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import BottomNav from '../components/BottomNav';
 
 type Monitor = {
@@ -173,6 +174,49 @@ export default function Monitors() {
             ))}
           </div>
         </section>
+
+        {/* Donut chart */}
+        {monitors.length > 0 && !loading && (
+          <div className="flex items-center justify-center py-4">
+            <div className="relative cursor-pointer">
+              <PieChart width={160} height={160}>
+                <Pie
+                  data={[
+                    { name: 'Up', value: upCount, filter: 'up' },
+                    { name: 'Down', value: downCount, filter: 'down' },
+                    { name: 'Other', value: monitors.length - upCount - downCount, filter: 'all' }
+                  ].filter(d => d.value > 0)}
+                  cx={76} cy={76} innerRadius={44} outerRadius={68}
+                  paddingAngle={3} dataKey="value" stroke="none"
+                  onClick={(entry: any) => setFilter(entry.filter)}
+                >
+                  <Cell fill="#10b981"/>
+                  <Cell fill="#ef4444"/>
+                  <Cell fill="#94a3b8"/>
+                </Pie>
+                <Tooltip formatter={(val, name) => [val, name]} />
+              </PieChart>
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <div className="text-2xl font-black">{monitors.length}</div>
+                <div className="text-[10px] text-muted-foreground">total</div>
+              </div>
+            </div>
+            <div className="ml-4 space-y-2">
+              {[{label:'Up',count:upCount,color:'bg-green-500',f:'up'},{label:'Down',count:downCount,color:'bg-red-500',f:'down'}].map(item => (
+                <button key={item.label} onClick={() => setFilter(item.f)} className="flex items-center gap-2 text-sm hover:opacity-70 transition-opacity">
+                  <div className={`h-3 w-3 rounded-full ${item.color}`}/>
+                  <span className="text-muted-foreground">{item.label}</span>
+                  <span className="font-bold ml-1">{item.count}</span>
+                </button>
+              ))}
+              <button onClick={() => setFilter('all')} className="flex items-center gap-2 text-sm hover:opacity-70 transition-opacity">
+                <div className="h-3 w-3 rounded-full bg-gray-400"/>
+                <span className="text-muted-foreground">All</span>
+                <span className="font-bold ml-1">{monitors.length}</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Filter chips */}
         <div className="flex gap-3 px-2">

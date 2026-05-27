@@ -268,7 +268,7 @@ export default function Vault() {
             <button
               key={item.id}
               onClick={() => { setSelectedId(isSelected ? null : item.id); setShowDetailSecret(false); }}
-              className={`w-full flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all active:scale-[0.99] ${
+              className={`w-full flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all active:scale-[0.99] hover:scale-[1.01] ${
                 isSelected ? 'border-primary/40 bg-primary/5' : 'border-border bg-card'
               }`}
             >
@@ -313,7 +313,7 @@ export default function Vault() {
 
         {/* Mobile detail panel (shown inline above list on mobile) */}
         {selected && (
-          <div className="rounded-2xl border-2 border-primary/30 bg-card shadow-[0_4px_24px_rgba(139,92,246,0.12)] overflow-hidden mb-3 md:mb-0">
+          <div className="rounded-2xl border-2 border-primary/30 bg-card shadow-[0_4px_24px_rgba(139,92,246,0.12)] overflow-hidden mb-3 md:mb-0 animate-[fadeIn_0.25s_ease-out]">
             <div className="flex items-center justify-between px-4 pt-4 pb-2">
               <div className="flex items-center gap-3">
                 <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${TYPES.find(t => t.id === getType(selected.category))?.bg || 'bg-secondary'}`}>

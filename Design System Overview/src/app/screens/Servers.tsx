@@ -80,6 +80,18 @@ function ServerDetailModal({ server, onClose }: { server: ServerData; onClose: (
     ? new Date(server.last_heartbeat).toLocaleString()
     : 'Never';
 
+  const [projects, setProjects] = useState<{name:string;type:string}[]>([]);
+  const [projLoading, setProjLoading] = useState(false);
+  const [showProjects, setShowProjects] = useState(false);
+
+  useEffect(() => {
+    setProjLoading(true);
+    fetch(`/api/servers/${server.id}/projects`)
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { setProjects(Array.isArray(d) ? d : []); setProjLoading(false); })
+      .catch(() => setProjLoading(false));
+  }, [server.id]);
+
   return (
     <div className="fixed inset-0 z-[100] flex items-end bg-black/65" onClick={onClose}>
       <div
@@ -163,7 +175,42 @@ function ServerDetailModal({ server, onClose }: { server: ServerData; onClose: (
             </div>
             <InfoRow label="Docker Containers" value={server.docker_count ?? 0} />
             <InfoRow label="Running Services" value={server.svc_count ?? 0} />
-            <InfoRow label="Projects (/var/www)" value={server.proj_count ?? 0} />
+            <button
+              onClick={() => setShowProjects(v => !v)}
+              className="flex w-full items-center justify-between py-2.5 border-b border-white/5 last:border-0"
+            >
+              <span className="text-sm text-muted">Projects (/var/www)</span>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">{server.proj_count ?? 0}</span>
+                <ChevronRight size={14} className={`text-muted transition-transform ${showProjects ? 'rotate-90' : ''}`} />
+              </div>
+            </button>
+            {showProjects && (
+              <div className="py-2 space-y-1.5">
+                {projLoading && <div className="text-xs text-muted py-2 text-center">Loading...</div>}
+                {!projLoading && projects.length === 0 && <div className="text-xs text-muted py-2 text-center">No projects found</div>}
+                {!projLoading && projects.map((p, i) => {
+                  const typeColors: Record<string, string> = {
+                    django: 'bg-green-500/20 text-green-400',
+                    python: 'bg-blue-500/20 text-blue-400',
+                    docker: 'bg-cyan-500/20 text-cyan-400',
+                    node: 'bg-yellow-500/20 text-yellow-400',
+                    php: 'bg-purple-500/20 text-purple-400',
+                    go: 'bg-teal-500/20 text-teal-400',
+                    ruby: 'bg-red-500/20 text-red-400',
+                    unknown: 'bg-white/10 text-muted',
+                  };
+                  return (
+                    <div key={i} className="flex items-center justify-between rounded-[10px] bg-white/3 px-3 py-2">
+                      <span className="text-sm font-medium truncate mr-2">{p.name}</span>
+                      <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${typeColors[p.type] || typeColors.unknown}`}>
+                        {p.type}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </Section>
 
           {/* Network */}
@@ -325,11 +372,12 @@ export default function Servers() {
 
         {!loading && !error && (
           <div className="space-y-3">
-            {servers.map((s) => (
+            {servers.map((s, i) => (
               <div
                 key={s.id}
                 onClick={() => setSelectedServer(s)}
-                className="cursor-pointer rounded-[18px] border border-white/8 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)] transition-colors hover:border-white/15"
+                className="cursor-pointer rounded-[18px] border border-white/8 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)] transition-all duration-200 hover:border-white/15 animate-[slideUp_0.35s_ease-out]"
+                style={{ animationDelay: `${i * 0.05}s` }}
               >
                 <div className="mb-3 flex items-start gap-3">
                   <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg ${s.is_online ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'}`}>
