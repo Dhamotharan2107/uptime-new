@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { LockKeyhole, Mail, Lock, Eye, EyeOff, User, Sparkles } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, User } from 'lucide-react';
+import logoUrl from '../../assets/logoData';
 
 export default function Register() {
   const navigate = useNavigate();
@@ -56,18 +57,17 @@ export default function Register() {
 
       <div className="relative z-10 w-full max-w-sm space-y-8">
         {/* Logo Section */}
-        <div className="flex flex-col items-center gap-4">
-          <div className="group relative flex h-20 w-20 items-center justify-center rounded-[28px] border-4 border-primary/20 bg-white shadow-[0_10px_0_rgba(139,92,246,0.1)] transition-transform hover:-rotate-12">
-            <LockKeyhole size={40} className="text-primary animate-pulse" strokeWidth={3} />
-            <div className="absolute -left-2 -bottom-2 h-7 w-7 rounded-full border-4 border-white bg-success p-1.5 text-white shadow-sm">
-              <Sparkles size={12} strokeWidth={3} />
-            </div>
-          </div>
-          <div className="text-center">
-            <h1 className="text-3xl font-black tracking-tighter text-foreground drop-shadow-sm">
-              Join <span className="text-primary">Watch</span>
+        <div className="flex flex-col items-center gap-3">
+          <img
+            src={logoUrl}
+            alt="OpenTrack"
+            className="h-24 w-24 rounded-[28px] object-cover drop-shadow-xl transition-transform hover:scale-105"
+          />
+          <div className="text-center space-y-1">
+            <h1 className="text-3xl font-black tracking-tight text-foreground">
+              Join <span className="text-primary">OpenTrack</span>
             </h1>
-            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Start your cute journey! ✨</p>
+            <p className="text-xs font-medium text-muted-foreground">by OpenDrap</p>
           </div>
         </div>
 

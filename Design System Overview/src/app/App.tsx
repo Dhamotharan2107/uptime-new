@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { RouterProvider } from 'react-router';
 import { router } from './routes.tsx';
 import { ThemeProvider } from './context/ThemeContext';
+import PWAInstall from './components/PWAInstall';
 
 const _origFetch = window.fetch.bind(window);
 window.fetch = async (...args) => {
@@ -29,6 +30,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <RouterProvider router={router} />
+      <PWAInstall />
     </ThemeProvider>
   );
 }

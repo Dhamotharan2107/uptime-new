@@ -53,7 +53,7 @@ export default function BottomNav() {
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
                 }`}
               >
-                <Icon size={17} strokeWidth={active ? 2.5 : 1.8} className="flex-shrink-0" />
+                <Icon size={20} strokeWidth={active ? 2.5 : 1.8} className="flex-shrink-0" />
                 <span className={`text-sm flex-1 ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
                 {active && <div className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />}
               </button>
@@ -112,7 +112,7 @@ export default function BottomNav() {
                   : 'bg-card/95 text-muted-foreground border-white/20'
               }`}
             >
-              <Icon size={19} strokeWidth={active ? 2.5 : 1.8} />
+              <Icon size={22} strokeWidth={active ? 2.5 : 1.8} />
             </button>
           );
         })}
