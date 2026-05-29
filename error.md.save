@@ -1,16 +1,101 @@
-Unexpected Application Error!
-Cannot access 'vt' before initialization
-ReferenceError: Cannot access 'vt' before initialization
-    at cG (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:443:63391)
-    at H0 (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:38:17879)
-    at pw (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:44993)
-    at cw (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:40564)
-    at yI (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:40492)
-    at Uf (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:40345)
-    at m1 (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:36604)
-    at ow (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:35552)
-    at B (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:25:1663)
-    at MessagePort.Y (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:25:2042)
-💿 Hey developer 👋
 
-You can provide a way better UX than this when your app throws errors by providing your own ErrorBoundary or errorElement prop on your route.
+  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
+asyncpg.exceptions.DataError: invalid input for query argument $9: datetime.datetime(2026, 5, 29, 8, 15, 45... (expected str, got datetime)
+INFO:     10.16.3.80:57232 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     10.16.37.205:47781 - "GET /api/vault HTTP/1.1" 200 OK
+INFO:     10.16.40.242:13490 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     10.16.47.7:45565 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     10.16.37.205:58886 - "GET /api/vault HTTP/1.1" 200 OK
+INFO:     10.16.37.205:58886 - "GET /api/vault HTTP/1.1" 200 OK
+INFO:     10.16.37.205:58886 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     10.16.3.80:1124 - "GET /workbox-e4022e15.js HTTP/1.1" 200 OK
+INFO:     10.16.37.205:44720 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     10.16.40.242:36758 - "GET /workbox-e4022e15.js HTTP/1.1" 200 OK
+INFO:     10.16.37.205:27130 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.40.242:53778 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.47.7:36112 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:63775 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.47.7:36112 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:7757 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:63775 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:7757 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.40.242:52577 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.37.205:25409 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:43046 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.37.205:48340 - "POST /api/vault HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "asyncpg/protocol/prepared_stmt.pyx", line 175, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
+  File "asyncpg/protocol/codecs/base.pyx", line 251, in asyncpg.protocol.protocol.Codec.encode
+  File "asyncpg/protocol/codecs/base.pyx", line 153, in asyncpg.protocol.protocol.Codec.encode_scalar
+  File "asyncpg/pgproto/codecs/text.pyx", line 29, in asyncpg.pgproto.pgproto.text_encode
+  File "asyncpg/pgproto/codecs/text.pyx", line 12, in asyncpg.pgproto.pgproto.as_pg_string_and_size
+TypeError: expected str, got datetime
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 415, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1159, in __call__
+    await super().__call__(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 680, in app
+    await route.handle(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 134, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 120, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 674, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 328, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/main.py", line 1163, in add_vault
+    await db.execute("""
+  File "/app/db.py", line 125, in execute
+    return await self._conn.execute(sql, *_pg_params(params))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 357, in execute
+    _, status, _ = await self._execute(
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1873, in _execute
+    result, _ = await self.__execute(
+                ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 1970, in __execute
+    result, stmt = await self._do_execute(
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 2033, in _do_execute
+    result = await executor(stmt, None)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "asyncpg/protocol/protocol.pyx", line 184, in bind_execute
+  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
+asyncpg.exceptions.DataError: invalid input for query argument $9: datetime.datetime(2026, 5, 29, 8, 48, 52... (expected str, got datetime)
+ 

@@ -73,7 +73,7 @@ async def init_db():
                 api_key TEXT DEFAULT '',
                 notes TEXT DEFAULT '',
                 category TEXT DEFAULT '',
-                password_changed_at TEXT DEFAULT '',
+                password_changed_at TIMESTAMP,
                 favorite INTEGER DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY(user_id) REFERENCES users(id)
@@ -212,6 +212,14 @@ async def init_db():
                     await db.execute(f"ALTER TABLE servers ADD COLUMN IF NOT EXISTS {col} {typ}")
                 except:
                     pass
+            # Migrate password_changed_at from TEXT to TIMESTAMP if it exists as TEXT
+            try:
+                await db.execute("""
+                    ALTER TABLE vault ALTER COLUMN password_changed_at
+                    TYPE TIMESTAMP USING NULLIF(password_changed_at, '')::TIMESTAMP
+                """)
+            except:
+                pass
         elif DRIVER == "sqlite":
             for col, typ in _server_new_cols:
                 try:
