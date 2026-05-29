@@ -24,7 +24,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png', 'pwa-192.png'],
+      includeAssets: ['apple-touch-icon.png', 'pwa-192.png', 'pwa-512.png', 'pwa-maskable-512.png'],
       manifest: {
         name: 'OpenTrack Manager',
         short_name: 'OpenTrack',
@@ -42,8 +42,13 @@ export default defineConfig({
             type: 'image/png',
           },
           {
-            src: 'pwa-192.png',
-            sizes: '192x192',
+            src: 'pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+          },
+          {
+            src: 'pwa-maskable-512.png',
+            sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
           },

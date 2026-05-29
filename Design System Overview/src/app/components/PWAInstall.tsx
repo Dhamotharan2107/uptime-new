@@ -56,7 +56,7 @@ export default function PWAInstall() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-24 left-4 right-4 z-[150] md:hidden">
+    <div className="fixed bottom-24 left-4 right-4 z-[150]">
       <div className="rounded-2xl border border-primary/20 bg-card shadow-[0_8px_32px_rgba(139,92,246,0.2)] overflow-hidden">
         <div className="flex items-center gap-3 px-4 py-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">

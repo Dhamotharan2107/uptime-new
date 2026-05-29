@@ -1372,3 +1372,11 @@ async def resolve_incident(incident_id: int, request: Request, user=Depends(get_
         )
         await db.commit()
     return {"ok": True}
+
+
+@app.get("/{full_path:path}")
+async def serve_static_or_frontend(full_path: str):
+    static_file = FRONTEND_DIST / full_path
+    if static_file.is_file():
+        return FileResponse(str(static_file))
+    return _frontend_response()
