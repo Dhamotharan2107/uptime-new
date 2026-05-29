@@ -63,22 +63,8 @@ function SiteFavicon({ url, type }: { url?: string; type: VaultType }) {
   );
 }
 
-function PasswordStrengthBar({ password }: { password: string }) {
-  const [strength, setStrength] = useState<{ score: number; label: string; color: string } | null>(null);
-  useEffect(() => {
-    if (!password) { setStrength(null); return; }
-    const t = setTimeout(async () => {
-      try {
-        const r = await fetch('/api/password/strength', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password }),
-        });
-        if (r.ok) setStrength(await r.json());
-      } catch {}
-    }, 250);
-    return () => clearTimeout(t);
-  }, [password]);
-  if (!password || !strength) return null;
+function PasswordStrengthBar({ strength }: { strength: { score: number; label: string; color: string } | null }) {
+  if (!strength) return null;
   return (
     <div className="mt-1.5 space-y-0.5">
       <div className="h-1 w-full rounded-full bg-secondary overflow-hidden">
@@ -134,6 +120,7 @@ export default function Vault() {
   const [shareSending, setShareSending] = useState(false);
   const [shareMsg, setShareMsg] = useState('');
   const [detailStrength, setDetailStrength] = useState<{ score: number; label: string; color: string } | null>(null);
+  const [formStrength, setFormStrength] = useState<{ score: number; label: string; color: string } | null>(null);
 
   const load = async (spin = true) => {
     if (spin) setLoading(true);
@@ -230,6 +217,21 @@ export default function Vault() {
       body: JSON.stringify({ password: pw }),
     }).then(r => r.ok ? r.json() : null).then(d => d && setDetailStrength(d)).catch(() => {});
   }, [selected?.id]);
+
+  useEffect(() => {
+    const pw = form.category === 'api_key' || form.category === 'token' ? form.api_key : form.password;
+    if (!pw) { setFormStrength(null); return; }
+    const timer = setTimeout(async () => {
+      try {
+        const r = await fetch('/api/password/strength', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pw }),
+        });
+        if (r.ok) setFormStrength(await r.json());
+      } catch {}
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [form.password, form.api_key, form.category]);
 
   const buildShareText = (item: VaultItem) => {
     const type = getType(item.category);
@@ -557,7 +559,7 @@ export default function Vault() {
                     {showSecret ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
-                <PasswordStrengthBar password={form.category === 'api_key' || form.category === 'token' ? form.api_key : form.password} />
+                <PasswordStrengthBar strength={formStrength} />
               </div>
               {form.category === 'database' && (
                 <div>

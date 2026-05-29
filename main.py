@@ -1379,5 +1379,8 @@ async def resolve_incident(incident_id: int, request: Request, user=Depends(get_
 async def serve_static_or_frontend(full_path: str):
     static_file = FRONTEND_DIST / full_path
     if static_file.is_file():
+        # Service worker files must never be cached so browsers always get the latest version
+        if full_path in ("sw.js", "registerSW.js"):
+            return FileResponse(str(static_file), headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         return FileResponse(str(static_file))
     return _frontend_response()
