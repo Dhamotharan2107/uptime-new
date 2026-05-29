@@ -1,28 +1,29 @@
+===== Application Startup at 2026-05-29 09:32:29 =====
 
-  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-asyncpg.exceptions.DataError: invalid input for query argument $9: datetime.datetime(2026, 5, 29, 8, 15, 45... (expected str, got datetime)
-INFO:     10.16.3.80:57232 - "GET /favicon.ico HTTP/1.1" 200 OK
-INFO:     10.16.37.205:47781 - "GET /api/vault HTTP/1.1" 200 OK
-INFO:     10.16.40.242:13490 - "GET /sw.js HTTP/1.1" 200 OK
-INFO:     10.16.47.7:45565 - "GET /favicon.ico HTTP/1.1" 200 OK
-INFO:     10.16.37.205:58886 - "GET /api/vault HTTP/1.1" 200 OK
-INFO:     10.16.37.205:58886 - "GET /api/vault HTTP/1.1" 200 OK
-INFO:     10.16.37.205:58886 - "GET /sw.js HTTP/1.1" 200 OK
-INFO:     10.16.3.80:1124 - "GET /workbox-e4022e15.js HTTP/1.1" 200 OK
-INFO:     10.16.37.205:44720 - "GET /sw.js HTTP/1.1" 200 OK
-INFO:     10.16.40.242:36758 - "GET /workbox-e4022e15.js HTTP/1.1" 200 OK
-INFO:     10.16.37.205:27130 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.40.242:53778 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.47.7:36112 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.3.80:63775 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.47.7:36112 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.3.80:7757 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.3.80:63775 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.3.80:7757 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.40.242:52577 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.37.205:25409 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.3.80:43046 - "POST /api/password/strength HTTP/1.1" 200 OK
-INFO:     10.16.37.205:48340 - "POST /api/vault HTTP/1.1" 500 Internal Server Error
+INFO:     Started server process [7]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
+Telegram bot @gspnew_bot running
+INFO:     10.16.3.80:65263 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     10.16.3.80:58263 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     10.16.37.205:56083 - "GET /api/vault HTTP/1.1" 200 OK
+INFO:     10.16.3.80:57084 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     10.16.37.205:56083 - "GET /workbox-e4022e15.js HTTP/1.1" 200 OK
+INFO:     10.16.47.7:1723 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:17756 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:17756 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.37.205:24248 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:17756 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:9044 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.47.7:56270 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:9044 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:17756 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.47.7:56270 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.3.80:9044 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.37.205:6111 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.40.242:36315 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.47.7:44333 - "POST /api/vault HTTP/1.1" 500 Internal Server Error
 ERROR:    Exception in ASGI application
 Traceback (most recent call last):
   File "asyncpg/protocol/prepared_stmt.pyx", line 175, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
@@ -97,5 +98,5 @@ Traceback (most recent call last):
              ^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "asyncpg/protocol/protocol.pyx", line 184, in bind_execute
   File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
-asyncpg.exceptions.DataError: invalid input for query argument $9: datetime.datetime(2026, 5, 29, 8, 48, 52... (expected str, got datetime)
+asyncpg.exceptions.DataError: invalid input for query argument $9: datetime.datetime(2026, 5, 29, 9, 34, 6) (expected str, got datetime)
  
