@@ -634,7 +634,7 @@ export default function Vault() {
       {selected && (
         <div className="md:hidden fixed inset-0 z-[150] flex items-end bg-black/60 backdrop-blur-sm" onClick={() => { setSelectedId(null); setShowDetailSecret(false); }}>
           <div
-            className="w-full max-h-[88vh] overflow-y-auto animate-[slideUp_0.3s_ease-out] rounded-t-[32px] bg-card shadow-2xl"
+            className="w-full max-h-[88vh] overflow-y-auto animate-[sheetUp_0.4s_cubic-bezier(0.32,0.72,0,1)] rounded-t-[32px] bg-card shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             {/* Gradient header */}
@@ -748,7 +748,7 @@ export default function Vault() {
       {showModal && (
         <div className="fixed inset-0 z-[200] flex items-end bg-black/60 backdrop-blur-sm" onClick={() => setShowModal(false)}>
           <div
-            className="w-full max-h-[92vh] overflow-y-auto animate-[slideUp_0.3s_ease-out] rounded-t-[32px] bg-card p-6 shadow-2xl"
+            className="w-full max-h-[92vh] overflow-y-auto animate-[sheetUp_0.4s_cubic-bezier(0.32,0.72,0,1)] rounded-t-[32px] bg-card p-6 shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             {/* Handle bar */}
@@ -886,7 +886,7 @@ export default function Vault() {
       {/* ── Password generator ── */}
       {showGen && (
         <div className="fixed inset-0 z-[200] flex items-end bg-black/60 backdrop-blur-sm" onClick={() => setShowGen(false)}>
-          <div className="w-full animate-[slideUp_0.3s_ease-out] rounded-t-[32px] bg-card p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="w-full animate-[sheetUp_0.4s_cubic-bezier(0.32,0.72,0,1)] rounded-t-[32px] bg-card p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-border" />
             <div className="mb-5 flex items-center justify-between">
               <div>
@@ -953,7 +953,7 @@ export default function Vault() {
       {/* ── Share modal ── */}
       {showShare && selected && (
         <div className="fixed inset-0 z-[200] flex items-end bg-black/60 backdrop-blur-sm" onClick={() => setShowShare(false)}>
-          <div className="w-full animate-[slideUp_0.3s_ease-out] rounded-t-[32px] bg-card p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="w-full animate-[sheetUp_0.4s_cubic-bezier(0.32,0.72,0,1)] rounded-t-[32px] bg-card p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-border" />
             <div className="mb-4 flex items-center justify-between">
               <div>
