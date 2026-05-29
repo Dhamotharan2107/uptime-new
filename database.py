@@ -212,12 +212,18 @@ async def init_db():
                     await db.execute(f"ALTER TABLE servers ADD COLUMN IF NOT EXISTS {col} {typ}")
                 except:
                     pass
-            # Migrate password_changed_at from TEXT to TIMESTAMP if it exists as TEXT
+            # Migrate password_changed_at from TEXT to TIMESTAMP (two steps: drop default, then retype)
             try:
-                await db.execute("""
-                    ALTER TABLE vault ALTER COLUMN password_changed_at
-                    TYPE TIMESTAMP USING NULLIF(password_changed_at, '')::TIMESTAMP
-                """)
+                await db.execute(
+                    "ALTER TABLE vault ALTER COLUMN password_changed_at DROP DEFAULT"
+                )
+            except:
+                pass
+            try:
+                await db.execute(
+                    "ALTER TABLE vault ALTER COLUMN password_changed_at"
+                    " TYPE TIMESTAMP USING NULLIF(password_changed_at, '')::TIMESTAMP"
+                )
             except:
                 pass
         elif DRIVER == "sqlite":
