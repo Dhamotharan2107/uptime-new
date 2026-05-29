@@ -1,131 +1,16 @@
-INFO:     Started server process [7]
-INFO:     Waiting for application startup.
-INFO:     Application startup complete.
-INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
-INFO:     10.16.25.130:51624 - "GET /?logs=container HTTP/1.1" 200 OK
-INFO:     10.16.4.224:59714 - "GET /api/monitors HTTP/1.1" 423 Locked
-Telegram bot @ running
-INFO:     10.16.46.186:37493 - "GET /api/me HTTP/1.1" 423 Locked
-INFO:     10.16.25.130:55726 - "GET /api/security/alerts HTTP/1.1" 423 Locked
-INFO:     10.16.5.171:32961 - "GET /api/security/summary HTTP/1.1" 423 Locked
-INFO:     10.16.4.224:53326 - "GET /api/monitors HTTP/1.1" 423 Locked
-INFO:     10.16.17.88:54755 - "GET /api/monitors HTTP/1.1" 423 Locked
+Unexpected Application Error!
+Cannot access 'vt' before initialization
+ReferenceError: Cannot access 'vt' before initialization
+    at cG (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:443:63391)
+    at H0 (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:38:17879)
+    at pw (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:44993)
+    at cw (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:40564)
+    at yI (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:40492)
+    at Uf (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:40345)
+    at m1 (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:36604)
+    at ow (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:40:35552)
+    at B (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:25:1663)
+    at MessagePort.Y (https://opentrack-manager.hf.space/assets/index-Dv_BcpYS.js:25:2042)
+💿 Hey developer 👋
 
-
-
-Logs
-
-build
-container
-
-Logs Endpoint
-
-
-
-
-Copy
-===== Build Queued at 2026-05-27 07:07:02 / Commit SHA: 36bb535 =====
-
---> FROM docker.io/library/node:22-slim@sha256:7af03b14a13c8cdd38e45058fd957bf00a72bbe17feac43b1c15a689c029c732
-DONE 0.0s
-
---> FROM docker.io/library/python:3.11-slim@sha256:a3ab0b966bc4e91546a033e22093cb840908979487a9fc0e6e38295747e49ac0
-DONE 0.0s
-
---> COPY requirements.txt .
-CACHED
-
---> WORKDIR /app
-CACHED
-
---> WORKDIR /workspace
-CACHED
-
---> Restoring cache
-
-
---> RUN pip install --no-cache-dir -r requirements.txt
-CACHED
-
---> Restoring cache
-DONE 2.0s
-
---> WORKDIR /workspace
-CACHED
-
---> Restoring cache
-DONE 2.0s
-
---> RUN pip install --no-cache-dir -r requirements.txt
-CACHED
-
---> Restoring cache
-DONE 2.5s
-
---> COPY . .
-DONE 0.0s
-
---> WORKDIR /workspace
-CACHED
-
---> Restoring cache
-DONE 2.6s
-
---> COPY . .
-DONE 0.0s
-
---> RUN npm install --prefix "Design System Overview" --legacy-peer-deps && npm run build --prefix "Design System Overview" && mkdir -p /tmp/frontend-dist && cp -r "Design System Overview/dist/." /tmp/frontend-dist/
-npm warn EBADENGINE Unsupported engine {
-npm warn EBADENGINE   package: '@zxing/library@0.23.0',
-npm warn EBADENGINE   required: { node: '>= 24.0.0' },
-npm warn EBADENGINE   current: { node: 'v22.22.3', npm: '10.9.8' }
-npm warn EBADENGINE }
-npm warn deprecated recharts@2.15.2: 1.x and 2.x branches are no longer active. Bump to Recharts v3 to receive latest features and bugfixes. See https://github.com/recharts/recharts/wiki/3.0-migration-guide
-
-added 290 packages, and audited 291 packages in 11s
-
-36 packages are looking for funding
-  run `npm fund` for details
-
-1 high severity vulnerability
-
-To address all issues, run:
-  npm audit fix --force
-
-Run `npm audit` for details.
-npm notice
-npm notice New major version of npm available! 10.9.8 -> 11.15.0
-npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.15.0
-npm notice To update run: npm install -g npm@11.15.0
-npm notice
-
-> @figma/my-make-file@0.0.1 build
-> vite build
-
-vite v6.3.5 building for production...
-transforming...
-✓ 1652 modules transformed.
-rendering chunks...
-computing gzip size...
-dist/index.html                   0.51 kB │ gzip:   0.32 kB
-dist/assets/index-BYAMAYpW.css  143.31 kB │ gzip:  22.00 kB
-dist/assets/index-C27R3OjQ.js   735.17 kB │ gzip: 211.42 kB
-
-(!) Some chunks are larger than 500 kB after minification. Consider:
-- Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 4.22s
-DONE 15.6s
-
---> COPY --from=frontend /tmp/frontend-dist /app/frontend/dist
-DONE 0.0s
-
---> RUN mkdir -p static templates
-DONE 0.1s
-
---> Pushing image
-DONE 0.7s
-
---> Exporting cache
-DONE 10.5s
+You can provide a way better UX than this when your app throws errors by providing your own ErrorBoundary or errorElement prop on your route.
