@@ -201,6 +201,10 @@ async def init_db():
             ("svc_count", "INTEGER DEFAULT 0"),
             ("proj_count", "INTEGER DEFAULT 0"),
             ("projects", "TEXT DEFAULT '[]'"),
+            ("ram_alerted", "INTEGER DEFAULT 0"),
+            ("cpu_alerted", "INTEGER DEFAULT 0"),
+            ("disk_alerted", "INTEGER DEFAULT 0"),
+            ("offline_alerted", "INTEGER DEFAULT 0"),
         ]
         if DRIVER == "postgres":
             for col, typ in _server_new_cols:

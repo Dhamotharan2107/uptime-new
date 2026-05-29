@@ -126,6 +126,90 @@ async def monitor_worker():
       print(f"Worker error: {e}")
     await asyncio.sleep(15)
 
+RAM_ALERT  = 85   # % threshold to alert
+CPU_ALERT  = 90
+DISK_ALERT = 90
+OFFLINE_MINUTES = 5
+
+async def server_alert_worker():
+    while True:
+        try:
+            async with _DB() as db:
+                servers = await db.fetchall("""
+                    SELECT s.*, u.telegram_chat_id
+                    FROM servers s JOIN users u ON s.user_id=u.id
+                """)
+            now = datetime.now(UTC)
+            for s in servers:
+                chat_id = s.get("telegram_chat_id") or ""
+                if not chat_id:
+                    continue
+                host = s.get("hostname") or f"Server #{s['id']}"
+                last_hb = s.get("last_heartbeat")
+
+                # ── Offline detection ──────────────────────────────────────
+                offline = False
+                if last_hb:
+                    try:
+                        lhb = datetime.strptime(last_hb, "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
+                        offline = (now - lhb).total_seconds() > OFFLINE_MINUTES * 60
+                    except:
+                        pass
+
+                async with _DB() as db:
+                    if offline and not s.get("offline_alerted"):
+                        await send_telegram(BOT_TOKEN, chat_id,
+                            f"🔴 *Server Offline*\n🖥 `{host}`\n⏱ No heartbeat for {OFFLINE_MINUTES}+ minutes\n🕐 {now.strftime('%Y-%m-%d %H:%M:%S')}")
+                        await db.execute("UPDATE servers SET offline_alerted=1 WHERE id=?", [s["id"]])
+                        await db.commit()
+                    elif not offline and s.get("offline_alerted"):
+                        await send_telegram(BOT_TOKEN, chat_id,
+                            f"✅ *Server Back Online*\n🖥 `{host}`\n💡 Heartbeat restored")
+                        await db.execute("UPDATE servers SET offline_alerted=0 WHERE id=?", [s["id"]])
+                        await db.commit()
+
+                if offline:
+                    continue  # skip metric alerts while offline
+
+                ram  = float(s.get("ram")  or 0)
+                cpu  = float(s.get("cpu")  or 0)
+                disk = float(s.get("disk") or 0)
+
+                async with _DB() as db:
+                    # ── RAM alert ──────────────────────────────────────────
+                    if ram >= RAM_ALERT and not s.get("ram_alerted"):
+                        await send_telegram(BOT_TOKEN, chat_id,
+                            f"⚠️ *High RAM Usage*\n🖥 `{host}`\n💾 RAM: *{ram:.0f}%*\nConsider restarting services or adding memory.")
+                        await db.execute("UPDATE servers SET ram_alerted=1 WHERE id=?", [s["id"]])
+                        await db.commit()
+                    elif ram < 75 and s.get("ram_alerted"):
+                        await db.execute("UPDATE servers SET ram_alerted=0 WHERE id=?", [s["id"]])
+                        await db.commit()
+
+                    # ── CPU alert ──────────────────────────────────────────
+                    if cpu >= CPU_ALERT and not s.get("cpu_alerted"):
+                        await send_telegram(BOT_TOKEN, chat_id,
+                            f"⚠️ *High CPU Usage*\n🖥 `{host}`\n⚡ CPU: *{cpu:.0f}%*\nLoad avg: {s.get('load_avg','?')}")
+                        await db.execute("UPDATE servers SET cpu_alerted=1 WHERE id=?", [s["id"]])
+                        await db.commit()
+                    elif cpu < 80 and s.get("cpu_alerted"):
+                        await db.execute("UPDATE servers SET cpu_alerted=0 WHERE id=?", [s["id"]])
+                        await db.commit()
+
+                    # ── Disk alert ─────────────────────────────────────────
+                    if disk >= DISK_ALERT and not s.get("disk_alerted"):
+                        await send_telegram(BOT_TOKEN, chat_id,
+                            f"⚠️ *High Disk Usage*\n🖥 `{host}`\n💿 Disk: *{disk:.0f}%*\nClean up or expand storage soon.")
+                        await db.execute("UPDATE servers SET disk_alerted=1 WHERE id=?", [s["id"]])
+                        await db.commit()
+                    elif disk < 80 and s.get("disk_alerted"):
+                        await db.execute("UPDATE servers SET disk_alerted=0 WHERE id=?", [s["id"]])
+                        await db.commit()
+        except Exception as e:
+            print(f"Server alert worker error: {e}")
+        await asyncio.sleep(60)
+
+
 async def process_monitor(m: dict):
   if in_maintenance(m):
     return

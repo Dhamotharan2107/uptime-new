@@ -14,7 +14,7 @@ from datetime import datetime, UTC, timedelta
 from cryptography.fernet import Fernet
 from database import init_db
 from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw
-from monitors import monitor_worker, send_telegram
+from monitors import monitor_worker, send_telegram, server_alert_worker
 from captcha import generate as gen_captcha
 from db import _DB
 import pyotp, qrcode, io
@@ -37,6 +37,7 @@ if FRONTEND_ASSETS.exists():
 async def startup():
     await init_db()
     asyncio.create_task(monitor_worker())
+    asyncio.create_task(server_alert_worker())
     from bot import poll_bot
     asyncio.create_task(poll_bot())
     asyncio.create_task(note_reminder_worker())
