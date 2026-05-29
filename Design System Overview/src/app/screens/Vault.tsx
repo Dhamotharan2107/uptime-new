@@ -414,7 +414,7 @@ export default function Vault() {
             return (
               <button
                 key={item.id}
-                onClick={() => { setSelectedId(isSelected ? null : item.id); setShowDetailSecret(false); }}
+                onClick={() => { setSelectedId(item.id); setShowDetailSecret(false); }}
                 className={`w-full group flex items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 ${
                   isSelected
                     ? `border-transparent bg-card ring-2 ${typeInfo.ring} shadow-lg`
@@ -483,8 +483,8 @@ export default function Vault() {
           </button>
         </div>
 
-        {/* Right: detail panel */}
-        <div className="md:order-2 md:sticky md:top-4">
+        {/* Right: detail panel — desktop only */}
+        <div className="hidden md:block md:order-2 md:sticky md:top-4">
 
           {selected && (
             <div className="rounded-3xl overflow-hidden shadow-[0_12px_48px_rgba(0,0,0,0.18)] mb-3 md:mb-0 animate-[fadeIn_0.2s_ease-out]">
@@ -629,6 +629,120 @@ export default function Vault() {
           )}
         </div>
       </div>
+
+      {/* ── Mobile detail sheet ── */}
+      {selected && (
+        <div className="md:hidden fixed inset-0 z-[150] flex items-end bg-black/60 backdrop-blur-sm" onClick={() => { setSelectedId(null); setShowDetailSecret(false); }}>
+          <div
+            className="w-full max-h-[88vh] overflow-y-auto animate-[slideUp_0.3s_ease-out] rounded-t-[32px] bg-card shadow-2xl"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Gradient header */}
+            <div className={`relative px-5 pt-5 pb-6 ${selectedTypeInfo.gradient} overflow-hidden rounded-t-[32px]`}>
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/30" />
+              <div className="absolute -right-6 -bottom-6 opacity-[0.08]">
+                <selectedTypeInfo.icon size={120} strokeWidth={1.2} className="text-white" />
+              </div>
+              <button
+                onClick={() => { setSelectedId(null); setShowDetailSecret(false); }}
+                className="absolute top-4 right-4 flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/35 transition-colors"
+              >
+                <X size={14} />
+              </button>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 mb-3 backdrop-blur-sm">
+                <selectedTypeInfo.icon size={10} className="text-white" />
+                <span className="text-[10px] font-black text-white uppercase tracking-widest">{selectedTypeInfo.label}</span>
+              </div>
+              <div className="flex items-start gap-2 mb-0.5">
+                <h3 className="text-[22px] font-black text-white leading-tight break-all">{selected.name || 'Unnamed'}</h3>
+                {selected.favorite && <Star size={16} className="fill-amber-300 text-amber-300 shrink-0 mt-1" />}
+              </div>
+              {selected.username && <p className="text-sm text-white/70 truncate">{selected.username}</p>}
+              <div className="flex gap-2 mt-5">
+                <button onClick={() => { setSelectedId(null); openEdit(selected); }} className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white/20 hover:bg-white/30 py-2.5 text-xs font-black text-white transition-colors">
+                  <RefreshCw size={12} /> Edit
+                </button>
+                <button
+                  onClick={() => { setSelectedId(null); setTimeout(() => { setShowShare(true); setShareTab('text'); setShareMsg(''); setShareTarget(''); setUserSearch(''); setUserResults([]); }, 50); }}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white/20 hover:bg-white/30 py-2.5 text-xs font-black text-white transition-colors"
+                >
+                  <Share2 size={12} /> Share
+                </button>
+                <button
+                  onClick={() => { del(selected.id, selected.name); }}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-red-500/40 hover:bg-red-500/60 py-2.5 text-xs font-black text-white transition-colors"
+                >
+                  <Trash2 size={12} /> Delete
+                </button>
+              </div>
+            </div>
+
+            {/* Fields */}
+            <div className="px-4 py-4 space-y-2.5 pb-10">
+              {secretValue(selected) && (
+                <div className="rounded-2xl border-2 border-primary/20 bg-primary/5 overflow-hidden">
+                  <div className="flex items-center justify-between px-3 pt-3 pb-1">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-primary">{selectedLabels.secret}</span>
+                    <div className="flex gap-1">
+                      <button onClick={() => setShowDetailSecret(v => !v)} className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+                        {showDetailSecret ? <EyeOff size={13} /> : <Eye size={13} />}
+                      </button>
+                      <button
+                        onClick={() => copy(secretValue(selected), 'secret')}
+                        className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${copiedField === 'secret' ? 'bg-green-100 text-green-600' : 'bg-primary/10 text-primary hover:bg-primary/20'}`}
+                      >
+                        {copiedField === 'secret' ? <Check size={13} /> : <Copy size={13} />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="px-3 pb-3 font-mono text-sm font-semibold text-foreground break-all cursor-pointer" onClick={() => showDetailSecret && copy(secretValue(selected), 'secret')}>
+                    {showDetailSecret ? secretValue(selected) : '•'.repeat(Math.min(secretValue(selected).length, 28))}
+                  </div>
+                </div>
+              )}
+              {detailStrength && (
+                <div className="rounded-xl px-3 py-2.5 flex items-center justify-between" style={{ border: `1px solid ${detailStrength.color}40`, backgroundColor: `${detailStrength.color}10` }}>
+                  <span className="text-xs font-bold" style={{ color: detailStrength.color }}>{detailStrength.label}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="h-1.5 w-28 rounded-full bg-secondary overflow-hidden">
+                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${detailStrength.score}%`, backgroundColor: detailStrength.color }} />
+                    </div>
+                    <span className="text-[10px] text-muted-foreground tabular-nums">{detailStrength.score}/100</span>
+                  </div>
+                </div>
+              )}
+              {selected.username && (
+                <div className="flex items-center justify-between rounded-xl bg-secondary px-3 py-2.5">
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-0.5">{selectedLabels.user}</div>
+                    <div className="text-sm font-semibold text-foreground truncate">{selected.username}</div>
+                  </div>
+                  <button onClick={() => copy(selected.username || '', 'user')} className={`ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${copiedField === 'user' ? 'bg-green-100 text-green-600' : 'bg-card text-muted-foreground hover:text-foreground'}`}>
+                    {copiedField === 'user' ? <Check size={13} /> : <Copy size={13} />}
+                  </button>
+                </div>
+              )}
+              {selected.url && (
+                <div className="flex items-center justify-between rounded-xl bg-secondary px-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-0.5">{selectedLabels.url}</div>
+                    <div className="text-sm text-foreground truncate">{selected.url}</div>
+                  </div>
+                  <button onClick={() => copy(selected.url || '', 'url')} className={`ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${copiedField === 'url' ? 'bg-green-100 text-green-600' : 'bg-card text-muted-foreground hover:text-foreground'}`}>
+                    {copiedField === 'url' ? <Check size={13} /> : <Copy size={13} />}
+                  </button>
+                </div>
+              )}
+              {selected.notes && (
+                <div className="rounded-xl bg-secondary px-3 py-2.5">
+                  <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">Notes</div>
+                  <div className="text-sm text-foreground whitespace-pre-wrap">{selected.notes}</div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Add / Edit modal ── */}
       {showModal && (
