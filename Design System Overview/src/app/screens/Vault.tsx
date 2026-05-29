@@ -46,11 +46,21 @@ function getFavicon(url?: string) {
 }
 
 function SiteFavicon({ url, type }: { url?: string; type: VaultType }) {
-  const [err, setErr] = useState(false);
-  const src = getFavicon(url);
   const typeInfo = TYPES.find(t => t.id === type) || TYPES[0];
-  if (!src || err) return <typeInfo.icon size={18} className={typeInfo.color} />;
-  return <img src={src} alt="" onError={() => setErr(true)} className="w-5 h-5 rounded-sm object-contain" />;
+  const Icon = typeInfo.icon;
+  const src = getFavicon(url);
+  if (!src) return <Icon size={18} className={typeInfo.color} />;
+  return (
+    <div className="relative flex items-center justify-center w-5 h-5">
+      <Icon size={16} className={`${typeInfo.color} absolute`} />
+      <img
+        src={src}
+        alt=""
+        className="w-5 h-5 rounded-sm object-contain relative z-10"
+        onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+      />
+    </div>
+  );
 }
 
 function PasswordStrengthBar({ password }: { password: string }) {

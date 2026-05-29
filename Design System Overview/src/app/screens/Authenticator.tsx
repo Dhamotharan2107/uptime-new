@@ -34,24 +34,22 @@ function fmtCode(code = '') {
 }
 
 function ServiceAvatar({ name, issuer, color, initial }: { name?: string; issuer?: string; color: string; initial: string }) {
-  const [err, setErr] = useState(false);
   const svc = (issuer || name || '').trim();
   const domain = svc.toLowerCase().replace(/[^a-z0-9]/g, '') + '.com';
-  if (err || !svc) {
-    return (
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white text-base font-black shadow-sm" style={{ backgroundColor: color }}>
-        {initial}
-      </div>
-    );
-  }
   return (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-      <img
-        src={`https://www.google.com/s2/favicons?sz=32&domain=${domain}`}
-        alt=""
-        onError={() => setErr(true)}
-        className="w-6 h-6 object-contain"
-      />
+    <div
+      className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white text-base font-black shadow-sm overflow-hidden"
+      style={{ backgroundColor: color }}
+    >
+      {initial}
+      {svc && (
+        <img
+          src={`https://www.google.com/s2/favicons?sz=32&domain=${domain}`}
+          alt=""
+          className="absolute inset-0 w-full h-full p-2.5 object-contain bg-card"
+          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+        />
+      )}
     </div>
   );
 }
