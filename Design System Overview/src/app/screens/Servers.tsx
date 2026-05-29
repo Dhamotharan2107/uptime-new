@@ -75,22 +75,17 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function ServerDetailModal({ server, onClose }: { server: ServerData; onClose: () => void }) {
+function ServerDetailModal({ server, onClose, projects, projLoading, showProjects, onToggleProjects }: {
+  server: ServerData;
+  onClose: () => void;
+  projects: {name:string;type:string}[];
+  projLoading: boolean;
+  showProjects: boolean;
+  onToggleProjects: () => void;
+}) {
   const lastSeen = server.last_heartbeat
     ? new Date(server.last_heartbeat).toLocaleString()
     : 'Never';
-
-  const [projects, setProjects] = useState<{name:string;type:string}[]>([]);
-  const [projLoading, setProjLoading] = useState(false);
-  const [showProjects, setShowProjects] = useState(false);
-
-  useEffect(() => {
-    setProjLoading(true);
-    fetch(`/api/servers/${server.id}/projects`)
-      .then(r => r.ok ? r.json() : [])
-      .then(d => { setProjects(Array.isArray(d) ? d : []); setProjLoading(false); })
-      .catch(() => setProjLoading(false));
-  }, [server.id]);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end bg-black/65" onClick={onClose}>
@@ -176,7 +171,7 @@ function ServerDetailModal({ server, onClose }: { server: ServerData; onClose: (
             <InfoRow label="Docker Containers" value={server.docker_count ?? 0} />
             <InfoRow label="Running Services" value={server.svc_count ?? 0} />
             <button
-              onClick={() => setShowProjects(v => !v)}
+              onClick={onToggleProjects}
               className="flex w-full items-center justify-between py-2.5 border-b border-white/5 last:border-0"
             >
               <span className="text-sm text-muted">Projects (/var/www)</span>
@@ -245,6 +240,9 @@ export default function Servers() {
   const [newServerResult, setNewServerResult] = useState<{ id: number; token: string } | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerData | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ServerData | null>(null);
+  const [modalProjects, setModalProjects] = useState<{name:string;type:string}[]>([]);
+  const [modalProjLoading, setModalProjLoading] = useState(false);
+  const [showProjects, setShowProjects] = useState(false);
 
   const loadServers = async (showSpinner = true) => {
     try {
@@ -270,6 +268,15 @@ export default function Servers() {
     const interval = window.setInterval(() => loadServers(false), 15000);
     return () => window.clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (!selectedServer) { setModalProjects([]); setShowProjects(false); return; }
+    setModalProjLoading(true);
+    fetch(`/api/servers/${selectedServer.id}/projects`)
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { setModalProjects(Array.isArray(d) ? d : []); setModalProjLoading(false); })
+      .catch(() => setModalProjLoading(false));
+  }, [selectedServer?.id]);
 
   const addServer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -463,7 +470,14 @@ export default function Servers() {
 
       {/* Server detail modal */}
       {selectedServer && (
-        <ServerDetailModal server={selectedServer} onClose={() => setSelectedServer(null)} />
+        <ServerDetailModal
+          server={selectedServer}
+          onClose={() => setSelectedServer(null)}
+          projects={modalProjects}
+          projLoading={modalProjLoading}
+          showProjects={showProjects}
+          onToggleProjects={() => setShowProjects(v => !v)}
+        />
       )}
 
       {showAdd && !newServerResult && (

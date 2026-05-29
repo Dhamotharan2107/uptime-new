@@ -403,18 +403,14 @@ function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick, onDateC
   onNoteClick: (note: Note) => void;
   onDateClick: (dateStr: string) => void;
 }) {
-  const reminderMap = useMemo(() => {
-    const map: Record<string, Note[]> = {};
-    for (const n of notes) {
-      if (!n.reminder_at) continue;
-      // Parse date string directly to avoid timezone conversion bugs
-      const [y, m, d] = n.reminder_at.split(' ')[0].split('-').map(Number);
-      const key = `${y}-${m - 1}-${d}`;
-      if (!map[key]) map[key] = [];
-      map[key].push(n);
-    }
-    return map;
-  }, [notes]);
+  const reminderMap: Record<string, Note[]> = {};
+  for (const n of notes) {
+    if (!n.reminder_at) continue;
+    const [y, m, d] = n.reminder_at.split(' ')[0].split('-').map(Number);
+    const key = `${y}-${m - 1}-${d}`;
+    if (!reminderMap[key]) reminderMap[key] = [];
+    reminderMap[key].push(n);
+  }
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDay = new Date(year, month, 1).getDay();
