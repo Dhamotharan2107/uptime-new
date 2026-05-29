@@ -33,25 +33,48 @@ function fmtCode(code = '') {
   return code;
 }
 
+function ServiceAvatar({ name, issuer, color, initial }: { name?: string; issuer?: string; color: string; initial: string }) {
+  const [err, setErr] = useState(false);
+  const svc = (issuer || name || '').trim();
+  const domain = svc.toLowerCase().replace(/[^a-z0-9]/g, '') + '.com';
+  if (err || !svc) {
+    return (
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white text-base font-black shadow-sm" style={{ backgroundColor: color }}>
+        {initial}
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+      <img
+        src={`https://www.google.com/s2/favicons?sz=32&domain=${domain}`}
+        alt=""
+        onError={() => setErr(true)}
+        className="w-6 h-6 object-contain"
+      />
+    </div>
+  );
+}
+
 function CountdownRing({ remaining, period }: { remaining: number; period: number }) {
-  const r = 14;
+  const r = 16;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - remaining / period);
   const urgent = remaining <= 5;
   return (
-    <div className="relative flex items-center justify-center" style={{ width: 40, height: 40 }}>
-      <svg width="40" height="40" className="absolute inset-0 -rotate-90">
-        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="2.5" className="stroke-border" />
+    <div className={`relative flex items-center justify-center ${urgent ? 'animate-pulse' : ''}`} style={{ width: 44, height: 44 }}>
+      <svg width="44" height="44" className="absolute inset-0 -rotate-90">
+        <circle cx="22" cy="22" r={r} fill="none" strokeWidth="2.5" className="stroke-border" />
         <circle
-          cx="20" cy="20" r={r} fill="none" strokeWidth="2.5"
+          cx="22" cy="22" r={r} fill="none" strokeWidth="2.5"
           stroke={urgent ? '#ef4444' : '#8b5cf6'}
           strokeDasharray={circ}
           strokeDashoffset={offset}
           strokeLinecap="round"
-          style={{ transition: 'stroke-dashoffset 0.5s linear' }}
+          style={{ transition: 'stroke-dashoffset 0.9s linear' }}
         />
       </svg>
-      <span className={`relative z-10 text-[10px] font-black tabular-nums ${urgent ? 'text-red-500' : 'text-muted-foreground'}`}>
+      <span className={`relative z-10 text-[11px] font-black tabular-nums ${urgent ? 'text-red-500' : 'text-muted-foreground'}`}>
         {remaining}
       </span>
     </div>
@@ -212,16 +235,11 @@ export default function Authenticator() {
           return (
             <div
               key={account.id}
-              className="flex items-center gap-3 rounded-2xl bg-card border border-border px-4 py-3 shadow-sm transition-all active:scale-[0.99] animate-[slideUp_0.3s_ease-out]"
+              className="flex items-center gap-3 rounded-2xl bg-card border border-border px-4 py-3.5 shadow-sm transition-all active:scale-[0.99] hover:border-primary/30 hover:shadow-[0_4px_24px_rgba(139,92,246,0.12)] animate-[slideUp_0.3s_ease-out]"
               style={{ animationDelay: `${index * 0.05}s` }}
             >
-              {/* Avatar */}
-              <div
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white text-lg font-bold shadow-sm"
-                style={{ backgroundColor: color }}
-              >
-                {initial}
-              </div>
+              {/* Service logo */}
+              <ServiceAvatar name={account.name} issuer={account.issuer} color={color} initial={initial} />
 
               {/* Info */}
               <div className="min-w-0 flex-1">
@@ -231,11 +249,15 @@ export default function Authenticator() {
                 {account.issuer && account.name && (
                   <div className="text-xs text-muted-foreground truncate">{account.name}</div>
                 )}
-                <div
-                  className={`mt-1.5 font-mono text-xl font-bold tracking-[0.15em] leading-none ${urgent ? 'text-red-500' : 'text-foreground'}`}
+                <button
+                  onClick={() => copy(account.id, account.code)}
+                  title="Click to copy"
+                  className={`mt-1.5 font-mono text-2xl font-black tracking-[0.2em] leading-none transition-colors cursor-copy select-all ${
+                    copiedId === account.id ? 'text-green-400' : urgent ? 'text-red-500' : 'text-foreground hover:text-primary'
+                  }`}
                 >
-                  {account.code || '--- ---'}
-                </div>
+                  {copiedId === account.id ? 'Copied!' : (account.code || '--- ---')}
+                </button>
               </div>
 
               {/* Timer + actions */}
@@ -245,7 +267,7 @@ export default function Authenticator() {
                   <button
                     onClick={() => copy(account.id, account.code)}
                     className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
-                      copiedId === account.id ? 'bg-green-100 text-green-600' : 'bg-secondary text-muted-foreground hover:text-primary'
+                      copiedId === account.id ? 'bg-green-500/20 text-green-400' : 'bg-secondary text-muted-foreground hover:text-primary'
                     }`}
                   >
                     {copiedId === account.id ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} strokeWidth={2} />}
@@ -253,7 +275,7 @@ export default function Authenticator() {
                   <button
                     onClick={() => toggleStar(account.id)}
                     className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
-                      account.favorite ? 'bg-amber-100 text-amber-500' : 'bg-secondary text-muted-foreground'
+                      account.favorite ? 'bg-amber-500/20 text-amber-400' : 'bg-secondary text-muted-foreground'
                     }`}
                   >
                     <Star size={13} className={account.favorite ? 'fill-amber-400' : ''} strokeWidth={2} />
