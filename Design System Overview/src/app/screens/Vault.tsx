@@ -37,6 +37,51 @@ function TypeIcon({ type, size = 18 }: { type: VaultType; size?: number }) {
   return <Icon size={size} className={t.color} />;
 }
 
+function getFavicon(url?: string) {
+  if (!url) return null;
+  try {
+    const host = new URL(url.startsWith('http') ? url : `https://${url}`).hostname;
+    return `https://www.google.com/s2/favicons?sz=32&domain=${host}`;
+  } catch { return null; }
+}
+
+function SiteFavicon({ url, type }: { url?: string; type: VaultType }) {
+  const [err, setErr] = useState(false);
+  const src = getFavicon(url);
+  const typeInfo = TYPES.find(t => t.id === type) || TYPES[0];
+  if (!src || err) return <typeInfo.icon size={18} className={typeInfo.color} />;
+  return <img src={src} alt="" onError={() => setErr(true)} className="w-5 h-5 rounded-sm object-contain" />;
+}
+
+function PasswordStrengthBar({ password }: { password: string }) {
+  const [strength, setStrength] = useState<{ score: number; label: string; color: string } | null>(null);
+  useEffect(() => {
+    if (!password) { setStrength(null); return; }
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch('/api/password/strength', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        if (r.ok) setStrength(await r.json());
+      } catch {}
+    }, 250);
+    return () => clearTimeout(t);
+  }, [password]);
+  if (!password || !strength) return null;
+  return (
+    <div className="mt-1.5 space-y-0.5">
+      <div className="h-1 w-full rounded-full bg-secondary overflow-hidden">
+        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${strength.score}%`, backgroundColor: strength.color }} />
+      </div>
+      <div className="flex justify-between">
+        <span className="text-[10px] font-semibold" style={{ color: strength.color }}>{strength.label}</span>
+        <span className="text-[10px] text-muted-foreground">{strength.score}/100</span>
+      </div>
+    </div>
+  );
+}
+
 function fieldLabels(type: VaultType) {
   switch (type) {
     case 'api_key': return { secret: 'API Key', url: 'Base URL', user: 'Description' };
@@ -78,6 +123,7 @@ export default function Vault() {
   const [shareTarget, setShareTarget] = useState('');
   const [shareSending, setShareSending] = useState(false);
   const [shareMsg, setShareMsg] = useState('');
+  const [detailStrength, setDetailStrength] = useState<{ score: number; label: string; color: string } | null>(null);
 
   const load = async (spin = true) => {
     if (spin) setLoading(true);
@@ -165,6 +211,15 @@ export default function Vault() {
   };
 
   useEffect(() => { if (showGen) genPassword(); }, [showGen]);
+
+  useEffect(() => {
+    const pw = selected ? secretValue(selected) : '';
+    if (!pw || getType(selected?.category) !== 'password') { setDetailStrength(null); return; }
+    fetch('/api/password/strength', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw }),
+    }).then(r => r.ok ? r.json() : null).then(d => d && setDetailStrength(d)).catch(() => {});
+  }, [selected?.id]);
 
   const buildShareText = (item: VaultItem) => {
     const type = getType(item.category);
@@ -274,7 +329,7 @@ export default function Vault() {
               }`}
             >
               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${typeInfo.bg}`}>
-                <typeInfo.icon size={18} className={typeInfo.color} />
+                <SiteFavicon url={item.url} type={type} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
@@ -386,6 +441,19 @@ export default function Vault() {
                 </div>
               )}
 
+              {/* Password strength */}
+              {detailStrength && (
+                <div className="rounded-xl px-3 py-2 flex items-center justify-between" style={{ border: `1px solid ${detailStrength.color}40`, backgroundColor: `${detailStrength.color}12` }}>
+                  <span className="text-xs font-semibold" style={{ color: detailStrength.color }}>{detailStrength.label}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="h-1.5 w-24 rounded-full bg-secondary overflow-hidden">
+                      <div className="h-full rounded-full transition-all" style={{ width: `${detailStrength.score}%`, backgroundColor: detailStrength.color }} />
+                    </div>
+                    <span className="text-[10px] text-muted-foreground">{detailStrength.score}/100</span>
+                  </div>
+                </div>
+              )}
+
               {/* Username */}
               {selected.username && (
                 <div className="flex items-center justify-between rounded-xl bg-secondary px-3 py-2.5">
@@ -479,6 +547,7 @@ export default function Vault() {
                     {showSecret ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
+                <PasswordStrengthBar password={form.category === 'api_key' || form.category === 'token' ? form.api_key : form.password} />
               </div>
               {form.category === 'database' && (
                 <div>

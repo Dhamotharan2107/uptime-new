@@ -81,10 +81,10 @@ export default function Dashboard() {
   const firstName = userName.split(' ')[0] || 'there';
 
   const quickStats = [
-    { label: 'Monitors', value: monitors.length, sub: `${upCount} up`, icon: Globe, color: 'text-blue-500', bg: 'bg-blue-50', path: '/monitors' },
-    { label: 'Servers', value: serverCount, sub: 'tracked', icon: Server, color: 'text-indigo-500', bg: 'bg-indigo-50', path: '/servers' },
-    { label: 'Vault', value: summary?.vault_entries ?? 0, sub: 'entries', icon: Database, color: 'text-purple-500', bg: 'bg-purple-50', path: '/vault' },
-    { label: '2FA', value: summary?.authenticator_accounts ?? 0, sub: 'accounts', icon: ShieldCheck, color: 'text-green-500', bg: 'bg-green-50', path: '/authenticator' },
+    { label: 'Monitors', value: monitors.length, sub: `${upCount} up`, icon: Globe, color: 'text-blue-400', bg: 'bg-blue-500/10', path: '/monitors' },
+    { label: 'Servers', value: serverCount, sub: 'tracked', icon: Server, color: 'text-indigo-400', bg: 'bg-indigo-500/10', path: '/servers' },
+    { label: 'Vault', value: summary?.vault_entries ?? 0, sub: 'entries', icon: Database, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/vault' },
+    { label: '2FA', value: summary?.authenticator_accounts ?? 0, sub: 'accounts', icon: ShieldCheck, color: 'text-green-400', bg: 'bg-green-500/10', path: '/authenticator' },
   ];
 
   return (
@@ -106,8 +106,8 @@ export default function Dashboard() {
         {/* ── Left column ── */}
         <div className="space-y-4">
           {/* Status hero */}
-          <div className={`rounded-2xl p-4 flex items-center gap-4 ${allUp ? 'bg-green-50 border border-green-100' : downCount > 0 ? 'bg-red-50 border border-red-100' : 'bg-card border border-border'}`}>
-            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${allUp ? 'bg-green-100' : downCount > 0 ? 'bg-red-100' : 'bg-secondary'}`}>
+          <div className={`rounded-2xl p-4 flex items-center gap-4 ${allUp ? 'bg-green-500/10 border border-green-500/20' : downCount > 0 ? 'bg-red-500/10 border border-red-500/20' : 'bg-card border border-border'}`}>
+            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${allUp ? 'bg-green-500/20' : downCount > 0 ? 'bg-red-500/20' : 'bg-secondary'}`}>
               {monitors.length === 0
                 ? <Globe size={22} className="text-muted-foreground" />
                 : allUp
@@ -204,7 +204,7 @@ export default function Dashboard() {
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Alerts</span>
               </div>
               {alerts.filter(a => a.type !== 'success').map((alert, i) => (
-                <div key={i} className={`rounded-2xl border p-3.5 ${alert.type === 'danger' ? 'bg-red-50 border-red-100' : 'bg-amber-50 border-amber-100'}`}>
+                <div key={i} className={`rounded-2xl border p-3.5 ${alert.type === 'danger' ? 'bg-red-500/10 border-red-500/20' : 'bg-amber-500/10 border-amber-500/20'}`}>
                   <div className="text-sm font-semibold text-foreground">{alert.title}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">{alert.detail}</div>
                 </div>
@@ -249,10 +249,10 @@ export default function Dashboard() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { label: 'Vault entries', value: summary.vault_entries, color: 'text-purple-600', bg: 'bg-purple-50' },
-                  { label: 'Weak passwords', value: summary.weak_passwords, color: summary.weak_passwords > 0 ? 'text-red-500' : 'text-green-600', bg: summary.weak_passwords > 0 ? 'bg-red-50' : 'bg-green-50' },
-                  { label: '2FA accounts', value: summary.authenticator_accounts, color: 'text-green-600', bg: 'bg-green-50' },
-                  { label: 'Missing 2FA', value: summary.missing_2fa, color: summary.missing_2fa > 0 ? 'text-amber-500' : 'text-green-600', bg: summary.missing_2fa > 0 ? 'bg-amber-50' : 'bg-green-50' },
+                  { label: 'Vault entries', value: summary.vault_entries, color: 'text-purple-400', bg: 'bg-purple-500/10' },
+                  { label: 'Weak passwords', value: summary.weak_passwords, color: summary.weak_passwords > 0 ? 'text-red-400' : 'text-green-400', bg: summary.weak_passwords > 0 ? 'bg-red-500/10' : 'bg-green-500/10' },
+                  { label: '2FA accounts', value: summary.authenticator_accounts, color: 'text-green-400', bg: 'bg-green-500/10' },
+                  { label: 'Missing 2FA', value: summary.missing_2fa, color: summary.missing_2fa > 0 ? 'text-amber-400' : 'text-green-400', bg: summary.missing_2fa > 0 ? 'bg-amber-500/10' : 'bg-green-500/10' },
                 ].map(item => (
                   <div key={item.label} className={`rounded-xl ${item.bg} p-3`}>
                     <div className={`text-xl font-black ${item.color}`}>{item.value}</div>
