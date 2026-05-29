@@ -210,13 +210,16 @@ export default function Vault() {
   useEffect(() => { if (showGen) genPassword(); }, [showGen]);
 
   useEffect(() => {
-    const pw = selected ? secretValue(selected) : '';
-    if (!pw || getType(selected?.category) !== 'password') { setDetailStrength(null); return; }
+    if (selectedId == null) { setDetailStrength(null); return; }
+    const item = items.find(x => x.id === selectedId);
+    if (!item) { setDetailStrength(null); return; }
+    const pw = secretValue(item);
+    if (!pw || getType(item.category) !== 'password') { setDetailStrength(null); return; }
     fetch('/api/password/strength', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: pw }),
     }).then(r => r.ok ? r.json() : null).then(d => d && setDetailStrength(d)).catch(() => {});
-  }, [selected?.id]);
+  }, [selectedId, items]);
 
   useEffect(() => {
     const pw = form.category === 'api_key' || form.category === 'token' ? form.api_key : form.password;
