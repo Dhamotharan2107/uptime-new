@@ -296,6 +296,8 @@ async def security_summary(user=Depends(get_current_user)):
     for r in vault:
         r["password"] = decrypt_val(f, r.get("password",""))
         r["api_key"] = decrypt_val(f, r.get("api_key",""))
+        r["api_token"] = decrypt_val(f, r.get("api_token",""))
+        r["secret_key"] = decrypt_val(f, r.get("secret_key",""))
     score = calc_security_score(user, monitors, vault, auths)
     weak = sum(1 for r in vault if r.get("password") and len(r["password"]) < 8)
     old = sum(1 for r in vault if _parse_dt(r.get("password_changed_at")) and (_now() - _parse_dt(r.get("password_changed_at"))).days >= 180)
@@ -429,6 +431,8 @@ async def export_backup(user=Depends(get_current_user)):
     for v in vault:
         v["password"] = decrypt_val(f, v.get("password",""))
         v["api_key"] = decrypt_val(f, v.get("api_key",""))
+        v["api_token"] = decrypt_val(f, v.get("api_token",""))
+        v["secret_key"] = decrypt_val(f, v.get("secret_key",""))
     payload = {"version": 1, "exported_at": _ts(), "vault": vault, "authenticator": auths}
     await audit_log(user["id"], "export", "security export generated")
     return JSONResponse(payload)
@@ -454,9 +458,11 @@ async def import_backup(request: Request, user=Depends(get_current_user)):
                 continue
             pw = encrypt_val(f, item.get("password",""))
             ak = encrypt_val(f, item.get("api_key",""))
+            token = encrypt_val(f, item.get("api_token",""))
+            secret = encrypt_val(f, item.get("secret_key",""))
             await db.execute(
-                "INSERT INTO vault (user_id, name, url, username, password, api_key, notes, category, password_changed_at, favorite) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                [user["id"], name, item.get("url",""), item.get("username",""), pw, ak, item.get("notes",""), item.get("category",""), item.get("password_changed_at",""), 1 if item.get("favorite") else 0]
+                "INSERT INTO vault (user_id, name, url, username, password, api_key, api_token, secret_key, notes, category, folder, password_changed_at, favorite) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                [user["id"], name, item.get("url",""), item.get("username",""), pw, ak, token, secret, item.get("notes",""), item.get("category",""), item.get("folder",""), item.get("password_changed_at",""), 1 if item.get("favorite") else 0]
             )
         for item in auths:
             name = (item.get("name") or "").strip()
@@ -508,22 +514,27 @@ async def share_vault_to_user(vid: int, request: Request, user=Depends(get_curre
     f_src = get_vault_key(dict(user))
     password = decrypt_val(f_src, item.get("password", ""))
     api_key_val = decrypt_val(f_src, item.get("api_key", ""))
+    api_token_val = decrypt_val(f_src, item.get("api_token", ""))
+    secret_key_val = decrypt_val(f_src, item.get("secret_key", ""))
     target_dict = dict(target)
     f_tgt = get_vault_key(target_dict)
     pw_enc = encrypt_val(f_tgt, password)
     ak_enc = encrypt_val(f_tgt, api_key_val)
+    token_enc = encrypt_val(f_tgt, api_token_val)
+    secret_enc = encrypt_val(f_tgt, secret_key_val)
     async with _DB() as db:
         await db.execute("""
-            INSERT INTO vault (user_id, name, url, username, password, api_key, notes, category, password_changed_at, favorite)
-            VALUES (?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO vault (user_id, name, url, username, password, api_key, api_token, secret_key, notes, category, folder, password_changed_at, favorite)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
         """, [
             target["id"],
             f"[Shared] {item.get('name', '')}",
             item.get("url", ""),
             item.get("username", ""),
-            pw_enc, ak_enc,
+            pw_enc, ak_enc, token_enc, secret_enc,
             f"Shared by {user['username']}. {item.get('notes', '')}".strip(". "),
             item.get("category", ""),
+            item.get("folder", ""),
             _ts(), 0
         ])
         await db.commit()
@@ -552,7 +563,7 @@ async def create_share_link(vid: int, request: Request, user=Depends(get_current
 async def public_share(token: str):
     async with _DB() as db:
         row = await db.fetchone("""
-            SELECT s.*, v.name, v.url, v.username, v.password, v.api_key, v.notes, v.category
+            SELECT s.*, v.name, v.url, v.username, v.password, v.api_key, v.api_token, v.secret_key, v.notes, v.category
             FROM share_links s JOIN vault v ON s.vault_id=v.id
             WHERE s.token=?
         """, [token])
@@ -563,6 +574,7 @@ async def public_share(token: str):
             raise HTTPException(410)
     return {
         "name": row["name"], "url": row["url"], "username": row["username"],
+        "api_token": row.get("api_token", ""), "secret_key": row.get("secret_key", ""),
         "notes": row["notes"], "category": row["category"], "expires_at": row["expires_at"],
     }
 
@@ -1147,6 +1159,8 @@ async def get_vault(user=Depends(get_current_user)):
     for r in rows:
         r["password"] = decrypt_val(f, r.get("password",""))
         r["api_key"] = decrypt_val(f, r.get("api_key",""))
+        r["api_token"] = decrypt_val(f, r.get("api_token",""))
+        r["secret_key"] = decrypt_val(f, r.get("secret_key",""))
     return rows
 
 @app.post("/api/vault")
@@ -1158,13 +1172,15 @@ async def add_vault(request: Request, user=Depends(get_current_user)):
     f = get_vault_key(user)
     pw = encrypt_val(f, data.get("password",""))
     ak = encrypt_val(f, data.get("api_key",""))
+    token = encrypt_val(f, data.get("api_token",""))
+    secret = encrypt_val(f, data.get("secret_key",""))
     now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
     async with _DB() as db:
         await db.execute("""
-            INSERT INTO vault (user_id, name, url, username, password, api_key, notes, category, password_changed_at, favorite)
-            VALUES (?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO vault (user_id, name, url, username, password, api_key, api_token, secret_key, notes, category, folder, password_changed_at, favorite)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
         """, [user["id"], name, data.get("url",""), data.get("username",""),
-              pw, ak, data.get("notes",""), data.get("category",""), now,
+              pw, ak, token, secret, data.get("notes",""), data.get("category",""), data.get("folder",""), now,
               1 if data.get("favorite") else 0])
         await db.commit()
     await audit_log(user["id"], "vault_add", name)
@@ -1179,14 +1195,16 @@ async def update_vault(vid: int, request: Request, user=Depends(get_current_user
     f = get_vault_key(user)
     pw = encrypt_val(f, data.get("password",""))
     ak = encrypt_val(f, data.get("api_key",""))
+    token = encrypt_val(f, data.get("api_token",""))
+    secret = encrypt_val(f, data.get("secret_key",""))
     now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
     async with _DB() as db:
         await db.execute("""
-            UPDATE vault SET name=?, url=?, username=?, password=?, api_key=?, notes=?,
+            UPDATE vault SET name=?, url=?, username=?, password=?, api_key=?, api_token=?, secret_key=?, notes=?, folder=?,
             category=?, password_changed_at=?, favorite=?
             WHERE id=? AND user_id=?
         """, [name, data.get("url",""), data.get("username",""),
-              pw, ak, data.get("notes",""), data.get("category",""),
+              pw, ak, token, secret, data.get("notes",""), data.get("folder",""), data.get("category",""),
               now, 1 if data.get("favorite") else 0, vid, user["id"]])
         await db.commit()
     await audit_log(user["id"], "vault_update", f"id={vid}")

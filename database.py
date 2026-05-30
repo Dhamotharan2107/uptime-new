@@ -71,8 +71,11 @@ async def init_db():
                 username TEXT DEFAULT '',
                 password TEXT DEFAULT '',
                 api_key TEXT DEFAULT '',
+                api_token TEXT DEFAULT '',
+                secret_key TEXT DEFAULT '',
                 notes TEXT DEFAULT '',
                 category TEXT DEFAULT '',
+                folder TEXT DEFAULT '',
                 password_changed_at TIMESTAMP,
                 favorite INTEGER DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -212,6 +215,15 @@ async def init_db():
                     await db.execute(f"ALTER TABLE servers ADD COLUMN IF NOT EXISTS {col} {typ}")
                 except:
                     pass
+            for col, typ in [
+                ("api_token", "TEXT DEFAULT ''"),
+                ("secret_key", "TEXT DEFAULT ''"),
+                ("folder", "TEXT DEFAULT ''"),
+            ]:
+                try:
+                    await db.execute(f"ALTER TABLE vault ADD COLUMN IF NOT EXISTS {col} {typ}")
+                except:
+                    pass
             # Migrate password_changed_at from TEXT to TIMESTAMP (two steps: drop default, then retype)
             try:
                 await db.execute(
@@ -246,8 +258,11 @@ async def init_db():
                 ("category", "TEXT DEFAULT ''"),
                 ("password_changed_at", "TEXT DEFAULT ''"),
                 ("favorite", "INTEGER DEFAULT 0"),
+                ("api_token", "TEXT DEFAULT ''"),
+                ("secret_key", "TEXT DEFAULT ''"),
+                ("folder", "TEXT DEFAULT ''"),
             ]:
-                tbl = "vault" if col in ("category", "password_changed_at", "favorite") else \
+                tbl = "vault" if col in ("category", "password_changed_at", "favorite", "api_token", "secret_key", "folder") else \
                        "monitors" if col in ("response_history", "tags") else "users"
                 try:
                     await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ}")

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Copy, Database, Eye, EyeOff, Key, KeyRound, Lock, Plus, RefreshCw, Search, Send, Share2, ShieldAlert, Star, Trash2, X, Zap } from 'lucide-react';
+import { Check, ChevronDown, Copy, Database, Download, Eye, EyeOff, Folder, Key, KeyRound, Lock, Plus, RefreshCw, Search, Send, Share2, ShieldAlert, Square, CheckSquare, Star, Trash2, X, Zap } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
 type VaultItem = {
@@ -8,7 +8,10 @@ type VaultItem = {
   username?: string;
   password?: string;
   api_key?: string;
+  api_token?: string;
+  secret_key?: string;
   category?: string;
+  folder?: string;
   notes?: string;
   url?: string;
   favorite?: boolean;
@@ -29,7 +32,7 @@ function getType(category?: string): VaultType {
   return valid.includes(category as VaultType) ? (category as VaultType) : 'password';
 }
 
-const EMPTY_FORM = { name: '', username: '', password: '', api_key: '', url: '', notes: '', category: 'password' as VaultType, favorite: false };
+const EMPTY_FORM = { name: '', username: '', password: '', api_key: '', api_token: '', secret_key: '', url: '', notes: '', category: 'password' as VaultType, folder: '', favorite: false };
 
 function getFavicon(url?: string) {
   if (!url) return null;
@@ -109,8 +112,23 @@ function fieldLabels(type: VaultType) {
 
 function secretValue(item: VaultItem): string {
   const type = getType(item.category);
-  if (type === 'api_key' || type === 'token') return item.api_key || item.password || '';
+  if (type === 'api_key') return item.api_key || item.password || '';
+  if (type === 'token') return item.api_token || item.api_key || item.password || '';
+  if (type === 'secret') return item.secret_key || item.password || item.api_key || '';
   return item.password || item.api_key || '';
+}
+
+function folderName(item: VaultItem): string {
+  return (item.folder || '').trim() || 'General';
+}
+
+function itemSecretFields(item: VaultItem) {
+  return [
+    { key: 'password', label: 'Password', value: item.password || '' },
+    { key: 'api_key', label: 'API Key', value: item.api_key || '' },
+    { key: 'api_token', label: 'API Token', value: item.api_token || '' },
+    { key: 'secret_key', label: 'Secret Key', value: item.secret_key || '' },
+  ].filter(f => f.value);
 }
 
 export default function Vault() {
@@ -119,6 +137,8 @@ export default function Vault() {
   const [filter, setFilter] = useState<'all' | VaultType>('all');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [openFolder, setOpenFolder] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editItem, setEditItem] = useState<VaultItem | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -189,9 +209,12 @@ export default function Vault() {
       username: item.username || '',
       password: item.password || '',
       api_key: item.api_key || '',
+      api_token: item.api_token || '',
+      secret_key: item.secret_key || '',
       url: item.url || '',
       notes: item.notes || '',
       category: type,
+      folder: item.folder || '',
       favorite: !!item.favorite,
     });
     setShowSecret(false); setSaveError('');
@@ -207,11 +230,14 @@ export default function Vault() {
       const payload = {
         name: form.name.trim(),
         username: form.username,
-        password: (type === 'api_key' || type === 'token') ? '' : form.password,
-        api_key: (type === 'api_key' || type === 'token') ? form.api_key : (type === 'database' ? form.api_key : ''),
+        password: form.password,
+        api_key: form.api_key,
+        api_token: form.api_token,
+        secret_key: form.secret_key,
         url: form.url,
         notes: form.notes,
         category: form.category,
+        folder: form.folder,
         favorite: form.favorite,
       };
       const url = editItem ? `/api/vault/${editItem.id}` : '/api/vault';
@@ -256,7 +282,7 @@ export default function Vault() {
   }, [selectedId, items]);
 
   useEffect(() => {
-    const pw = form.category === 'api_key' || form.category === 'token' ? form.api_key : form.password;
+    const pw = form.category === 'api_key' ? form.api_key : form.category === 'token' ? form.api_token : form.category === 'secret' ? form.secret_key : form.password;
     if (!pw) { setFormStrength(null); return; }
     const timer = setTimeout(async () => {
       try {
@@ -268,12 +294,13 @@ export default function Vault() {
       } catch {}
     }, 250);
     return () => clearTimeout(timer);
-  }, [form.password, form.api_key, form.category]);
+  }, [form.password, form.api_key, form.api_token, form.secret_key, form.category]);
 
   const buildShareText = (item: VaultItem) => {
     const type = getType(item.category);
     const lbl = fieldLabels(type);
-    const secret = secretValue(item);
+    const secretFields = itemSecretFields(item);
+    const secret = secretFields.map(field => `${field.label}: ${field.value}`).join('\n');
     const lines = [`🔐 *${item.name || 'Vault Entry'}*`];
     if (item.username) lines.push(`👤 ${lbl.user}: ${item.username}`);
     if (secret) lines.push(`🔑 ${lbl.secret}: ${secret}`);
@@ -281,6 +308,25 @@ export default function Vault() {
     if (item.notes) lines.push(`📝 Notes: ${item.notes}`);
     return lines.join('\n');
   };
+
+  const buildExportText = (list: VaultItem[]) => list.map(buildShareText).join('\n\n---\n\n');
+
+  const downloadTxt = (list: VaultItem[], filename = 'vault-export.txt') => {
+    const blob = new Blob([buildExportText(list)], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const toggleSelect = (id: number) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
 
   const searchUsers = async (q: string) => {
     setUserSearch(q);
@@ -312,10 +358,20 @@ export default function Vault() {
     return items.filter(item => {
       const type = getType(item.category);
       const matchType = filter === 'all' || type === filter;
-      const matchSearch = !q || `${item.name} ${item.username} ${item.url} ${item.notes}`.toLowerCase().includes(q);
+      const matchSearch = !q || `${item.name} ${item.username} ${item.url} ${item.notes} ${item.folder} ${item.api_key} ${item.api_token} ${item.secret_key}`.toLowerCase().includes(q);
       return matchType && matchSearch;
     });
   }, [items, filter, search]);
+
+  const folders = useMemo(() => {
+    const map: Record<string, VaultItem[]> = {};
+    filtered.forEach(item => {
+      const key = folderName(item);
+      if (!map[key]) map[key] = [];
+      map[key].push(item);
+    });
+    return Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
+  }, [filtered]);
 
   // Per-type counts for stats chips
   const typeCounts = useMemo(() => {
@@ -325,6 +381,8 @@ export default function Vault() {
   }, [items]);
 
   const selected = selectedId != null ? items.find(x => x.id === selectedId) : null;
+  const selectedItems = selectedIds.map(id => items.find(x => x.id === id)).filter(Boolean) as VaultItem[];
+  const shareList = selectedItems.length ? selectedItems : selected ? [selected] : [];
   const labels = form.category ? fieldLabels(form.category) : fieldLabels('password');
   const selectedLabels = selected ? fieldLabels(getType(selected.category)) : fieldLabels('password');
   const selectedTypeInfo = selected ? (TYPES.find(t => t.id === getType(selected.category)) || TYPES[0]) : TYPES[0];
@@ -405,47 +463,99 @@ export default function Vault() {
             </div>
           )}
 
-          {!loading && filtered.map(item => {
-            const type = getType(item.category);
-            const typeInfo = TYPES.find(t => t.id === type) || TYPES[0];
-            const isSelected = item.id === selectedId;
-            const strength = cardStrengths[item.id];
-
-            return (
+          {!loading && selectedItems.length > 0 && (
+            <div className="sticky top-[154px] z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/20 bg-card/95 p-3 shadow-lg backdrop-blur">
+              <span className="mr-auto text-xs font-bold text-foreground">{selectedItems.length} selected</span>
               <button
-                key={item.id}
-                onClick={() => { setSelectedId(item.id); setShowDetailSecret(false); }}
-                className={`w-full group flex items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 ${
-                  isSelected
-                    ? `border-transparent bg-card ring-2 ${typeInfo.ring} shadow-lg`
-                    : 'border-border bg-card hover:border-border hover:shadow-md'
-                }`}
+                onClick={() => downloadTxt(selectedItems, `vault-${selectedItems.length}-items.txt`)}
+                className="flex items-center gap-1.5 rounded-xl bg-secondary px-3 py-2 text-xs font-bold text-foreground"
               >
-                {/* Gradient icon */}
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${typeInfo.gradient} shadow-sm`}>
-                  <SiteFaviconWhite url={item.url} type={type} />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="font-bold text-foreground truncate text-[15px]">{item.name || 'Unnamed'}</span>
-                    {item.favorite && <Star size={11} className="fill-amber-400 text-amber-400 shrink-0" />}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground truncate">{item.username || item.url || typeInfo.label}</span>
-                    {strength && type === 'password' && (
-                      <span className="shrink-0">
-                        <StrengthDot score={strength.score} />
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <ChevronDown
-                  size={16}
-                  className={`text-muted-foreground shrink-0 transition-transform duration-200 ${isSelected ? 'rotate-180' : 'group-hover:translate-y-0.5'}`}
-                />
+                <Download size={13} /> TXT
               </button>
+              <button
+                onClick={() => { setShowShare(true); setShareTab('text'); setShareMsg(''); }}
+                className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white"
+              >
+                <Share2 size={13} /> Share
+              </button>
+              <button onClick={() => setSelectedIds([])} className="flex h-8 w-8 items-center justify-center rounded-xl bg-secondary text-muted-foreground">
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
+          {!loading && folders.map(([folder, folderItems]) => {
+            const isOpen = openFolder === folder || search.length > 0;
+            const folderSelected = folderItems.every(item => selectedIds.includes(item.id));
+            return (
+              <div key={folder} className="rounded-2xl border border-border bg-card overflow-hidden">
+                <button
+                  onClick={() => setOpenFolder(isOpen ? null : folder)}
+                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-secondary/50 transition-colors"
+                >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Folder size={20} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-foreground truncate text-[15px]">{folder}</div>
+                    <div className="text-xs text-muted-foreground">{folderItems.length} {folderItems.length === 1 ? 'entry' : 'entries'}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={e => {
+                      e.stopPropagation();
+                      setSelectedIds(prev => folderSelected
+                        ? prev.filter(id => !folderItems.some(item => item.id === id))
+                        : Array.from(new Set([...prev, ...folderItems.map(item => item.id)])));
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary text-muted-foreground hover:text-primary"
+                    title={folderSelected ? 'Unselect folder' : 'Select folder'}
+                  >
+                    {folderSelected ? <CheckSquare size={16} /> : <Square size={16} />}
+                  </button>
+                  <ChevronDown size={16} className={`text-muted-foreground shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {isOpen && (
+                  <div className="border-t border-border divide-y divide-border/70">
+                    {folderItems.map(item => {
+                      const type = getType(item.category);
+                      const typeInfo = TYPES.find(t => t.id === type) || TYPES[0];
+                      const isSelected = item.id === selectedId;
+                      const isChecked = selectedIds.includes(item.id);
+                      const strength = cardStrengths[item.id];
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => { setSelectedId(item.id); setShowDetailSecret(false); }}
+                          className={`w-full group flex items-center gap-3.5 px-4 py-3.5 text-left transition-all duration-200 ${isSelected ? 'bg-primary/5' : 'hover:bg-secondary/40'}`}
+                        >
+                          <span
+                            onClick={e => { e.stopPropagation(); toggleSelect(item.id); }}
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isChecked ? 'bg-primary text-white' : 'bg-secondary text-muted-foreground'}`}
+                          >
+                            {isChecked ? <CheckSquare size={15} /> : <Square size={15} />}
+                          </span>
+                          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${typeInfo.gradient} shadow-sm`}>
+                            <SiteFaviconWhite url={item.url} type={type} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 mb-0.5">
+                              <span className="font-bold text-foreground truncate text-[15px]">{item.name || 'Unnamed'}</span>
+                              {item.favorite && <Star size={11} className="fill-amber-400 text-amber-400 shrink-0" />}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-muted-foreground truncate">{item.username || item.url || typeInfo.label}</span>
+                              {strength && type === 'password' && <span className="shrink-0"><StrengthDot score={strength.score} /></span>}
+                            </div>
+                          </div>
+                          <ChevronDown size={16} className={`text-muted-foreground shrink-0 transition-transform duration-200 ${isSelected ? 'rotate-180' : 'group-hover:translate-y-0.5'}`} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
 
@@ -521,6 +631,12 @@ export default function Vault() {
                     <Share2 size={12} /> Share
                   </button>
                   <button
+                    onClick={() => downloadTxt([selected], `${selected.name || 'vault-entry'}.txt`)}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white/20 hover:bg-white/30 py-2.5 text-xs font-black text-white transition-colors backdrop-blur-sm"
+                  >
+                    <Download size={12} /> TXT
+                  </button>
+                  <button
                     onClick={() => del(selected.id, selected.name)}
                     className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-red-500/40 hover:bg-red-500/60 py-2.5 text-xs font-black text-white transition-colors"
                   >
@@ -560,6 +676,18 @@ export default function Vault() {
                     </div>
                   </div>
                 )}
+
+                {itemSecretFields(selected).filter(field => field.value !== secretValue(selected)).map(field => (
+                  <div key={field.key} className="flex items-center justify-between rounded-xl bg-secondary px-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-0.5">{field.label}</div>
+                      <div className="font-mono text-sm text-foreground truncate">{showDetailSecret ? field.value : '•'.repeat(Math.min(field.value.length, 28))}</div>
+                    </div>
+                    <button onClick={() => copy(field.value, field.key)} className={`ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${copiedField === field.key ? 'bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-400' : 'bg-card text-muted-foreground hover:text-foreground'}`}>
+                      {copiedField === field.key ? <Check size={13} /> : <Copy size={13} />}
+                    </button>
+                  </div>
+                ))}
 
                 {/* Strength */}
                 {detailStrength && (
@@ -669,6 +797,12 @@ export default function Vault() {
                   <Share2 size={12} /> Share
                 </button>
                 <button
+                  onClick={() => downloadTxt([selected], `${selected.name || 'vault-entry'}.txt`)}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white/20 hover:bg-white/30 py-2.5 text-xs font-black text-white transition-colors"
+                >
+                  <Download size={12} /> TXT
+                </button>
+                <button
                   onClick={() => { del(selected.id, selected.name); }}
                   className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-red-500/40 hover:bg-red-500/60 py-2.5 text-xs font-black text-white transition-colors"
                 >
@@ -700,6 +834,17 @@ export default function Vault() {
                   </div>
                 </div>
               )}
+              {itemSecretFields(selected).filter(field => field.value !== secretValue(selected)).map(field => (
+                <div key={field.key} className="flex items-center justify-between rounded-xl bg-secondary px-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-0.5">{field.label}</div>
+                    <div className="font-mono text-sm text-foreground truncate">{showDetailSecret ? field.value : '•'.repeat(Math.min(field.value.length, 28))}</div>
+                  </div>
+                  <button onClick={() => copy(field.value, field.key)} className={`ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${copiedField === field.key ? 'bg-green-100 text-green-600' : 'bg-card text-muted-foreground hover:text-foreground'}`}>
+                    {copiedField === field.key ? <Check size={13} /> : <Copy size={13} />}
+                  </button>
+                </div>
+              ))}
               {detailStrength && (
                 <div className="rounded-xl px-3 py-2.5 flex items-center justify-between" style={{ border: `1px solid ${detailStrength.color}40`, backgroundColor: `${detailStrength.color}10` }}>
                   <span className="text-xs font-bold" style={{ color: detailStrength.color }}>{detailStrength.label}</span>
@@ -800,14 +945,13 @@ export default function Vault() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase tracking-wide">{labels.secret}</label>
+                <label className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase tracking-wide">Password</label>
                 <div className="relative">
                   <input
                     type={showSecret ? 'text' : 'password'}
-                    value={form.category === 'api_key' || form.category === 'token' ? form.api_key : form.password}
+                    value={form.password}
                     onChange={e => {
-                      if (form.category === 'api_key' || form.category === 'token') setForm(f => ({ ...f, api_key: e.target.value }));
-                      else setForm(f => ({ ...f, password: e.target.value }));
+                      setForm(f => ({ ...f, password: e.target.value }));
                     }}
                     placeholder={form.category === 'api_key' ? 'sk-...' : form.category === 'token' ? 'Bearer token…' : 'Password…'}
                     className="w-full rounded-xl border border-border bg-secondary px-3.5 py-3 pr-11 font-mono text-sm outline-none focus:border-primary transition-colors"
@@ -830,6 +974,26 @@ export default function Vault() {
                   />
                 </div>
               )}
+              {form.category !== 'database' && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase tracking-wide">API Key</label>
+                  <input type="text" value={form.api_key} onChange={e => setForm(f => ({ ...f, api_key: e.target.value }))} placeholder="Optional" className="w-full rounded-xl border border-border bg-secondary px-3.5 py-3 font-mono text-sm outline-none focus:border-primary transition-colors" />
+                </div>
+              )}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase tracking-wide">API Token</label>
+                  <input type="text" value={form.api_token} onChange={e => setForm(f => ({ ...f, api_token: e.target.value }))} placeholder="Optional" className="w-full rounded-xl border border-border bg-secondary px-3.5 py-3 font-mono text-sm outline-none focus:border-primary transition-colors" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase tracking-wide">Secret Key</label>
+                  <input type="text" value={form.secret_key} onChange={e => setForm(f => ({ ...f, secret_key: e.target.value }))} placeholder="Optional" className="w-full rounded-xl border border-border bg-secondary px-3.5 py-3 font-mono text-sm outline-none focus:border-primary transition-colors" />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase tracking-wide">Folder</label>
+                <input type="text" value={form.folder} onChange={e => setForm(f => ({ ...f, folder: e.target.value }))} placeholder="e.g. GCC project" className="w-full rounded-xl border border-border bg-secondary px-3.5 py-3 text-sm outline-none focus:border-primary transition-colors" />
+              </div>
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase tracking-wide">{labels.url}</label>
                 <input
@@ -951,14 +1115,14 @@ export default function Vault() {
       )}
 
       {/* ── Share modal ── */}
-      {showShare && selected && (
+      {showShare && shareList.length > 0 && (
         <div className="fixed inset-0 z-[200] flex items-end bg-black/60 backdrop-blur-sm" onClick={() => setShowShare(false)}>
           <div className="w-full animate-[sheetUp_0.4s_cubic-bezier(0.32,0.72,0,1)] rounded-t-[32px] bg-card p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-border" />
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h3 className="text-xl font-black">Share</h3>
-                <p className="text-xs text-muted-foreground truncate max-w-[220px]">{selected.name}</p>
+                <p className="text-xs text-muted-foreground truncate max-w-[220px]">{shareList.length === 1 ? shareList[0].name : `${shareList.length} vault entries`}</p>
               </div>
               <button onClick={() => setShowShare(false)} className="rounded-xl bg-secondary p-2 text-muted-foreground"><X size={18} /></button>
             </div>
@@ -981,16 +1145,16 @@ export default function Vault() {
             {shareTab === 'text' && (
               <div className="space-y-3 pb-2">
                 <div className="rounded-2xl bg-secondary border border-border p-4 font-mono text-xs text-foreground whitespace-pre-wrap leading-relaxed">
-                  {buildShareText(selected)}
+                  {buildExportText(shareList)}
                 </div>
                 <button
-                  onClick={async () => { await navigator.clipboard.writeText(buildShareText(selected)); setCopiedField('share'); setTimeout(() => setCopiedField(null), 2000); }}
+                  onClick={async () => { await navigator.clipboard.writeText(buildExportText(shareList)); setCopiedField('share'); setTimeout(() => setCopiedField(null), 2000); }}
                   className={`w-full flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold border transition-all ${copiedField === 'share' ? 'bg-green-50 border-green-200 text-green-600 dark:bg-green-900/20 dark:border-green-800 dark:text-green-400' : 'bg-secondary border-border'}`}
                 >
                   {copiedField === 'share' ? <><Check size={15} /> Copied!</> : <><Copy size={15} /> Copy all as text</>}
                 </button>
                 <a
-                  href={`https://wa.me/?text=${encodeURIComponent(buildShareText(selected))}`}
+                  href={`https://wa.me/?text=${encodeURIComponent(buildExportText(shareList))}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold bg-[#25D366] text-white hover:opacity-90 transition-opacity"
@@ -1039,7 +1203,9 @@ export default function Vault() {
                   </div>
                 )}
                 <button
-                  onClick={() => sendToUser(selected)}
+                  onClick={async () => {
+                    for (const item of shareList) await sendToUser(item);
+                  }}
                   disabled={!shareTarget || shareSending}
                   className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary py-3 text-sm font-bold text-white shadow-md shadow-primary/30 disabled:opacity-50 hover:opacity-90 transition-opacity"
                 >
