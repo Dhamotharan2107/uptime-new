@@ -8,3 +8,23 @@ node_modules/
 "Design System Overview/node_modules/"
 "Design System Overview/dist/"
 dist/
+browser-extension/chrome/background.js
+browser-extension/chrome/content.js
+browser-extension/chrome/popup.html
+browser-extension/chrome/popup.js
+browser-extension/chrome/icons/
+browser-extension/firefox/background.js
+browser-extension/firefox/content.js
+browser-extension/firefox/popup.html
+browser-extension/firefox/popup.js
+browser-extension/firefox/icons/
+browser-extension/edge/background.js
+browser-extension/edge/content.js
+browser-extension/edge/popup.html
+browser-extension/edge/popup.js
+browser-extension/edge/icons/
+browser-extension/safari/background.js
+browser-extension/safari/content.js
+browser-extension/safari/popup.html
+browser-extension/safari/popup.js
+browser-extension/safari/icons/

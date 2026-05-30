@@ -188,6 +188,32 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
+        if DRIVER != "sqlite":
+            await db.execute(f"""
+                CREATE TABLE IF NOT EXISTS vault_history (
+                    id {PK},
+                    user_id INTEGER NOT NULL,
+                    vault_id INTEGER NOT NULL,
+                    field TEXT NOT NULL,
+                    old_value TEXT DEFAULT '',
+                    new_value TEXT DEFAULT '',
+                    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY(user_id) REFERENCES users(id),
+                    FOREIGN KEY(vault_id) REFERENCES vault(id)
+                )
+            """)
+            await db.execute(f"""
+                CREATE TABLE IF NOT EXISTS webauthn_credentials (
+                    id {PK},
+                    user_id INTEGER NOT NULL,
+                    credential_id TEXT UNIQUE NOT NULL,
+                    public_key TEXT NOT NULL,
+                    sign_count INTEGER DEFAULT 0,
+                    name TEXT DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY(user_id) REFERENCES users(id)
+                )
+            """)
         # Migrate servers table for new metric columns
         _server_new_cols = [
             ("ip", "TEXT DEFAULT ''"),
@@ -248,12 +274,73 @@ async def init_db():
                     pass
 
         # Migrate notes: done / done_at
-        if DRIVER == "sqlite":
-            for col, typ in [("done", "INTEGER DEFAULT 0"), ("done_at", "TIMESTAMP")]:
-                try:
+        for col, typ in [("done", "INTEGER DEFAULT 0"), ("done_at", "TIMESTAMP")]:
+            try:
+                if DRIVER == "postgres":
+                    await db.execute(f"ALTER TABLE notes ADD COLUMN IF NOT EXISTS {col} {typ}")
+                else:
                     await db.execute(f"ALTER TABLE notes ADD COLUMN {col} {typ}")
-                except:
-                    pass
+            except:
+                pass
+
+        # Migrate vault: TOTP fields and authenticator: vault_id
+        vault_new_cols = [
+            ("totp_secret", "TEXT DEFAULT ''"),
+            ("totp_issuer", "TEXT DEFAULT ''"),
+        ]
+        for col, typ in vault_new_cols:
+            try:
+                if DRIVER == "postgres":
+                    await db.execute(f"ALTER TABLE vault ADD COLUMN IF NOT EXISTS {col} {typ}")
+                elif DRIVER == "sqlite":
+                    await db.execute(f"ALTER TABLE vault ADD COLUMN {col} {typ}")
+            except:
+                pass
+
+        try:
+            if DRIVER == "postgres":
+                await db.execute("ALTER TABLE authenticator ADD COLUMN IF NOT EXISTS vault_id INTEGER DEFAULT 0")
+            elif DRIVER == "sqlite":
+                await db.execute("ALTER TABLE authenticator ADD COLUMN vault_id INTEGER DEFAULT 0")
+        except:
+            pass
+
+        # Migrate users: webauthn_challenge for passkey flow
+        try:
+            if DRIVER == "postgres":
+                await db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS webauthn_challenge TEXT DEFAULT ''")
+            elif DRIVER == "sqlite":
+                await db.execute("ALTER TABLE users ADD COLUMN webauthn_challenge TEXT DEFAULT ''")
+        except:
+            pass
+
+        # Create vault_history table for SQLite
+        if DRIVER == "sqlite":
+            await db.execute("""
+                CREATE TABLE IF NOT EXISTS vault_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    vault_id INTEGER NOT NULL,
+                    field TEXT NOT NULL,
+                    old_value TEXT DEFAULT '',
+                    new_value TEXT DEFAULT '',
+                    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY(user_id) REFERENCES users(id),
+                    FOREIGN KEY(vault_id) REFERENCES vault(id)
+                )
+            """)
+            await db.execute("""
+                CREATE TABLE IF NOT EXISTS webauthn_credentials (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    credential_id TEXT UNIQUE NOT NULL,
+                    public_key TEXT NOT NULL,
+                    sign_count INTEGER DEFAULT 0,
+                    name TEXT DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY(user_id) REFERENCES users(id)
+                )
+            """)
 
         # Migrate users: avatar
         if DRIVER == "sqlite":

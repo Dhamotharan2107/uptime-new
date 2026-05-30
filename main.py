@@ -7,11 +7,14 @@ except Exception:
 from fastapi import FastAPI, Request, Depends, HTTPException, Response, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse, FileResponse
-from fastapi.responses import JSONResponse
-import asyncio, os, json, base64, secrets, string, hashlib, httpx, uuid, re
+from fastapi.responses import JSONResponse, HTMLResponse
+import asyncio, os, json, base64, secrets, string, hashlib, httpx, uuid, re, csv, io as csv_io
 from pathlib import Path
 from datetime import datetime, UTC, timedelta
 from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from database import init_db
 from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw
 from monitors import monitor_worker, send_telegram, server_alert_worker
@@ -1217,6 +1220,17 @@ async def get_vault(user=Depends(get_current_user)):
         r["api_key"] = decrypt_val(f, r.get("api_key",""))
         r["api_token"] = decrypt_val(f, r.get("api_token",""))
         r["secret_key"] = decrypt_val(f, r.get("secret_key",""))
+        r["totp_secret"] = r.get("totp_secret", "")
+        r["totp_issuer"] = r.get("totp_issuer", "")
+        totp_secret = r.get("totp_secret", "")
+        if totp_secret:
+            try:
+                totp = pyotp.TOTP(totp_secret)
+                r["totp_code"] = totp.now()
+                r["totp_remaining"] = 30 - (int(datetime.now(UTC).timestamp()) % 30)
+            except:
+                r["totp_code"] = ""
+                r["totp_remaining"] = 0
     return _serialize(rows)
 
 @app.post("/api/vault")
@@ -1255,6 +1269,15 @@ async def update_vault(vid: int, request: Request, user=Depends(get_current_user
     secret = encrypt_val(f, data.get("secret_key",""))
     now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
     async with _DB() as db:
+        old = await db.fetchone("SELECT * FROM vault WHERE id=? AND user_id=?", [vid, user["id"]])
+        if old:
+            for field, new_val in [("password", pw), ("api_key", ak), ("api_token", token), ("secret_key", secret)]:
+                old_val = old.get(field, "")
+                if new_val and new_val != old_val:
+                    await db.execute(
+                        "INSERT INTO vault_history (user_id, vault_id, field, old_value, new_value) VALUES (?,?,?,?,?)",
+                        [user["id"], vid, field, old_val, new_val]
+                    )
         await db.execute("""
             UPDATE vault SET name=?, url=?, username=?, password=?, api_key=?, api_token=?, secret_key=?, notes=?, folder=?,
             category=?, password_changed_at=?, favorite=?
@@ -1269,9 +1292,60 @@ async def update_vault(vid: int, request: Request, user=Depends(get_current_user
 @app.delete("/api/vault/{vid}")
 async def delete_vault(vid: int, user=Depends(get_current_user)):
     async with _DB() as db:
+        await db.execute("DELETE FROM vault_history WHERE vault_id=?", [vid])
         await db.execute("DELETE FROM vault WHERE id=? AND user_id=?", [vid, user["id"]])
         await db.commit()
     await audit_log(user["id"], "vault_delete", f"id={vid}")
+    return {"ok": True}
+
+@app.get("/api/vault/{vid}/history")
+async def vault_history(vid: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        rows = await db.fetchall(
+            "SELECT * FROM vault_history WHERE vault_id=? AND user_id=? ORDER BY id DESC LIMIT 50",
+            [vid, user["id"]]
+        )
+    f = get_vault_key(user)
+    for r in rows:
+        if r["field"] in ("password", "api_key", "api_token", "secret_key"):
+            r["old_value"] = decrypt_val(f, r.get("old_value", ""))
+            r["new_value"] = decrypt_val(f, r.get("new_value", ""))
+    return rows
+
+@app.post("/api/vault/{vid}/restore/{history_id}")
+async def restore_vault_history(vid: int, history_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        h = await db.fetchone(
+            "SELECT * FROM vault_history WHERE id=? AND vault_id=? AND user_id=?",
+            [history_id, vid, user["id"]]
+        )
+        if not h:
+            return {"ok": False, "error": "History entry not found"}
+        item = await db.fetchone("SELECT * FROM vault WHERE id=? AND user_id=?", [vid, user["id"]])
+        if not item:
+            return {"ok": False, "error": "Vault item not found"}
+        field = h["field"]
+        old_val = item.get(field, "")
+        new_val = h["old_value"]
+        if field in ("password", "api_key", "api_token", "secret_key"):
+            f = get_vault_key(user)
+            old_decrypted = decrypt_val(f, old_val)
+            new_encrypted = encrypt_val(f, decrypt_val(f, new_val))
+            await db.execute(
+                f"UPDATE vault SET {field}=?, password_changed_at=? WHERE id=? AND user_id=?",
+                [new_encrypted, _ts(), vid, user["id"]]
+            )
+            await db.execute(
+                "INSERT INTO vault_history (user_id, vault_id, field, old_value, new_value) VALUES (?,?,?,?,?)",
+                [user["id"], vid, field, encrypt_val(f, old_decrypted), new_val]
+            )
+        else:
+            await db.execute(
+                f"UPDATE vault SET {field}=? WHERE id=? AND user_id=?",
+                [new_val, vid, user["id"]]
+            )
+        await db.commit()
+    await audit_log(user["id"], "vault_restore", f"vid={vid} history_id={history_id}")
     return {"ok": True}
 
 @app.get("/api/authenticator")
@@ -1287,6 +1361,7 @@ async def get_authenticator(user=Depends(get_current_user)):
         except:
             r["current_code"] = "—"
             r["remaining"] = 0
+        r["vault_id"] = r.get("vault_id", 0)
     return _serialize(rows)
 
 @app.post("/api/authenticator")
@@ -1300,13 +1375,19 @@ async def add_authenticator(request: Request, user=Depends(get_current_user)):
         pyotp.TOTP(secret)
     except:
         return {"ok": False, "error": "Invalid TOTP secret"}
+    vault_id = int(data.get("vault_id", 0)) or None
     async with _DB() as db:
+        if vault_id:
+            own = await db.fetchone("SELECT id FROM vault WHERE id=? AND user_id=?", [vault_id, user["id"]])
+            if not own:
+                return {"ok": False, "error": "Vault item not found"}
         await db.execute("""
-            INSERT INTO authenticator (user_id, name, issuer, secret, algorithm, digits, period, category, favorite)
-            VALUES (?,?,?,?,?,?,?,?,?)
+            INSERT INTO authenticator (user_id, name, issuer, secret, algorithm, digits, period, category, favorite, vault_id)
+            VALUES (?,?,?,?,?,?,?,?,?,?)
         """, [user["id"], name, data.get("issuer",""), secret,
               data.get("algorithm","SHA1"), data.get("digits",6),
-              data.get("period",30), data.get("category",""), 1 if data.get("favorite") else 0])
+              data.get("period",30), data.get("category",""), 1 if data.get("favorite") else 0,
+              vault_id])
         await db.commit()
     await audit_log(user["id"], "auth_add", name)
     return {"ok": True}
@@ -1353,6 +1434,397 @@ async def generate_qr(secret: str = "", name: str = "", issuer: str = ""):
         return {"ok": False, "error": "Secret and name required"}
     uri = pyotp.totp.TOTP(secret).provisioning_uri(name=name, issuer_name=issuer or name)
     return {"uri": uri, "otpauth": uri}
+
+@app.post("/api/authenticator/{aid}/link-vault")
+async def link_auth_to_vault(aid: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    vault_id = int(data.get("vault_id", 0))
+    if not vault_id:
+        return {"ok": False, "error": "vault_id required"}
+    async with _DB() as db:
+        own = await db.fetchone("SELECT id FROM vault WHERE id=? AND user_id=?", [vault_id, user["id"]])
+        if not own:
+            return {"ok": False, "error": "Vault item not found"}
+        r = await db.fetchone("SELECT id FROM authenticator WHERE id=? AND user_id=?", [aid, user["id"]])
+        if not r:
+            return {"ok": False, "error": "Authenticator not found"}
+        await db.execute("UPDATE authenticator SET vault_id=? WHERE id=?", [vault_id, aid])
+        await db.commit()
+    await audit_log(user["id"], "auth_link_vault", f"auth_id={aid} vault_id={vault_id}")
+    return {"ok": True}
+
+@app.post("/api/authenticator/{aid}/unlink-vault")
+async def unlink_auth_from_vault(aid: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute("UPDATE authenticator SET vault_id=0 WHERE id=? AND user_id=?", [aid, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "auth_unlink_vault", f"auth_id={aid}")
+    return {"ok": True}
+
+@app.post("/api/vault/{vid}/link-totp")
+async def link_totp_to_vault(vid: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    totp_secret = (data.get("totp_secret") or "").strip().replace(" ", "")
+    totp_issuer = (data.get("totp_issuer") or "").strip()
+    if totp_secret:
+        try:
+            pyotp.TOTP(totp_secret)
+        except:
+            return {"ok": False, "error": "Invalid TOTP secret"}
+    async with _DB() as db:
+        own = await db.fetchone("SELECT id FROM vault WHERE id=? AND user_id=?", [vid, user["id"]])
+        if not own:
+            return {"ok": False, "error": "Vault item not found"}
+        await db.execute("UPDATE vault SET totp_secret=?, totp_issuer=? WHERE id=?", [totp_secret, totp_issuer, vid])
+        await db.commit()
+    await audit_log(user["id"], "vault_link_totp", f"vid={vid}")
+    return {"ok": True}
+
+
+# ── WebAuthn / Passkey ──────────────────────────────────────────────────
+
+RP_NAME = "UptimeWatch"
+RP_ID = os.getenv("WEBAUTHN_RP_ID", "localhost")
+ORIGIN = os.getenv("WEBAUTHN_ORIGIN", "http://localhost:7860")
+
+def _generate_webauthn_challenge():
+    return base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip("=").decode()
+
+def _cose_to_pem(cose_key: dict):
+    try:
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        kty = cose_key.get("kty", 2)
+        crv = cose_key.get("crv", 1)
+        x_val = cose_key.get("x", b"")
+        y_val = cose_key.get("y", b"")
+        if isinstance(x_val, str):
+            x_val = base64.urlsafe_b64decode(x_val + "==")
+        if isinstance(y_val, str):
+            y_val = base64.urlsafe_b64decode(y_val + "==")
+        if kty == 2 and crv == 1:
+            point = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), b"\x04" + x_val + y_val)
+            return point.public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode()
+    except:
+        pass
+    return ""
+
+async def _get_webauthn_credentials(user_id: int):
+    async with _DB() as db:
+        rows = await db.fetchall(
+            "SELECT * FROM webauthn_credentials WHERE user_id=? ORDER BY id DESC",
+            [user_id]
+        )
+    return rows
+
+@app.get("/api/webauthn/register/begin")
+async def webauthn_register_begin(user=Depends(get_current_user)):
+    challenge = _generate_webauthn_challenge()
+    async with _DB() as db:
+        await db.execute("UPDATE users SET webauthn_challenge=? WHERE id=?", [challenge, user["id"]])
+        await db.commit()
+    existing = await _get_webauthn_credentials(user["id"])
+    exclude = [c["credential_id"] for c in existing]
+    return {
+        "publicKey": {
+            "rp": {"name": RP_NAME, "id": RP_ID},
+            "user": {
+                "id": base64.urlsafe_b64encode(str(user["id"]).encode()).rstrip("=").decode(),
+                "name": user.get("username", ""),
+                "displayName": user.get("username", ""),
+            },
+            "challenge": challenge,
+            "pubKeyCredParams": [{"type": "public-key", "alg": -7}],
+            "timeout": 60000,
+            "attestation": "none",
+            "excludeCredentials": [{"type": "public-key", "id": cid} for cid in exclude],
+        }
+    }
+
+@app.post("/api/webauthn/register/complete")
+async def webauthn_register_complete(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    credential_id = data.get("id", "")
+    response_data = data.get("response", {})
+    client_data_json_b64 = response_data.get("clientDataJSON", "")
+    attestation_object_b64 = response_data.get("attestationObject", "")
+    async with _DB() as db:
+        expected = await db.fetchone("SELECT webauthn_challenge FROM users WHERE id=?", [user["id"]])
+        expected_challenge = (expected or {}).get("webauthn_challenge", "")
+    if not expected_challenge:
+        return {"ok": False, "error": "No pending challenge"}
+    try:
+        client_data = json.loads(base64.urlsafe_b64decode(client_data_json_b64 + "=="))
+        actual_challenge = client_data.get("challenge", "")
+        if actual_challenge != expected_challenge:
+            return {"ok": False, "error": "Challenge mismatch"}
+        attestation = base64.urlsafe_b64decode(attestation_object_b64 + "==")
+        try:
+            import cbor2
+            att_struct = cbor2.loads(attestation)
+        except ImportError:
+            return {"ok": False, "error": "cbor2 library required. Install: pip install cbor2"}
+        auth_data = att_struct.get("authData", b"")
+        flags = auth_data[32]
+        attested_cred_data = auth_data[37:]
+        aaguid = attested_cred_data[:16]
+        cred_id_len = int.from_bytes(attested_cred_data[16:18], "big")
+        cred_id = attested_cred_data[18:18+cred_id_len]
+        cose_key_bytes = attested_cred_data[18+cred_id_len:]
+        cose_key = cbor2.loads(cose_key_bytes)
+        pub_key = _cose_to_pem(cose_key)
+        if not pub_key:
+            return {"ok": False, "error": "Could not parse public key"}
+        name = data.get("name", f"Passkey {len(await _get_webauthn_credentials(user['id'])) + 1}")
+        async with _DB() as db:
+            await db.execute(
+                "INSERT INTO webauthn_credentials (user_id, credential_id, public_key, sign_count, name) VALUES (?,?,?,?,?)",
+                [user["id"], credential_id, pub_key, 1, name]
+            )
+            await db.execute("UPDATE users SET webauthn_challenge='' WHERE id=?", [user["id"]])
+            await db.commit()
+        await audit_log(user["id"], "webauthn_register", f"credential_id={credential_id[:16]}")
+        return {"ok": True, "credential_id": credential_id, "name": name}
+    except Exception as e:
+        return {"ok": False, "error": f"Registration failed: {str(e)}"}
+
+@app.get("/api/webauthn/login/begin")
+async def webauthn_login_begin(username: str = ""):
+    if not username:
+        return {"ok": False, "error": "Username required"}
+    async with _DB() as db:
+        u = await db.fetchone("SELECT * FROM users WHERE username=?", [username])
+        if not u:
+            return {"ok": False, "error": "User not found"}
+        creds = await db.fetchall(
+            "SELECT credential_id FROM webauthn_credentials WHERE user_id=?", [u["id"]]
+        )
+        if not creds:
+            return {"ok": False, "error": "No passkeys registered"}
+    challenge = _generate_webauthn_challenge()
+    async with _DB() as db:
+        await db.execute("UPDATE users SET webauthn_challenge=? WHERE id=?", [challenge, u["id"]])
+        await db.commit()
+    return {
+        "publicKey": {
+            "challenge": challenge,
+            "rpId": RP_ID,
+            "allowCredentials": [
+                {"type": "public-key", "id": c["credential_id"]} for c in creds
+            ],
+            "timeout": 60000,
+            "userVerification": "preferred",
+        },
+        "user_id": u["id"],
+    }
+
+@app.post("/api/webauthn/login/complete")
+async def webauthn_login_complete(request: Request):
+    data = await request.json()
+    credential_id = data.get("id", "")
+    response_data = data.get("response", {})
+    client_data_json_b64 = response_data.get("clientDataJSON", "")
+    authenticator_data_b64 = response_data.get("authenticatorData", "")
+    signature_b64 = response_data.get("signature", "")
+    user_id = data.get("user_id", 0)
+    if not user_id:
+        return {"ok": False, "error": "user_id required"}
+    async with _DB() as db:
+        expected = await db.fetchone("SELECT webauthn_challenge FROM users WHERE id=?", [user_id])
+        expected_challenge = (expected or {}).get("webauthn_challenge", "")
+    if not expected_challenge:
+        return {"ok": False, "error": "No pending challenge"}
+    try:
+        client_data = json.loads(base64.urlsafe_b64decode(client_data_json_b64 + "=="))
+        actual_challenge = client_data.get("challenge", "")
+        if actual_challenge != expected_challenge:
+            return {"ok": False, "error": "Challenge mismatch"}
+        async with _DB() as db:
+            cred = await db.fetchone(
+                "SELECT * FROM webauthn_credentials WHERE credential_id=? AND user_id=?",
+                [credential_id, user_id]
+            )
+            if not cred:
+                return {"ok": False, "error": "Credential not found"}
+            pem_key = cred["public_key"]
+            from cryptography.hazmat.primitives.serialization import load_pem_public_key
+            from cryptography.hazmat.primitives.asymmetric import ec, utils
+            pub = load_pem_public_key(pem_key.encode())
+            auth_data = base64.urlsafe_b64decode(authenticator_data_b64 + "==")
+            client_data_hash = hashlib.sha256(base64.urlsafe_b64decode(client_data_json_b64 + "==")).digest()
+            signed_data = auth_data + client_data_hash
+            signature = base64.urlsafe_b64decode(signature_b64 + "==")
+            if isinstance(pub, ec.EllipticCurvePublicKey):
+                try:
+                    r_bytes = signature[:len(signature)//2]
+                    s_bytes = signature[len(signature)//2:]
+                    r = int.from_bytes(r_bytes, "big")
+                    s = int.from_bytes(s_bytes, "big")
+                    pub.verify(utils.decode_dss_signature(r, s), signed_data, ec.ECDSA(hashes.SHA256()))
+                except Exception:
+                    pub.verify(signature, signed_data, ec.ECDSA(hashes.SHA256()))
+            new_count = cred["sign_count"] + 1
+            await db.execute("UPDATE webauthn_credentials SET sign_count=? WHERE id=?", [new_count, cred["id"]])
+            await db.execute("UPDATE users SET webauthn_challenge='' WHERE id=?", [user_id])
+            await db.commit()
+        u = await get_user_by_id(user_id)
+        token = create_token(u["id"], u["username"])
+        resp = JSONResponse({"ok": True, "token": token})
+        resp.set_cookie("token", token, httponly=True, max_age=604800)
+        await audit_log(user_id, "webauthn_login", f"credential={credential_id[:16]}")
+        return resp
+    except Exception as e:
+        return {"ok": False, "error": f"Verification failed: {str(e)}"}
+
+@app.get("/api/webauthn/credentials")
+async def list_webauthn_credentials(user=Depends(get_current_user)):
+    creds = await _get_webauthn_credentials(user["id"])
+    return [{"id": c["id"], "credential_id": c["credential_id"], "name": c["name"], "created_at": c["created_at"]} for c in creds]
+
+@app.delete("/api/webauthn/credentials/{cid}")
+async def delete_webauthn_credential(cid: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute("DELETE FROM webauthn_credentials WHERE id=? AND user_id=?", [cid, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "webauthn_delete", f"credential_id={cid}")
+    return {"ok": True}
+
+
+# ── Import from Password Managers ──────────────────────────────────────
+
+@app.post("/api/import/bitwarden")
+async def import_bitwarden(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    items = data.get("items", [])
+    f = get_vault_key(user)
+    imported = 0
+    async with _DB() as db:
+        for item in items:
+            name = item.get("name", "").strip()
+            if not name:
+                continue
+            login = item.get("login", {}) or {}
+            pw = encrypt_val(f, login.get("password", ""))
+            notes = item.get("notes", "")
+            uris = login.get("uris", [])
+            url = uris[0].get("uri", "") if uris and isinstance(uris[0], dict) else (uris[0] if uris else "")
+            username = login.get("username", "")
+            await db.execute(
+                "INSERT INTO vault (user_id, name, url, username, password, notes, password_changed_at) VALUES (?,?,?,?,?,?,?)",
+                [user["id"], name, url, username, pw, notes, _ts()]
+            )
+            imported += 1
+        await db.commit()
+    await audit_log(user["id"], "import_bitwarden", f"items={imported}")
+    return {"ok": True, "imported": imported}
+
+@app.post("/api/import/chrome")
+async def import_chrome(request: Request, user=Depends(get_current_user)):
+    return await _import_csv_passwords(request, user, "chrome")
+
+@app.post("/api/import/firefox")
+async def import_firefox(request: Request, user=Depends(get_current_user)):
+    return await _import_csv_passwords(request, user, "firefox")
+
+@app.post("/api/import/lastpass")
+async def import_lastpass(request: Request, user=Depends(get_current_user)):
+    return await _import_csv_passwords(request, user, "lastpass")
+
+async def _import_csv_passwords(request: Request, user, source: str):
+    form = await request.form()
+    file = form.get("file")
+    if not file:
+        return {"ok": False, "error": "No file uploaded"}
+    content = await file.read()
+    text = content.decode("utf-8", errors="replace")
+    reader = csv.DictReader(csv_io.StringIO(text))
+    f = get_vault_key(user)
+    imported = 0
+    async with _DB() as db:
+        for row in reader:
+            if source == "chrome":
+                name = row.get("name", row.get("url", "")).strip()
+                url = row.get("url", "")
+                username = row.get("username", "")
+                password = row.get("password", "")
+            elif source == "firefox":
+                name = row.get("url", "").strip()
+                url = row.get("url", "")
+                username = row.get("username", "")
+                password = row.get("password", "")
+            elif source == "lastpass":
+                name = row.get("name", row.get("url", "")).strip()
+                url = row.get("url", "")
+                username = row.get("username", "")
+                password = row.get("password", "")
+            else:
+                name = row.get("name", "").strip()
+                url = row.get("url", "")
+                username = row.get("username", "")
+                password = row.get("password", "")
+            if not name or not password:
+                continue
+            pw_enc = encrypt_val(f, password)
+            await db.execute(
+                "INSERT INTO vault (user_id, name, url, username, password, password_changed_at) VALUES (?,?,?,?,?,?)",
+                [user["id"], name, url, username, pw_enc, _ts()]
+            )
+            imported += 1
+        await db.commit()
+    await audit_log(user["id"], f"import_{source}", f"items={imported}")
+    return {"ok": True, "imported": imported}
+
+@app.post("/api/import/onepassword")
+async def import_onepassword(request: Request, user=Depends(get_current_user)):
+    form = await request.form()
+    file = form.get("file")
+    if not file:
+        return {"ok": False, "error": "No file uploaded"}
+    content = await file.read()
+    text = content.decode("utf-8", errors="replace")
+    try:
+        data = json.loads(text)
+    except:
+        return {"ok": False, "error": "Invalid JSON. Export a 1Password 1pux file or use the CSV import."}
+    f = get_vault_key(user)
+    imported = 0
+    items = []
+    if isinstance(data, dict):
+        items = data.get("items", [])
+    elif isinstance(data, list):
+        items = data
+    async with _DB() as db:
+        for item in items:
+            name = (item.get("title") or item.get("name") or "").strip()
+            if not name:
+                continue
+            fields = {}
+            for field in item.get("fields", []):
+                label = (field.get("label") or field.get("name") or "").lower()
+                value = field.get("value", "")
+                ftype = field.get("type", "")
+                if ftype == "password":
+                    fields["password"] = value
+                elif label in ("username", "email"):
+                    fields["username"] = value
+                elif label == "url":
+                    fields["url"] = value
+                elif ftype in ("totp", "one-time password"):
+                    fields["totp"] = value
+                elif label == "notes":
+                    fields["notes"] = value
+            pw_enc = encrypt_val(f, fields.get("password", ""))
+            urls_list = item.get("urls", [])
+            url_field = fields.get("url", urls_list[0].get("href", "") if urls_list else "")
+            await db.execute(
+                "INSERT INTO vault (user_id, name, url, username, password, notes, password_changed_at) VALUES (?,?,?,?,?,?,?)",
+                [user["id"], name, url_field, fields.get("username", ""), pw_enc, fields.get("notes", ""), _ts()]
+            )
+            imported += 1
+        await db.commit()
+    await audit_log(user["id"], "import_onepassword", f"items={imported}")
+    return {"ok": True, "imported": imported}
+
 
 @app.post("/api/authenticator/verify-secret")
 async def verify_secret(request: Request):
