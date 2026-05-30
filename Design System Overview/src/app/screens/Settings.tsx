@@ -10,6 +10,7 @@ import {
   Sun,
   User,
   X,
+  Monitor,
 } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 import { useTheme } from '../context/ThemeContext';
@@ -22,7 +23,7 @@ type BotInfo = {
 
 export default function Settings() {
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, nextTheme } = useTheme();
   const [showTelegramModal, setShowTelegramModal] = useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
   const [telegramChatId, setTelegramChatId] = useState('');
@@ -120,14 +121,13 @@ export default function Settings() {
       items: [
         {
           id: 'theme',
-          icon: theme === 'dark' ? Moon : Sun,
+          icon: theme === 'light' ? Sun : theme === 'amoled' ? Monitor : Moon,
           iconColor: 'var(--warning)',
           iconBg: 'rgba(251, 146, 60, 0.18)',
           title: 'Theme',
-          subtitle: theme === 'dark' ? 'Dark mode' : 'Light mode',
-          onClick: toggleTheme,
-          showToggle: true,
-          toggleValue: theme === 'dark',
+          subtitle: theme === 'dark' ? 'Dark mode' : theme === 'amoled' ? 'AMOLED mode' : 'Light mode',
+          onClick: nextTheme,
+          showToggle: false,
         },
       ],
     },

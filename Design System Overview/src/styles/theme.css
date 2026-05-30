@@ -1,98 +1,139 @@
 @custom-variant dark (&:is(.dark *));
+@custom-variant amoled (&:is(.amoled *));
 
 :root {
   --font-size: 16px;
-  --font-family-body: 'Quicksand', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-family-mono: 'IBM Plex Mono', 'Courier New', monospace;
-
-  /* OpenTracker Cartoon Style Colors */
-  --background: #FFF9F0;
-  --foreground: #4338CA;
-  --card: #FFFFFF;
-  --card-foreground: #4338CA;
-  --card-surface2: #F0F9FF;
-  --popover: #FFFFFF;
-  --popover-foreground: #4338CA;
-  --primary: #F472B6;
-  --primary-foreground: #FFFFFF;
-  --secondary: #E0F2FE;
-  --secondary-foreground: #0369A1;
-  --muted: #94A3B8;
-  --muted-foreground: #94A3B8;
-  --accent: #FDE047;
-  --accent-foreground: #854D0E;
-  --destructive: #F87171;
-  --destructive-foreground: #FFFFFF;
-  --success: #34D399;
-  --warning: #FB923C;
-  --info: #60A5FA;
-  --border: #E2E8F0;
-  --input: #E2E8F0;
-  --input-background: #FFFFFF;
-  --switch-background: #E2E8F0;
-  --font-weight-medium: 600;
-  --font-weight-normal: 500;
-  --ring: #F472B6;
-
-  /* Gradient colors */
-  --gradient-start: #F472B6;
-  --gradient-end: #FB923C;
-
-  --radius: 24px;
-  --radius-card: 32px;
-  --radius-button: 16px;
-  --radius-badge: 12px;
-  
-  --shadow-cartoon: 0 8px 0 rgba(0,0,0,0.05);
-  --shadow-active: 0 4px 0 rgba(0,0,0,0.05);
+  --font-family-body: 'Inter', 'SF Pro', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-mono: 'IBM Plex Mono', 'JetBrains Mono', 'Courier New', monospace;
 }
 
+/* ───────────── DARK MODE ───────────── */
 .dark {
-  --background: #1E1B4B;
-  --foreground: #EEF2FF;
-  --card: #312E81;
-  --card-foreground: #EEF2FF;
-  --card-surface2: #3730A3;
-  --popover: #312E81;
-  --popover-foreground: #EEF2FF;
-  --primary: #F472B6;
+  --background: #0F1117;
+  --foreground: #FFFFFF;
+  --card: #171923;
+  --card-foreground: #FFFFFF;
+  --card-surface2: #1E2030;
+  --popover: #171923;
+  --popover-foreground: #FFFFFF;
+  --primary: #6D4AFF;
   --primary-foreground: #FFFFFF;
-  --secondary: #3730A3;
-  --secondary-foreground: #EEF2FF;
-  --muted: #6366F1;
-  --muted-foreground: #6366F1;
-  --accent: #FDE047;
-  --accent-foreground: #1E1B4B;
-  --destructive: #F87171;
+  --secondary: #1E2030;
+  --secondary-foreground: #FFFFFF;
+  --muted: #6B7280;
+  --muted-foreground: #A0A4B8;
+  --accent: #6D4AFF;
+  --accent-foreground: #FFFFFF;
+  --destructive: #FF5C7A;
   --destructive-foreground: #FFFFFF;
-  --success: #34D399;
-  --warning: #FB923C;
-  --info: #60A5FA;
-  --border: rgba(99, 102, 241, 0.2);
-  --input: rgba(99, 102, 241, 0.2);
-  --input-background: #312E81;
-  --switch-background: #3730A3;
-  --ring: #F472B6;
-  --gradient-start: #F472B6;
-  --gradient-end: #FB923C;
+  --success: #00D26A;
+  --warning: #FFB020;
+  --info: #6D4AFF;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.1);
+  --input-background: rgba(255, 255, 255, 0.04);
+  --switch-background: rgba(255, 255, 255, 0.12);
+  --ring: #6D4AFF;
+  --gradient-start: #6D4AFF;
+  --gradient-end: #8B5CF6;
+  --glass-bg: rgba(23, 25, 35, 0.6);
+  --glass-border: rgba(109, 74, 255, 0.15);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-card: 24px;
+  --radius-button: 14px;
+  --radius-badge: 10px;
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.3);
+  --shadow-glow: 0 0 32px rgba(109, 74, 255, 0.15);
 }
 
+/* ───────────── LIGHT MODE ───────────── */
 .light {
-  --background: #FFF1F2;
-  --foreground: #831843;
+  --background: #F5F7FB;
+  --foreground: #111827;
   --card: #FFFFFF;
-  --card-foreground: #831843;
-  --card-surface2: #FFE4E6;
+  --card-foreground: #111827;
+  --card-surface2: #F0F2F5;
   --popover: #FFFFFF;
-  --popover-foreground: #831843;
-  --primary: #FB7185;
+  --popover-foreground: #111827;
+  --primary: #6D4AFF;
   --primary-foreground: #FFFFFF;
-  --secondary: #FFE4E6;
-  --secondary-foreground: #831843;
-  --muted: #FDA4AF;
-  --muted-foreground: #FDA4AF;
-  --accent: #FCD34D;
-  --accent-foreground: #78350F;
+  --secondary: #F0F2F5;
+  --secondary-foreground: #111827;
+  --muted: #9CA3AF;
+  --muted-foreground: #6B7280;
+  --accent: #6D4AFF;
+  --accent-foreground: #FFFFFF;
+  --destructive: #FF5C7A;
+  --destructive-foreground: #FFFFFF;
+  --success: #00D26A;
+  --warning: #FFB020;
+  --info: #6D4AFF;
+  --border: rgba(0, 0, 0, 0.08);
+  --input: rgba(0, 0, 0, 0.1);
+  --input-background: #FFFFFF;
+  --switch-background: rgba(0, 0, 0, 0.1);
+  --ring: #6D4AFF;
+  --gradient-start: #6D4AFF;
+  --gradient-end: #8B5CF6;
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(109, 74, 255, 0.12);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-card: 24px;
+  --radius-button: 14px;
+  --radius-badge: 10px;
+  --shadow-card: 0 2px 16px rgba(0, 0, 0, 0.06);
+  --shadow-glow: 0 0 24px rgba(109, 74, 255, 0.1);
+}
+
+/* ───────────── AMOLED MODE ───────────── */
+.amoled {
+  --background: #000000;
+  --foreground: #FFFFFF;
+  --card: #0B0B0B;
+  --card-foreground: #FFFFFF;
+  --card-surface2: #121212;
+  --popover: #0B0B0B;
+  --popover-foreground: #FFFFFF;
+  --primary: #6D4AFF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #121212;
+  --secondary-foreground: #FFFFFF;
+  --muted: #525252;
+  --muted-foreground: #A0A4B8;
+  --accent: #6D4AFF;
+  --accent-foreground: #FFFFFF;
+  --destructive: #FF5C7A;
+  --destructive-foreground: #FFFFFF;
+  --success: #00D26A;
+  --warning: #FFB020;
+  --info: #6D4AFF;
+  --border: rgba(255, 255, 255, 0.06);
+  --input: rgba(255, 255, 255, 0.08);
+  --input-background: rgba(255, 255, 255, 0.02);
+  --switch-background: rgba(255, 255, 255, 0.08);
+  --ring: #6D4AFF;
+  --gradient-start: #6D4AFF;
+  --gradient-end: #8B5CF6;
+  --glass-bg: rgba(11, 11, 11, 0.8);
+  --glass-border: rgba(109, 74, 255, 0.12);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-card: 24px;
+  --radius-button: 14px;
+  --radius-badge: 10px;
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.6);
+  --shadow-glow: 0 0 32px rgba(109, 74, 255, 0.1);
 }
 
 @theme inline {
@@ -121,18 +162,17 @@
   --color-input-background: var(--input-background);
   --color-switch-background: var(--switch-background);
   --color-ring: var(--ring);
-  --radius-sm: 8px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-  --radius-xl: 32px;
-  --radius-2xl: 40px;
+  --glass-bg: var(--glass-bg);
+  --glass-border: var(--glass-border);
+  --shadow-card: var(--shadow-card);
+  --shadow-glow: var(--shadow-glow);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow;
-    transition-duration: 0.15s;
+    transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform;
+    transition-duration: 0.2s;
     transition-timing-function: ease;
   }
 
@@ -140,11 +180,29 @@
     @apply bg-background text-foreground;
     font-family: var(--font-family-body);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply tracking-tight;
     font-family: var(--font-family-body);
   }
+
+  ::selection {
+    background: rgba(109, 74, 255, 0.3);
+    color: #FFFFFF;
+  }
 }
 
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+}
+
+.glass-strong {
+  background: rgba(109, 74, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}

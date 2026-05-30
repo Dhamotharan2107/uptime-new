@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Camera } from 'lucide-react';
+import { X, Camera, Flashlight, Scan } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
 
 interface QRScannerProps {
@@ -9,6 +9,7 @@ interface QRScannerProps {
 
 export default function QRScanner({ onScan, onClose }: QRScannerProps) {
   const [error, setError] = useState<string>('');
+  const [scanned, setScanned] = useState(false);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const isMountedRef = useRef(true);
 
@@ -28,19 +29,17 @@ export default function QRScanner({ onScan, onClose }: QRScannerProps) {
             qrbox: { width: 250, height: 250 },
           },
           (decodedText) => {
-            if (isMountedRef.current) {
-              onScan(decodedText);
+            if (isMountedRef.current && !scanned) {
+              setScanned(true);
+              setTimeout(() => onScan(decodedText), 300);
             }
           },
-          () => {
-            // Silent error handling for continuous scanning
-          }
+          () => {}
         );
       } catch (err) {
         if (isMountedRef.current) {
-          setError('Failed to access camera. Please grant camera permissions.');
+          setError('Camera access required. Please grant permissions.');
         }
-        console.error(err);
       }
     };
 
@@ -49,45 +48,68 @@ export default function QRScanner({ onScan, onClose }: QRScannerProps) {
     return () => {
       isMountedRef.current = false;
       if (scanner) {
-        scanner
-          .stop()
-          .then(() => {
-            scanner?.clear();
-          })
-          .catch((err) => console.error('Error stopping scanner:', err));
+        scanner.stop().then(() => scanner?.clear()).catch(() => {});
       }
     };
-  }, [onScan]);
+  }, [onScan, scanned]);
 
   return (
-    <div className="fixed inset-0 bg-black/90 z-50 flex flex-col">
-      <div className="flex items-center justify-between p-6">
-        <h3 className="text-xl font-medium text-white">Scan QR Code</h3>
+    <div className="fixed inset-0 z-[300] flex flex-col bg-black">
+      {/* Header */}
+      <div className="relative z-10 flex items-center justify-between px-6 pt-14 pb-4">
+        <div>
+          <h2 className="text-xl font-bold text-white">Scan QR Code</h2>
+          <p className="text-sm text-white/60 mt-0.5">Point camera at QR code</p>
+        </div>
         <button
           onClick={onClose}
-          className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md hover:bg-white/20 transition-all"
         >
-          <X size={24} />
+          <X size={20} />
         </button>
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center p-6">
+      {/* Scanner area */}
+      <div className="flex-1 flex items-center justify-center px-6">
         {error ? (
-          <div className="text-center space-y-4">
-            <Camera size={64} className="text-white/50 mx-auto" />
-            <p className="text-white">{error}</p>
+          <div className="text-center space-y-5">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/10">
+              <Camera size={36} className="text-white/50" />
+            </div>
+            <p className="text-white/80 font-medium">{error}</p>
             <button
               onClick={onClose}
-              className="px-6 py-3 rounded-[10px] bg-[#7C6AFF] text-white font-medium hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-2 rounded-full bg-white/10 px-6 py-3 text-white font-medium backdrop-blur-md hover:bg-white/20 transition-all"
             >
-              Close
+              <X size={16} /> Close
             </button>
           </div>
         ) : (
-          <div className="w-full max-w-sm">
-            <div id="qr-reader" className="rounded-[14px] overflow-hidden" />
-            <p className="text-white/70 text-center mt-4 text-sm">
-              Point your camera at a QR code to scan
+          <div className="relative w-full max-w-sm">
+            {/* Glowing frame */}
+            <div className="absolute -inset-1 rounded-[28px] bg-gradient-to-br from-[#6D4AFF] to-[#8B5CF6] opacity-20 blur-xl" />
+            <div className="relative rounded-[24px] overflow-hidden border-2 border-[#6D4AFF]/30 bg-black/60 backdrop-blur-sm">
+              <div id="qr-reader" className="[&_video]:rounded-[22px] [&_video]:object-cover" />
+              {/* Scanning line animation */}
+              <div className="absolute left-4 right-4 top-1/2 h-0.5 bg-gradient-to-r from-transparent via-[#6D4AFF] to-transparent opacity-70 animate-[scanLine_2s_ease-in-out_infinite]" />
+              {/* Corner decorations */}
+              <div className="absolute top-3 left-3 w-8 h-8 border-t-2 border-l-2 border-[#6D4AFF] rounded-tl-xl animate-[cornerGlow_2s_ease-in-out_infinite]" />
+              <div className="absolute top-3 right-3 w-8 h-8 border-t-2 border-r-2 border-[#6D4AFF] rounded-tr-xl animate-[cornerGlow_2s_ease-in-out_infinite_0.5s]" />
+              <div className="absolute bottom-3 left-3 w-8 h-8 border-b-2 border-l-2 border-[#6D4AFF] rounded-bl-xl animate-[cornerGlow_2s_ease-in-out_infinite_1s]" />
+              <div className="absolute bottom-3 right-3 w-8 h-8 border-b-2 border-r-2 border-[#6D4AFF] rounded-br-xl animate-[cornerGlow_2s_ease-in-out_infinite_1.5s]" />
+            </div>
+            {scanned && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm rounded-[24px]">
+                <div className="flex flex-col items-center gap-2">
+                  <div className="h-12 w-12 rounded-full bg-[#00D26A]/20 flex items-center justify-center">
+                    <Scan size={24} className="text-[#00D26A]" />
+                  </div>
+                  <p className="text-white font-medium">Code scanned!</p>
+                </div>
+              </div>
+            )}
+            <p className="text-white/50 text-center mt-5 text-sm font-medium">
+              Position QR code within the frame
             </p>
           </div>
         )}

@@ -184,6 +184,31 @@
   border: 1px solid rgba(139, 126, 255, 0.2);
 }
 
+@keyframes countdownPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes scanLine {
+  0% { transform: translateY(-50%); }
+  100% { transform: translateY(50%); }
+}
+
+@keyframes cornerGlow {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+@keyframes toastSlideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes cardFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
 body {
   background:
     radial-gradient(circle at top left, rgba(244, 114, 182, 0.18), transparent 30%),
@@ -194,7 +219,11 @@ body {
 
 .dark body {
   background:
-    radial-gradient(circle at top, rgba(139, 92, 246, 0.18), transparent 28%),
-    radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.14), transparent 22%),
-    linear-gradient(180deg, rgba(5, 8, 22, 0.92), rgba(5, 8, 22, 1));
+    radial-gradient(circle at top, rgba(109, 74, 255, 0.15), transparent 28%),
+    radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.1), transparent 22%),
+    linear-gradient(180deg, rgba(5, 8, 22, 0.95), rgb(15, 17, 23));
+}
+
+.amoled body {
+  background: #000000;
 }

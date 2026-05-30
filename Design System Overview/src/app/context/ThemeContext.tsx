@@ -1,40 +1,50 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 
-type Theme = 'dark' | 'light';
+export type Theme = 'dark' | 'light' | 'amoled';
 
 interface ThemeContextType {
   theme: Theme;
+  setTheme: (t: Theme) => void;
   toggleTheme: () => void;
+  nextTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-// Initialize theme before React renders to avoid flash
+const THEME_CYCLE: Theme[] = ['dark', 'light', 'amoled'];
+
 const getInitialTheme = (): Theme => {
   if (typeof window !== 'undefined') {
-    const savedTheme = localStorage.getItem('theme') as Theme;
-    if (savedTheme === 'dark' || savedTheme === 'light') {
-      return savedTheme;
-    }
+    const saved = localStorage.getItem('theme') as Theme | null;
+    if (saved && THEME_CYCLE.includes(saved)) return saved;
   }
-  return 'light';
+  return 'dark';
 };
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [theme, setThemeState] = useState<Theme>(getInitialTheme);
 
-  useEffect(() => {
-    document.documentElement.classList.remove('dark', 'light');
-    document.documentElement.classList.add(theme);
-    localStorage.setItem('theme', theme);
-  }, [theme]);
+  const applyTheme = useCallback((t: Theme) => {
+    document.documentElement.classList.remove('dark', 'light', 'amoled');
+    document.documentElement.classList.add(t);
+    localStorage.setItem('theme', t);
+  }, []);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  useEffect(() => { applyTheme(theme); }, [theme, applyTheme]);
+
+  const setTheme = useCallback((t: Theme) => setThemeState(t), []);
+  const toggleTheme = useCallback(() => {
+    setThemeState(prev => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+  const nextTheme = useCallback(() => {
+    setThemeState(prev => {
+      const idx = THEME_CYCLE.indexOf(prev);
+      return THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
+    });
+  }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, nextTheme }}>
       {children}
     </ThemeContext.Provider>
   );
