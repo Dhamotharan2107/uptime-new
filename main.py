@@ -84,6 +84,15 @@ def _safe_json(obj, fallback=None):
     except:
         return fallback if fallback is not None else []
 
+def _serialize(obj):
+    if isinstance(obj, dict):
+        return {k: _serialize(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_serialize(v) for v in obj]
+    if isinstance(obj, datetime):
+        return obj.strftime("%Y-%m-%d %H:%M:%S")
+    return obj
+
 def _parse_dt(value):
     if not value:
         return None
@@ -433,7 +442,7 @@ async def export_backup(user=Depends(get_current_user)):
         v["api_key"] = decrypt_val(f, v.get("api_key",""))
         v["api_token"] = decrypt_val(f, v.get("api_token",""))
         v["secret_key"] = decrypt_val(f, v.get("secret_key",""))
-    payload = {"version": 1, "exported_at": _ts(), "vault": vault, "authenticator": auths}
+    payload = {"version": 1, "exported_at": _ts(), "vault": _serialize(vault), "authenticator": _serialize(auths)}
     await audit_log(user["id"], "export", "security export generated")
     return JSONResponse(payload)
 
@@ -880,7 +889,7 @@ async def list_servers(user=Depends(get_current_user)):
     for r in rows:
         dt = _parse_dt(r["last_heartbeat"])
         r["is_online"] = bool(dt and (_now() - dt).total_seconds() < 120)
-    return rows
+    return _serialize(rows)
 
 
 @app.get("/api/servers/{server_id}/projects")
@@ -1161,7 +1170,7 @@ async def get_vault(user=Depends(get_current_user)):
         r["api_key"] = decrypt_val(f, r.get("api_key",""))
         r["api_token"] = decrypt_val(f, r.get("api_token",""))
         r["secret_key"] = decrypt_val(f, r.get("secret_key",""))
-    return rows
+    return _serialize(rows)
 
 @app.post("/api/vault")
 async def add_vault(request: Request, user=Depends(get_current_user)):
@@ -1231,7 +1240,7 @@ async def get_authenticator(user=Depends(get_current_user)):
         except:
             r["current_code"] = "—"
             r["remaining"] = 0
-    return rows
+    return _serialize(rows)
 
 @app.post("/api/authenticator")
 async def add_authenticator(request: Request, user=Depends(get_current_user)):
