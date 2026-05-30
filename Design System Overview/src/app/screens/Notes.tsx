@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Trash2, Bell, BellOff, Edit3, Clock, CalendarDays, List, StickyNote, Sparkles, CheckSquare, Square } from 'lucide-react';
+import { Plus, Search, Trash2, Bell, BellOff, Edit3, Clock, CalendarDays, List, StickyNote, Sparkles, CheckSquare, Square, RefreshCw } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
 type Note = {
@@ -342,7 +342,7 @@ export default function Notes() {
                 {!searchQuery && (
                   <button
                     onClick={openCreate}
-                    className="mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-pink-400 to-purple-400 px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:shadow-lg transition-all active:scale-95"
+                    className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:shadow-lg transition-all active:scale-95"
                   >
                     <Plus size={16} /> Create note
                   </button>
@@ -360,7 +360,7 @@ export default function Notes() {
           onClick={() => setShowModal(false)}
         >
           <div
-            className="w-full rounded-t-[32px] bg-card p-6 shadow-[0_-30px_80px_rgba(244,114,182,0.2)] sm:max-w-md sm:rounded-[32px]"
+            className="w-full rounded-t-[32px] bg-card p-6 shadow-[0_-30px_80px_rgba(0,0,0,0.45)] sm:max-w-md sm:rounded-[32px]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-1 flex items-center justify-between">
@@ -430,7 +430,7 @@ export default function Notes() {
                 <button
                   onClick={handleSave}
                   disabled={busy || !title.trim()}
-                  className="flex-1 rounded-2xl bg-gradient-to-r from-pink-400 to-purple-400 py-3 text-sm font-semibold text-white shadow-md disabled:opacity-60 hover:shadow-lg transition-all active:scale-95"
+                  className="flex-1 rounded-2xl bg-primary py-3 text-sm font-semibold text-white shadow-md disabled:opacity-60 hover:shadow-lg transition-all active:scale-95"
                 >
                   {editNote ? 'Update' : 'Save'}
                 </button>
@@ -479,11 +479,11 @@ function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick, onDateC
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
   return (
-    <div className="rounded-3xl bg-card/90 p-4 shadow-[0_4px_20px_rgba(244,114,182,0.1)] border border-border backdrop-blur-md">
+    <div className="rounded-3xl bg-card/90 p-4 shadow-sm border border-border backdrop-blur-md">
       <div className="mb-4 flex items-center justify-between">
-        <button onClick={onPrev} className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-500 font-bold hover:bg-pink-100 transition-colors">&larr;</button>
+        <button onClick={onPrev} className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-primary font-bold hover:opacity-80 transition-colors">&larr;</button>
         <div className="font-bold text-foreground">{MONTHS[month]} {year}</div>
-        <button onClick={onNext} className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-500 font-bold hover:bg-pink-100 transition-colors">&rarr;</button>
+        <button onClick={onNext} className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-primary font-bold hover:opacity-80 transition-colors">&rarr;</button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-gray-400 mb-2">
         {DAYS.map(d => <div key={d} className="py-1">{d.slice(0,2)}</div>)}
@@ -504,18 +504,18 @@ function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick, onDateC
                 else onNoteClick(dayNotes[0]);
               }}
               className={`relative min-h-[44px] rounded-2xl p-1.5 text-sm transition-all ${
-                day ? 'hover:bg-pink-50 cursor-pointer' : ''
-              } ${isToday ? 'bg-pink-100 ring-2 ring-pink-400' : ''}`}
+                day ? 'hover:bg-white/5 cursor-pointer' : ''
+              } ${isToday ? 'bg-primary/20 ring-2 ring-primary/40' : ''}`}
             >
               {day && (
                 <>
-                  <div className={`text-center text-xs font-semibold ${isToday ? 'text-pink-600' : 'text-gray-600'}`}>{day}</div>
+                  <div className={`text-center text-xs font-semibold ${isToday ? 'text-primary' : 'text-muted-foreground'}`}>{day}</div>
                   {dayNotes.length > 0 && (
                     <div className="mt-1 flex flex-wrap justify-center gap-0.5">
                       {dayNotes.slice(0, 3).map((n, j) => (
                         <div
                           key={j}
-                          className={`h-1.5 w-1.5 rounded-full ${n.reminder_sent ? 'bg-green-400' : n.done ? 'bg-emerald-400' : 'bg-pink-400'}`}
+                          className={`h-1.5 w-1.5 rounded-full ${n.reminder_sent ? 'bg-success' : n.done ? 'bg-success' : 'bg-primary'}`}
                         />
                       ))}
                       {dayNotes.length > 3 && <span className="text-[9px] text-gray-400">+{dayNotes.length - 3}</span>}
