@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import {
   Check, Copy, Plus, QrCode, Search, Star, Trash2, X,
   Upload, Download, ShieldCheck,
-  Globe, Briefcase, Wallet, Users, ShoppingCart, Gamepad2,
   LayoutGrid, List, Key, Eye, EyeOff, Command,
   WifiOff, ChevronRight,
   Settings, Sun,
@@ -31,16 +30,6 @@ type ViewMode = 'grid' | 'list';
 const BACKUP_KEY = 'auth_last_backup';
 const BACKUP_INTERVAL_DAYS = 7;
 
-const CATEGORIES = [
-  { key: 'All', icon: LayoutGrid, color: '#6D4AFF' },
-  { key: 'Personal', icon: Users, color: '#00D26A' },
-  { key: 'Work', icon: Briefcase, color: '#3182CE' },
-  { key: 'Finance', icon: Wallet, color: '#FFB020' },
-  { key: 'Social', icon: Globe, color: '#00B5D8' },
-  { key: 'Shopping', icon: ShoppingCart, color: '#DD6B20' },
-  { key: 'Gaming', icon: Gamepad2, color: '#D53F8C' },
-];
-
 const GRADIENTS: [string, string][] = [
   ['#6D4AFF', '#8B5CF6'], ['#FF5C7A', '#FF8A9E'], ['#00D26A', '#34D399'],
   ['#FFB020', '#FFD666'], ['#3182CE', '#60A5FA'], ['#D53F8C', '#F472B6'],
@@ -63,52 +52,25 @@ function fmtCode(code = '') {
 
 function ServiceAvatar({ name, issuer, size = 'md' }: { name?: string; issuer?: string; size?: 'sm' | 'md' | 'lg' }) {
   const svc = (issuer || name || '').trim();
-  const domain = svc.toLowerCase().replace(/[^a-z0-9]/g, '') + '.com';
   const initial = (name || issuer || '?')[0].toUpperCase();
   const [gradFrom, gradTo] = serviceGradient(svc);
-  const dims = size === 'sm' ? 'h-9 w-9 text-sm' : size === 'lg' ? 'h-14 w-14 text-xl' : 'h-12 w-12 text-lg';
-  const iconPad = size === 'sm' ? 'p-1.5' : size === 'lg' ? 'p-3' : 'p-2.5';
+  const dims = size === 'sm' ? 'h-9 w-9 text-sm' : size === 'lg' ? 'h-14 w-14 text-lg' : 'h-10 w-10 text-base';
   return (
     <div
-      className={`relative flex ${dims} shrink-0 items-center justify-center rounded-2xl text-white font-bold shadow-lg overflow-hidden`}
+      className={`relative flex ${dims} shrink-0 items-center justify-center rounded-full text-white font-bold shadow-sm overflow-hidden`}
       style={{ background: `linear-gradient(135deg, ${gradFrom}, ${gradTo})` }}
     >
       <span className="relative z-10 drop-shadow-sm">{initial}</span>
-      {svc && (
-        <img
-          src={`https://www.google.com/s2/favicons?sz=32&domain=${domain}`}
-          alt=""
-          className={`absolute inset-0 w-full h-full ${iconPad} object-contain bg-white/20`}
-          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-        />
-      )}
     </div>
   );
 }
 
-function CountdownRing({ remaining, period, size = 'md' }: { remaining: number; period: number; size?: 'sm' | 'md' }) {
-  const dim = size === 'sm' ? 36 : 48;
-  const r = size === 'sm' ? 12 : 17;
-  const circ = 2 * Math.PI * r;
-  const offset = circ * (1 - Math.max(0, remaining) / period);
+function CountdownText({ remaining }: { remaining: number }) {
   const urgent = remaining <= 5;
-  const pct = remaining / period;
-  const strokeColor = urgent ? '#FF5C7A' : pct < 0.25 ? '#FFB020' : '#6D4AFF';
   return (
-    <div style={{ width: dim, height: dim }} className={`relative flex items-center justify-center`}>
-      <svg width={dim} height={dim} viewBox={`0 0 ${dim} ${dim}`} className="absolute inset-0 -rotate-90">
-        <circle cx={dim/2} cy={dim/2} r={r} fill="none" strokeWidth="3" className="stroke-white/8" />
-        <circle
-          cx={dim/2} cy={dim/2} r={r} fill="none" strokeWidth="3"
-          stroke={strokeColor}
-          strokeDasharray={circ}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          style={{ transition: 'stroke-dashoffset 0.9s linear', filter: `drop-shadow(0 0 4px ${strokeColor}40)` }}
-        />
-      </svg>
-      {urgent && <span className="absolute inset-0 rounded-full animate-ping bg-[#FF5C7A]/20" />}
-    </div>
+    <span className={`text-xs font-mono tabular-nums ${urgent ? 'text-[#FF5C7A] font-bold' : 'text-[#A0A4B8]'}`}>
+      {remaining}s
+    </span>
   );
 }
 
@@ -132,18 +94,15 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: number) =
 
 function SkeletonCard() {
   return (
-    <div className="rounded-2xl bg-card/40 border border-white/5 p-5 overflow-hidden relative animate-pulse">
-      <div className="flex items-start justify-between mb-4">
-        <div className="h-12 w-12 rounded-2xl bg-white/5" />
-        <div className="h-12 w-12 rounded-full bg-white/5" />
+    <div className="rounded-2xl bg-card/40 border border-white/5 p-5 animate-pulse">
+      <div className="flex items-center gap-3 mb-3">
+        <div className="h-10 w-10 rounded-full bg-white/5 shrink-0" />
+        <div className="space-y-2 flex-1">
+          <div className="h-3 w-20 rounded-full bg-white/5" />
+          <div className="h-3 w-28 rounded-full bg-white/5" />
+        </div>
       </div>
-      <div className="space-y-2 mb-4">
-        <div className="h-3 w-24 rounded-full bg-white/5" />
-        <div className="h-10 w-44 rounded-lg bg-white/5" />
-      </div>
-      <div className="flex gap-2">
-        {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-8 w-8 rounded-lg bg-white/5" />)}
-      </div>
+      <div className="h-8 w-40 rounded-lg bg-white/5" />
     </div>
   );
 }
@@ -159,7 +118,7 @@ export default function Authenticator() {
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [showAddSheet, setShowAddSheet] = useState(false);
   const [showManual, setShowManual] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
@@ -412,58 +371,51 @@ export default function Authenticator() {
 
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-8">
         {/* ─── Header ─── */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-6">
           <div>
-            <div className="flex items-center gap-2 mb-0.5">
-              <div className="flex h-5 w-5 items-center justify-center rounded-lg bg-[#6D4AFF]/15">
-                <ShieldCheck size={11} className="text-[#6D4AFF]" />
-              </div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#6D4AFF]">Authenticator</span>
-              <span className={`flex items-center gap-1 text-[10px] font-medium ${isOffline ? 'text-[#A0A4B8]' : 'text-[#00D26A]'}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${isOffline ? 'bg-[#A0A4B8]' : 'bg-[#00D26A]'}`} />
-                {isOffline ? 'Offline' : 'Online'}
-              </span>
-            </div>
-            <h1 className="text-xl font-bold tracking-tight">Two-Factor Codes</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Authenticator</h1>
+            {!loading && accounts.length > 0 && (
+              <p className="text-xs text-[#A0A4B8] mt-0.5">{accounts.length} account{accounts.length !== 1 ? 's' : ''}</p>
+            )}
           </div>
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => { setShowQuickSearch(true); setQuickQuery(''); }}
-              className="hidden md:flex h-9 w-9 items-center justify-center rounded-xl bg-card border border-white/10 text-[#A0A4B8] hover:text-foreground hover:border-white/20 transition-all"
-              title="Quick search (Cmd+K)"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[#A0A4B8] hover:text-foreground hover:bg-white/5 transition-all"
+              title="Search (Cmd+K)"
             >
-              <Command size={15} />
+              <Search size={16} />
             </button>
             <button
               onClick={() => setHideCodes(v => !v)}
-              className={`h-9 w-9 rounded-xl border transition-all flex items-center justify-center ${
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${
                 hideCodes
-                  ? 'bg-[#6D4AFF]/10 border-[#6D4AFF]/20 text-[#6D4AFF]'
-                  : 'bg-card border-white/10 text-[#A0A4B8] hover:text-foreground hover:border-white/20'
+                  ? 'text-[#6D4AFF] bg-[#6D4AFF]/10'
+                  : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
               }`}
               title={hideCodes ? 'Show codes' : 'Hide codes'}
             >
-              {hideCodes ? <EyeOff size={15} /> : <Eye size={15} />}
+              {hideCodes ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
             <button
               onClick={() => setShowSettings(true)}
-              className="h-9 w-9 rounded-xl bg-card border border-white/10 flex items-center justify-center text-[#A0A4B8] hover:text-foreground hover:border-white/20 transition-all"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[#A0A4B8] hover:text-foreground hover:bg-white/5 transition-all"
               title="Settings"
             >
-              <Settings size={15} />
+              <Settings size={16} />
             </button>
           </div>
         </div>
 
         {/* ─── Search ─── */}
-        <div className="mb-4">
+        <div className="mb-3">
           <div className="relative">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A0A4B8]" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A0A4B8]" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search accounts..."
-              className="w-full rounded-xl bg-card border border-white/8 py-2.5 pl-10 pr-10 text-sm text-foreground placeholder:text-[#A0A4B8]/50 outline-none focus:border-[#6D4AFF]/30 transition-all"
+              className="w-full rounded-xl bg-card/60 border border-white/6 py-2.5 pl-9 pr-9 text-sm text-foreground placeholder:text-[#A0A4B8]/50 outline-none focus:border-white/15 transition-all"
             />
             {search && (
               <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A0A4B8] hover:text-foreground">
@@ -473,61 +425,39 @@ export default function Authenticator() {
           </div>
         </div>
 
-        {/* ─── Category Pills + View toggle ─── */}
+        {/* ─── Segmented Toggle ─── */}
         <div className="flex items-center justify-between mb-5">
-          <div className="flex gap-1.5 overflow-x-auto scrollbar-none flex-1 mr-3">
-            {CATEGORIES.map(cat => {
-              const Icon = cat.icon;
-              const active = activeCategory === cat.key;
-              return (
-                <button
-                  key={cat.key}
-                  onClick={() => setActiveCategory(cat.key)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all flex-shrink-0 ${
-                    active
-                      ? 'text-white shadow-md'
-                      : 'bg-card/60 border border-white/6 text-[#A0A4B8] hover:text-foreground hover:border-white/15'
-                  }`}
-                  style={active ? { background: `linear-gradient(135deg, ${cat.color}, ${cat.color}dd)`, boxShadow: `0 4px 12px ${cat.color}25` } : {}}
-                >
-                  <Icon size={12} />
-                  {cat.key}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex gap-1 bg-card/60 border border-white/8 rounded-lg p-0.5 shrink-0">
-            {(['grid', 'list'] as ViewMode[]).map(mode => {
+          <div className="flex gap-1 bg-card/60 border border-white/6 rounded-lg p-0.5">
+            {(['list', 'grid'] as ViewMode[]).map(mode => {
               const Icon = mode === 'grid' ? LayoutGrid : List;
               const active = viewMode === mode;
               return (
                 <button
                   key={mode}
                   onClick={() => setViewMode(mode)}
-                  className={`flex items-center justify-center h-8 w-8 rounded-md transition-all ${active ? 'bg-[#6D4AFF]/15 text-[#6D4AFF]' : 'text-[#A0A4B8] hover:text-foreground'}`}
-                  title={mode === 'grid' ? 'Grid view' : 'List view'}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    active
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-[#A0A4B8] hover:text-foreground'
+                  }`}
                 >
-                  <Icon size={14} />
+                  <Icon size={13} />
+                  {mode === 'list' ? 'List' : 'Grid'}
                 </button>
               );
             })}
           </div>
+          {search && (
+            <button onClick={() => setSearch('')} className="text-xs text-[#A0A4B8] hover:text-foreground transition-colors">
+              Clear
+            </button>
+          )}
         </div>
-
-        {/* ─── Account count ─── */}
-        {!loading && accounts.length > 0 && (
-          <div className="text-xs text-[#A0A4B8] mb-3 font-medium">
-            {filtered.length === accounts.length
-              ? `${accounts.length} account${accounts.length !== 1 ? 's' : ''}`
-              : `${filtered.length} of ${accounts.length} accounts`}
-            {filtered.some(a => a.favorite) && <span className="ml-2">• {filtered.filter(a => a.favorite).length} starred</span>}
-          </div>
-        )}
 
         {/* ─── Loading ─── */}
         {loading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+          <div className="space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
           </div>
         )}
 
@@ -559,101 +489,22 @@ export default function Authenticator() {
         {/* ─── Account Cards ─── */}
         {!loading && filtered.length > 0 && (
           <>
-            {/* Grid view — vertically stacked OTP cards like authenticator apps */}
+            {/* Grid view — Authy-style card grid */}
             {viewMode === 'grid' && (
-              <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
                 {filtered.map((account, index) => {
                   const urgent = account.remaining <= 5;
                   return (
                     <div
                       key={account.id}
-                      className="group relative rounded-[20px] bg-card border border-white/6 px-5 py-4 cursor-pointer transition-all duration-200 hover:border-[#6D4AFF]/12 hover:shadow-md overflow-hidden"
-                      style={{ animation: `slideUp 0.35s cubic-bezier(0.16,1,0.3,1) ${index * 0.04}s both` }}
+                      onClick={() => !hideCodes && copy(account.id, account.code)}
+                      className="group relative rounded-2xl bg-card border border-white/6 p-5 cursor-pointer transition-all duration-200 hover:border-white/12 hover:shadow-sm active:scale-[0.97]"
+                      style={{ animation: `slideUp 0.3s cubic-bezier(0.16,1,0.3,1) ${index * 0.04}s both` }}
                     >
-                      {/* Top row: service info left, countdown right */}
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <ServiceAvatar name={account.name} issuer={account.issuer} size="md" />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <div className="text-sm font-semibold leading-tight truncate">{account.issuer || account.name}</div>
-                              {account.favorite && <Star size={10} className="text-[#FFB020] fill-[#FFB020] shrink-0" />}
-                            </div>
-                            {account.issuer && account.name && (
-                              <div className="text-[11px] text-[#A0A4B8] truncate">{account.name}</div>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <CountdownRing remaining={account.remaining} period={account.period} size="md" />
-                        </div>
-                      </div>
-
-                      {/* OTP Code — large bold as primary visual focus */}
-                      <div
-                        onClick={() => copy(account.id, account.code)}
-                        className={`${hideCodes ? 'blur-lg select-none' : ''}`}
-                      >
-                        <span className={`inline-block font-mono text-[28px] font-black tracking-[0.25em] leading-none select-all transition-all duration-200 ${
-                          copiedId === account.id ? 'text-[#00D26A]' : urgent ? 'text-[#FF5C7A]' : 'text-foreground'
-                        }`}>
-                          {copiedId === account.id ? 'Copied!' : (account.code || '--- ---')}
-                        </span>
-                      </div>
-
-                      {/* Minimal soft divider with subtle action hint */}
-                      <div className="mt-3 pt-3 border-t border-white/5 flex items-center gap-2">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); copy(account.id, account.code); }}
-                          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-all ${
-                            copiedId === account.id
-                              ? 'text-[#00D26A] bg-[#00D26A]/8'
-                              : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
-                          }`}
-                        >
-                          {copiedId === account.id ? <Check size={12} /> : <Copy size={12} />}
-                          {copiedId === account.id ? 'Copied' : 'Copy'}
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); toggleStar(account.id); }}
-                          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-all ${
-                            account.favorite
-                              ? 'text-[#FFB020] bg-[#FFB020]/8'
-                              : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
-                          }`}
-                        >
-                          <Star size={12} className={account.favorite ? 'fill-[#FFB020]' : ''} />
-                          {account.favorite ? 'Starred' : 'Star'}
-                        </button>
-                        <span className="text-[11px] text-[#A0A4B8]/40 font-mono tabular-nums ml-auto">{account.remaining}s</span>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); del(account.id, account.name); }}
-                          className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-[#A0A4B8] hover:text-[#FF5C7A] hover:bg-[#FF5C7A]/8 transition-all"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* List view — compact card format */}
-            {viewMode === 'list' && (
-              <div className="space-y-2">
-                {filtered.map((account, index) => {
-                  const urgent = account.remaining <= 5;
-                  return (
-                    <div
-                      key={account.id}
-                      className="group relative rounded-[18px] bg-card border border-white/6 px-4 py-3.5 transition-all duration-200 hover:border-white/12 hover:shadow-sm"
-                      style={{ animation: `slideUp 0.3s cubic-bezier(0.16,1,0.3,1) ${index * 0.03}s both` }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <ServiceAvatar name={account.name} issuer={account.issuer} size="sm" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
+                      <div className="flex flex-col items-center text-center gap-2.5">
+                        <ServiceAvatar name={account.name} issuer={account.issuer} size="md" />
+                        <div className="min-w-0 w-full">
+                          <div className="flex items-center justify-center gap-1">
                             <div className="text-sm font-semibold truncate">{account.issuer || account.name}</div>
                             {account.favorite && <Star size={9} className="text-[#FFB020] fill-[#FFB020] shrink-0" />}
                           </div>
@@ -661,41 +512,75 @@ export default function Authenticator() {
                             <div className="text-[11px] text-[#A0A4B8] truncate">{account.name}</div>
                           )}
                         </div>
-                        <div
-                          onClick={() => copy(account.id, account.code)}
-                          className={`${hideCodes ? 'blur-lg select-none' : ''}`}
-                        >
-                          <span className={`font-mono text-xl font-black tracking-[0.18em] cursor-pointer select-all transition-all ${
+                        <div className={`w-full ${hideCodes ? 'blur-lg select-none' : ''}`}>
+                          <span className={`block font-mono text-2xl font-black tracking-[0.2em] leading-none transition-all duration-200 ${
                             copiedId === account.id ? 'text-[#00D26A]' : urgent ? 'text-[#FF5C7A]' : 'text-foreground'
                           }`}>
                             {copiedId === account.id ? 'Copied!' : (account.code || '--- ---')}
                           </span>
                         </div>
-                        <CountdownRing remaining={account.remaining} period={account.period} size="sm" />
-                        <div className="flex items-center gap-1 pl-2 border-l border-white/5">
-                          <button
-                            onClick={(e) => { e.stopPropagation(); copy(account.id, account.code); }}
-                            className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
-                              copiedId === account.id ? 'text-[#00D26A] bg-[#00D26A]/8' : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
-                            }`}
-                          >
-                            {copiedId === account.id ? <Check size={13} /> : <Copy size={13} />}
-                          </button>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); toggleStar(account.id); }}
-                            className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
-                              account.favorite ? 'text-[#FFB020] bg-[#FFB020]/8' : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
-                            }`}
-                          >
-                            <Star size={13} className={account.favorite ? 'fill-[#FFB020]' : ''} />
-                          </button>
+                        <div className="flex items-center gap-2.5">
+                          <CountdownText remaining={account.remaining} />
+                          {account.favorite && <Star size={11} className="text-[#FFB020] fill-[#FFB020]" />}
                           <button
                             onClick={(e) => { e.stopPropagation(); del(account.id, account.name); }}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A0A4B8] hover:text-[#FF5C7A] hover:bg-[#FF5C7A]/8 transition-all"
+                            className="text-[#A0A4B8]/40 hover:text-[#FF5C7A] transition-colors"
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={11} />
                           </button>
                         </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* List view — Authy-style rows */}
+            {viewMode === 'list' && (
+              <div className="divide-y divide-white/5">
+                {filtered.map((account, index) => {
+                  const urgent = account.remaining <= 5;
+                  return (
+                    <div
+                      key={account.id}
+                      onClick={() => !hideCodes && copy(account.id, account.code)}
+                      className="flex items-center gap-3 px-4 -mx-4 py-3.5 cursor-pointer transition-all duration-150 hover:bg-white/[0.02] active:bg-white/[0.04]"
+                      style={{ animation: `slideUp 0.25s cubic-bezier(0.16,1,0.3,1) ${index * 0.025}s both` }}
+                    >
+                      <ServiceAvatar name={account.name} issuer={account.issuer} size="sm" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <div className="text-sm font-semibold truncate">{account.issuer || account.name}</div>
+                          {account.favorite && <Star size={8} className="text-[#FFB020] fill-[#FFB020] shrink-0" />}
+                        </div>
+                        {account.issuer && account.name && (
+                          <div className="text-[11px] text-[#A0A4B8] truncate">{account.name}</div>
+                        )}
+                      </div>
+                      <div className={`flex items-center gap-3 ${hideCodes ? 'blur-lg select-none' : ''}`}>
+                        <span className={`font-mono text-lg font-bold tracking-[0.18em] transition-all duration-200 ${
+                          copiedId === account.id ? 'text-[#00D26A]' : urgent ? 'text-[#FF5C7A]' : 'text-foreground'
+                        }`}>
+                          {copiedId === account.id ? 'Copied!' : (account.code || '--- ---')}
+                        </span>
+                        <CountdownText remaining={account.remaining} />
+                      </div>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); toggleStar(account.id); }}
+                          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all ${
+                            account.favorite ? 'text-[#FFB020]' : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
+                          }`}
+                        >
+                          <Star size={11} className={account.favorite ? 'fill-[#FFB020]' : ''} />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); del(account.id, account.name); }}
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#A0A4B8] hover:text-[#FF5C7A] hover:bg-[#FF5C7A]/8 transition-all"
+                        >
+                          <Trash2 size={11} />
+                        </button>
                       </div>
                     </div>
                   );
@@ -778,7 +663,7 @@ export default function Authenticator() {
                       onClick={() => { copy(a.id, a.current_code); setShowQuickSearch(false); }}
                       className="flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-left hover:bg-white/5 transition-all group"
                     >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl text-white text-sm font-bold shrink-0" style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}>
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full text-white text-sm font-bold shrink-0" style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}>
                         {initial}
                       </div>
                       <div className="flex-1 min-w-0">
