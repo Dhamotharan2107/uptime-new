@@ -797,7 +797,7 @@ async def toggle_note_done(note_id: int, request: Request, user=Depends(get_curr
         await db.commit()
     if done and user.get("telegram_chat_id"):
         from bot import BOT_TOKEN
-        await send_telegram(BOT_TOKEN, user["telegram_chat_id"], f"✅ *Task Completed*\n\n📝 *{note['title']}*\n🕒 Done at: {now}")
+        await send_telegram(BOT_TOKEN, user["telegram_chat_id"], f"✅ *Task Completed*\n\n📝 *{note['title']}*\n🕒 Done at: `{now}`")
     return {"ok": True, "done": bool(done), "done_at": now}
 
 @app.get("/api/notes/score")
@@ -1242,6 +1242,7 @@ async def get_vault(user=Depends(get_current_user)):
         r["api_key"] = decrypt_val(f, r.get("api_key",""))
         r["api_token"] = decrypt_val(f, r.get("api_token",""))
         r["secret_key"] = decrypt_val(f, r.get("secret_key",""))
+        r["favorite"] = bool(r.get("favorite"))
         r["totp_secret"] = r.get("totp_secret", "")
         r["totp_issuer"] = r.get("totp_issuer", "")
         totp_secret = r.get("totp_secret", "")
@@ -1383,7 +1384,8 @@ async def get_authenticator(user=Depends(get_current_user)):
         except:
             r["current_code"] = "—"
             r["remaining"] = 0
-        r["vault_id"] = r.get("vault_id", 0)
+        r["favorite"] = bool(r.get("favorite"))
+        r["vault_id"] = r.get("vault_id") if r.get("vault_id") else None
     return _serialize(rows)
 
 @app.post("/api/authenticator")
@@ -1478,7 +1480,7 @@ async def link_auth_to_vault(aid: int, request: Request, user=Depends(get_curren
 @app.post("/api/authenticator/{aid}/unlink-vault")
 async def unlink_auth_from_vault(aid: int, user=Depends(get_current_user)):
     async with _DB() as db:
-        await db.execute("UPDATE authenticator SET vault_id=0 WHERE id=? AND user_id=?", [aid, user["id"]])
+        await db.execute("UPDATE authenticator SET vault_id=NULL WHERE id=? AND user_id=?", [aid, user["id"]])
         await db.commit()
     await audit_log(user["id"], "auth_unlink_vault", f"auth_id={aid}")
     return {"ok": True}

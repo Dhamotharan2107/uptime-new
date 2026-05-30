@@ -117,7 +117,7 @@ function ServerDetailModal({ server, onClose, projects, projLoading, showProject
             ].map(({ label, value, icon: Icon }) => (
               <div key={label} className="rounded-[14px] border border-white/8 bg-white/4 p-3 text-center">
                 <Icon size={16} className="mx-auto mb-1 text-muted" />
-                <div className={`text-xl font-bold ${usageColor(value)}`}>{value ?? '—'}%</div>
+                <div className={`text-xl font-bold ${usageColor(value)}`}>{value || '0'}%</div>
                 <div className="text-[10px] uppercase text-muted">{label}</div>
                 <div className="mt-1.5 h-1 rounded-full bg-white/10">
                   <div
