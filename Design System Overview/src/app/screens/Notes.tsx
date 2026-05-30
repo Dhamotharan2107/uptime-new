@@ -123,84 +123,51 @@ export default function Notes() {
   const sentReminders = notes.filter((n) => n.reminder_sent).length;
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64 text-foreground">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden dark:hidden">
-        <div className="absolute -left-16 top-8 h-48 w-48 rounded-full bg-pink-200/40 blur-3xl" />
-        <div className="absolute right-[-3rem] top-24 h-56 w-56 rounded-full bg-purple-200/30 blur-3xl" />
-        <div className="absolute bottom-32 left-1/4 h-40 w-40 rounded-full bg-yellow-200/30 blur-3xl" />
+    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
+      {/* Header */}
+      <div className="px-5 pt-12 md:pt-8 pb-3 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-black tracking-tight">Notes</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">{notes.length} note{notes.length !== 1 ? 's' : ''}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={openCreate} className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <Plus size={18} />
+          </button>
+        </div>
       </div>
 
-      <div className="relative z-10 space-y-5 p-4 sm:p-6">
-        {/* Hero header */}
-        <section className="overflow-hidden rounded-[28px] bg-card/90 p-5 shadow-[0_8px_32px_rgba(244,114,182,0.12)] backdrop-blur-md border border-border">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-pink-100 px-3 py-1 text-xs font-semibold text-pink-600">
-                <StickyNote size={12} />
-                My Notes
-              </div>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl flex items-center gap-2">
-                Notes 
-                <Sparkles className="text-yellow-400" size={32} />
-              </h1>
-              <p className="mt-1 text-sm text-muted">Save thoughts, set reminders, stay organized.</p>
-            </div>
-            <button
-              onClick={openCreate}
-              className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-400 to-purple-400 text-white shadow-[0_4px_20px_rgba(244,114,182,0.45)] transition-transform active:scale-95 hover:shadow-[0_6px_24px_rgba(244,114,182,0.55)]"
-            >
-              <Plus size={20} />
-            </button>
-          </div>
-
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <div className="rounded-2xl bg-pink-50 p-3 text-center">
-              <div className="text-2xl font-bold text-pink-500">{notes.length}</div>
-              <div className="text-[11px] font-medium text-pink-400 mt-0.5">Total</div>
-            </div>
-            <div className="rounded-2xl bg-purple-50 p-3 text-center">
-              <div className="text-2xl font-bold text-purple-500">{activeReminders}</div>
-              <div className="text-[11px] font-medium text-purple-400 mt-0.5">Reminders</div>
-            </div>
-            <div className="rounded-2xl bg-green-50 p-3 text-center">
-              <div className="text-2xl font-bold text-green-500">{sentReminders}</div>
-              <div className="text-[11px] font-medium text-green-400 mt-0.5">Sent</div>
-            </div>
-          </div>
-        </section>
-
         {/* Search + view toggle */}
-        <div className="flex items-center gap-3">
+        <div className="px-5 pb-3 flex items-center gap-3">
           <div className="relative flex-1">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search notes..."
-              className="w-full rounded-2xl border border-border bg-card py-3 pl-10 pr-4 text-foreground placeholder-muted outline-none shadow-sm focus:border-primary focus:shadow-[0_0_0_3px_rgba(244,114,182,0.12)] transition-all"
+              className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-4 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/30 transition-all"
             />
           </div>
-          <div className="flex rounded-2xl border border-border bg-card p-1 shadow-sm">
+          <div className="flex rounded-lg border border-border bg-card p-0.5">
             <button
               onClick={() => setViewMode('list')}
-              className={`rounded-xl p-2.5 transition-all ${viewMode === 'list' ? 'bg-pink-400 text-white shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
+              className={`rounded-lg p-2 transition-all ${viewMode === 'list' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
             >
-              <List size={16} />
+              <List size={14} />
             </button>
             <button
               onClick={() => setViewMode('calendar')}
-              className={`rounded-xl p-2.5 transition-all ${viewMode === 'calendar' ? 'bg-pink-400 text-white shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
+              className={`rounded-lg p-2 transition-all ${viewMode === 'calendar' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
             >
-              <CalendarDays size={16} />
+              <CalendarDays size={14} />
             </button>
           </div>
         </div>
 
         {loading && (
-          <div className="rounded-3xl bg-card/80 p-8 text-center shadow-sm border border-border">
-            <div className="animate-pulse text-2xl">🌸</div>
-            <p className="mt-2 text-sm text-muted">Loading notes...</p>
+          <div className="mx-5 space-y-3">
+            {[1,2,3].map(i => <div key={i} className="h-[88px] rounded-[18px] bg-card border border-border animate-pulse" />)}
           </div>
         )}
 
@@ -223,81 +190,59 @@ export default function Notes() {
         )}
 
         {!loading && viewMode === 'list' && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {filtered.map((note, idx) => {
-              const palette = NOTE_PALETTES[Math.abs(note.id) % NOTE_PALETTES.length];
-              return (
-                <article
-                  key={note.id}
-                  className={`animate-[slideUp_0.4s_ease-out] rounded-[24px] border ${palette.bg} ${palette.border} p-4 shadow-[0_4px_20px_rgba(0,0,0,0.06)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_28px_rgba(0,0,0,0.1)]`}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <button
-                      onClick={() => openEdit(note)}
-                      className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl ${palette.icon}`}
-                    >
-                      <Edit3 size={15} />
+          <div className="px-5 space-y-3 pb-4">
+            {filtered.map((note, idx) => (
+              <div
+                key={note.id}
+                className="rounded-[18px] bg-card border border-border p-4 transition-all hover:border-foreground/15 hover:shadow-sm"
+                style={{ animation: `slideUp 0.35s cubic-bezier(0.16,1,0.3,1) ${idx * 0.04}s both` }}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <button onClick={() => openEdit(note)} className="w-full text-left">
+                      <h3 className="font-bold text-foreground text-[15px] leading-snug">{note.title}</h3>
+                      {note.content && (
+                        <p className="mt-1 text-sm text-muted-foreground line-clamp-2 leading-relaxed">{note.content}</p>
+                      )}
                     </button>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); handleDelete(note.id); }}
-                      className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-white/60 text-red-400 hover:bg-red-50 transition-colors"
-                    >
-                      <Trash2 size={14} />
+                    <div className="mt-3 flex items-center gap-3">
+                      {note.reminder_at && (
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-medium ${
+                          note.reminder_sent ? 'bg-success/10 text-success' : 'bg-primary/10 text-primary'
+                        }`}>
+                          <Clock size={10} />
+                          {new Date(note.reminder_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-muted-foreground">
+                        {new Date(note.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button onClick={() => openEdit(note)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 text-muted-foreground hover:text-foreground transition-all">
+                      <Edit3 size={13} />
+                    </button>
+                    <button onClick={() => handleDelete(note.id)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 text-muted-foreground hover:text-destructive hover:border-destructive/30 transition-all">
+                      <Trash2 size={13} />
                     </button>
                   </div>
-
-                  <button onClick={() => openEdit(note)} className="w-full text-left">
-                    <h3 className="font-bold text-gray-800 dark:text-gray-100 text-base leading-snug line-clamp-2">{note.title}</h3>
-                    {note.content && (
-                      <p className="mt-1.5 text-sm text-gray-600 dark:text-gray-300 line-clamp-3 leading-relaxed">{note.content}</p>
-                    )}
-                  </button>
-
-                  <div className="mt-3 flex items-center gap-2 flex-wrap">
-                    {note.reminder_at && (
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                        note.reminder_sent ? 'bg-green-100 text-green-700' : `${palette.tag}`
-                      }`}>
-                        {note.reminder_sent ? <BellOff size={11} /> : <Bell size={11} />}
-                        {note.reminder_sent ? 'Sent' : 'Reminder'}
-                      </span>
-                    )}
-                    {note.reminder_at && (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-gray-500">
-                        <Clock size={11} />
-                        {new Date(note.reminder_at.replace(' ', 'T')).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                      </span>
-                    )}
-                    <span className="ml-auto text-[11px] text-gray-400">
-                      {new Date(note.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                    </span>
-                  </div>
-                </article>
-              );
-            })}
-
+                </div>
+              </div>
+            ))}
             {filtered.length === 0 && !loading && (
-              <div className="col-span-2 rounded-3xl bg-card/80 p-10 text-center border border-border shadow-sm">
-                <div className="text-5xl mb-3">📝</div>
-                <p className="font-semibold text-foreground">
-                  {searchQuery ? 'No notes match your search.' : 'No notes yet!'}
+              <div className="rounded-[18px] border-2 border-dashed border-border bg-card/50 p-12 text-center">
+                <StickyNote size={32} className="mx-auto text-muted-foreground/40 mb-3" />
+                <h3 className="text-base font-bold text-foreground mb-1">
+                  {searchQuery ? 'No matches' : 'No notes yet'}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {searchQuery ? 'Try a different search' : 'Create your first note'}
                 </p>
-                <p className="text-sm text-muted mt-1">
-                  {searchQuery ? 'Try a different keyword.' : 'Tap + to create your first note.'}
-                </p>
-                {!searchQuery && (
-                  <button
-                    onClick={openCreate}
-                    className="mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-pink-400 to-purple-400 px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:shadow-lg transition-all active:scale-95"
-                  >
-                    <Plus size={16} /> Create note
-                  </button>
-                )}
               </div>
             )}
           </div>
         )}
-      </div>
 
       {/* Create/Edit modal */}
       {showModal && (

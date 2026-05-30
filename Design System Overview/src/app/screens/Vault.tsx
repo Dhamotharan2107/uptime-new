@@ -391,20 +391,17 @@ export default function Vault() {
     <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
 
       {/* ── Header ── */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md border-b border-border px-4 pt-12 pb-4">
-        <div className="flex items-center justify-between mb-4">
+      <div className="px-5 pt-12 md:pt-8 pb-3">
+        <div className="flex items-center justify-between mb-3">
           <div>
-            <h1 className="text-2xl font-black tracking-tight">Vault</h1>
-            <p className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? 'entry' : 'entries'}</p>
+            <h1 className="text-xl font-black tracking-tight">Vault</h1>
+            <p className="text-xs text-muted-foreground mt-0.5">{items.length} {items.length === 1 ? 'entry' : 'entries'}</p>
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => load()} className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors">
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          <div className="flex items-center gap-2">
+            <button onClick={() => load()} className="flex h-9 w-9 items-center justify-center rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all">
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             </button>
-            <button
-              onClick={() => openAdd()}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-primary/30 hover:scale-105 active:scale-95 transition-transform"
-            >
+            <button onClick={() => openAdd()} className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
               <Plus size={18} />
             </button>
           </div>
@@ -412,12 +409,12 @@ export default function Vault() {
 
         {/* Search */}
         <div className="relative mb-3">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search vault…"
-            className="w-full rounded-2xl border border-border bg-card py-2.5 pl-9 pr-4 text-sm outline-none focus:border-primary transition-colors"
+            className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-10 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/30 transition-all"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
@@ -427,10 +424,10 @@ export default function Vault() {
         </div>
 
         {/* Type filter pills */}
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide">
           <button
             onClick={() => setFilter('all')}
-            className={`flex-shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-all ${filter === 'all' ? 'bg-primary text-white shadow-md shadow-primary/30' : 'bg-secondary text-muted-foreground hover:text-foreground'}`}
+            className={`flex-shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${filter === 'all' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-card border border-border text-muted-foreground hover:text-foreground'}`}
           >
             All {items.length > 0 && <span className="ml-1 opacity-70">{items.length}</span>}
           </button>
@@ -438,8 +435,8 @@ export default function Vault() {
             <button
               key={t.id}
               onClick={() => setFilter(t.id)}
-              className={`flex-shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
-                filter === t.id ? 'bg-primary text-white shadow-md shadow-primary/30' : `${t.bg} ${t.color} hover:opacity-80`
+              className={`flex-shrink-0 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                filter === t.id ? 'bg-primary text-primary-foreground shadow-sm' : `${t.bg} ${t.color} hover:opacity-80`
               }`}
             >
               <t.icon size={11} /> {t.label}

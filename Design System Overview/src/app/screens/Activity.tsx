@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Lock, Monitor, Key, AlertTriangle, Sparkles, Waves } from 'lucide-react';
+import { Lock, Monitor, Key, AlertTriangle } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
 export default function Activity() {
@@ -104,82 +104,54 @@ export default function Activity() {
   }, {} as Record<string, typeof activities>);
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64">
-      <div className="space-y-6 p-4 sm:p-6">
-        <div className="rounded-[18px] border border-white/10 bg-card/80 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-white/10 p-3">
-              <Waves size={18} className="text-cyan-300" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-medium text-foreground">Activity</h1>
-              <p className="text-sm text-muted">Live events animate as the feed refreshes.</p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
+      {/* Header */}
+      <div className="px-5 pt-12 md:pt-8 pb-3 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-black tracking-tight">Activity</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Recent events across your workspace</p>
         </div>
+      </div>
 
+      <div className="px-5 space-y-4">
         <div className="relative">
-          <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-card-surface2" />
+          <div className="absolute left-[17px] top-10 bottom-0 w-[2px] bg-border" />
 
-          <div className="space-y-6">
-            {Object.entries(groupedActivities).map(([date, items]) => (
-              <div key={date}>
-                <div className="mb-4">
-                  <span className="px-3 py-1 rounded-[6px] bg-card-surface2 text-primary text-sm font-medium capitalize">
-                    {date}
-                  </span>
-                </div>
+          {Object.entries(groupedActivities).map(([date, items]) => (
+            <div key={date}>
+              <div className="mb-3">
+                <span className="inline-block px-3 py-1 rounded-lg bg-secondary text-muted-foreground text-xs font-semibold capitalize">
+                  {date}
+                </span>
+              </div>
 
-                <div className="space-y-4">
-                  {items.map((activity) => {
-                    const Icon = activity.icon;
-                    return (
-                      <div key={activity.id} className="flex gap-4 relative">
-                        <div
-                          className="w-10 h-10 rounded-full flex items-center justify-center relative z-10 flex-shrink-0"
-                          style={{ backgroundColor: activity.bgColor }}
-                        >
-                          <Icon size={20} style={{ color: activity.color }} />
-                        </div>
-
-                        <div className="flex-1 bg-card rounded-[14px] p-4">
-                          <div className="text-foreground font-medium mb-1">
-                            {activity.action}
-                          </div>
-                          <div className="text-muted text-sm mb-2">
-                            {activity.detail}
-                          </div>
-                          <div className="text-muted text-xs">{activity.time}</div>
-                        </div>
+              <div className="space-y-3 pb-4">
+                {items.map((activity) => {
+                  const Icon = activity.icon;
+                  return (
+                    <div key={activity.id} className="flex gap-3 relative">
+                      <div
+                        className="w-9 h-9 rounded-xl flex items-center justify-center relative z-10 shrink-0"
+                        style={{ backgroundColor: activity.bgColor }}
+                      >
+                        <Icon size={16} style={{ color: activity.color }} />
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
 
-        <div className="bg-gradient-to-r from-[var(--primary)] to-[var(--gradient-end)] rounded-[14px] p-[2px]">
-          <div className="bg-card rounded-[14px] p-6">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[var(--primary)] to-[var(--gradient-end)] flex items-center justify-center flex-shrink-0">
-                <Sparkles size={24} className="text-foreground" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-foreground text-lg font-medium mb-2">
-                  AI Security Audit
-                </h3>
-                <p className="text-muted text-sm mb-4">
-                  Let AI analyze your security posture and get personalized
-                  recommendations to improve your score.
-                </p>
-                <button className="w-full py-3 rounded-[10px] bg-primary text-foreground font-medium flex items-center justify-center gap-2">
-                  Run Audit <Sparkles size={16} />
-                </button>
+                      <div className="flex-1 rounded-[16px] bg-card border border-border p-3.5">
+                        <div className="text-sm font-semibold text-foreground">
+                          {activity.action}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          {activity.detail}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground/60 mt-1.5">{activity.time}</div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          </div>
+          ))}
         </div>
       </div>
 

@@ -559,75 +559,76 @@ export default function Authenticator() {
         {/* ─── Account Cards ─── */}
         {!loading && filtered.length > 0 && (
           <>
-            {/* Grid view — Google Authenticator style */}
+            {/* Grid view — vertically stacked OTP cards like authenticator apps */}
             {viewMode === 'grid' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 {filtered.map((account, index) => {
                   const urgent = account.remaining <= 5;
                   return (
                     <div
                       key={account.id}
-                      className="group relative rounded-2xl bg-card border border-white/6 p-5 cursor-pointer transition-all duration-200 hover:border-[#6D4AFF]/15 hover:shadow-lg overflow-hidden"
+                      className="group relative rounded-[20px] bg-card border border-white/6 px-5 py-4 cursor-pointer transition-all duration-200 hover:border-[#6D4AFF]/12 hover:shadow-md overflow-hidden"
                       style={{ animation: `slideUp 0.35s cubic-bezier(0.16,1,0.3,1) ${index * 0.04}s both` }}
                     >
-                      <div className={`absolute -top-20 -right-20 w-40 h-40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-3xl pointer-events-none ${urgent ? 'bg-[#FF5C7A]/5' : 'bg-[#6D4AFF]/8'}`} />
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex items-center gap-3">
-                          <ServiceAvatar name={account.name} issuer={account.issuer} />
-                          <div>
+                      {/* Top row: service info left, countdown right */}
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <ServiceAvatar name={account.name} issuer={account.issuer} size="md" />
+                          <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <div className="text-sm font-semibold leading-tight">{account.issuer || account.name}</div>
-                              {account.favorite && <Star size={10} className="text-[#FFB020] fill-[#FFB020]" />}
+                              <div className="text-sm font-semibold leading-tight truncate">{account.issuer || account.name}</div>
+                              {account.favorite && <Star size={10} className="text-[#FFB020] fill-[#FFB020] shrink-0" />}
                             </div>
                             {account.issuer && account.name && (
-                              <div className="text-xs text-[#A0A4B8]">{account.name}</div>
+                              <div className="text-[11px] text-[#A0A4B8] truncate">{account.name}</div>
                             )}
                           </div>
                         </div>
-                        <CountdownRing remaining={account.remaining} period={account.period} size="md" />
+                        <div className="flex items-center gap-2 shrink-0">
+                          <CountdownRing remaining={account.remaining} period={account.period} size="md" />
+                        </div>
                       </div>
 
-                      {/* Code — big and bold, like Google Authenticator */}
+                      {/* OTP Code — large bold as primary visual focus */}
                       <div
                         onClick={() => copy(account.id, account.code)}
-                        className={`mb-3 ${hideCodes ? 'blur-lg select-none' : ''}`}
+                        className={`${hideCodes ? 'blur-lg select-none' : ''}`}
                       >
-                        <span className={`inline-block font-mono text-3xl font-black tracking-[0.2em] leading-none select-all transition-all duration-200 ${
-                          copiedId === account.id ? 'text-[#00D26A] scale-105' : urgent ? 'text-[#FF5C7A]' : 'text-foreground'
+                        <span className={`inline-block font-mono text-[28px] font-black tracking-[0.25em] leading-none select-all transition-all duration-200 ${
+                          copiedId === account.id ? 'text-[#00D26A]' : urgent ? 'text-[#FF5C7A]' : 'text-foreground'
                         }`}>
                           {copiedId === account.id ? 'Copied!' : (account.code || '--- ---')}
                         </span>
                       </div>
 
-                      {/* Actions — show on hover, always on mobile */}
-                      <div className="flex items-center gap-1.5 pt-2 border-t border-white/5">
+                      {/* Minimal soft divider with subtle action hint */}
+                      <div className="mt-3 pt-3 border-t border-white/5 flex items-center gap-2">
                         <button
                           onClick={(e) => { e.stopPropagation(); copy(account.id, account.code); }}
-                          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all ${
+                          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-all ${
                             copiedId === account.id
-                              ? 'text-[#00D26A] bg-[#00D26A]/10'
+                              ? 'text-[#00D26A] bg-[#00D26A]/8'
                               : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
                           }`}
-                          title="Copy code"
                         >
-                          {copiedId === account.id ? <Check size={12} strokeWidth={2.5} /> : <Copy size={12} />}
+                          {copiedId === account.id ? <Check size={12} /> : <Copy size={12} />}
+                          {copiedId === account.id ? 'Copied' : 'Copy'}
                         </button>
                         <button
                           onClick={(e) => { e.stopPropagation(); toggleStar(account.id); }}
-                          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all ${
+                          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-all ${
                             account.favorite
-                              ? 'text-[#FFB020] bg-[#FFB020]/10'
+                              ? 'text-[#FFB020] bg-[#FFB020]/8'
                               : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
                           }`}
-                          title={account.favorite ? 'Unfavorite' : 'Favorite'}
                         >
                           <Star size={12} className={account.favorite ? 'fill-[#FFB020]' : ''} />
+                          {account.favorite ? 'Starred' : 'Star'}
                         </button>
-                        <span className="text-[10px] text-[#A0A4B8]/50 font-mono tabular-nums ml-auto">{account.remaining}s</span>
+                        <span className="text-[11px] text-[#A0A4B8]/40 font-mono tabular-nums ml-auto">{account.remaining}s</span>
                         <button
                           onClick={(e) => { e.stopPropagation(); del(account.id, account.name); }}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#A0A4B8] hover:text-[#FF5C7A] hover:bg-[#FF5C7A]/10 transition-all"
-                          title="Delete"
+                          className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-[#A0A4B8] hover:text-[#FF5C7A] hover:bg-[#FF5C7A]/8 transition-all"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -638,61 +639,63 @@ export default function Authenticator() {
               </div>
             )}
 
-            {/* List view — Authy style, codes visible at a glance */}
+            {/* List view — compact card format */}
             {viewMode === 'list' && (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {filtered.map((account, index) => {
                   const urgent = account.remaining <= 5;
                   return (
                     <div
                       key={account.id}
-                      className="group relative rounded-xl bg-card border border-white/6 transition-all duration-200 hover:border-white/12 flex items-center gap-3 px-4 py-3"
+                      className="group relative rounded-[18px] bg-card border border-white/6 px-4 py-3.5 transition-all duration-200 hover:border-white/12 hover:shadow-sm"
                       style={{ animation: `slideUp 0.3s cubic-bezier(0.16,1,0.3,1) ${index * 0.03}s both` }}
                     >
-                      <ServiceAvatar name={account.name} issuer={account.issuer} size="sm" />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <div className="text-sm font-semibold truncate">{account.issuer || account.name}</div>
-                          {account.favorite && <Star size={9} className="text-[#FFB020] fill-[#FFB020] shrink-0" />}
+                      <div className="flex items-center gap-3">
+                        <ServiceAvatar name={account.name} issuer={account.issuer} size="sm" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <div className="text-sm font-semibold truncate">{account.issuer || account.name}</div>
+                            {account.favorite && <Star size={9} className="text-[#FFB020] fill-[#FFB020] shrink-0" />}
+                          </div>
+                          {account.issuer && account.name && (
+                            <div className="text-[11px] text-[#A0A4B8] truncate">{account.name}</div>
+                          )}
                         </div>
-                        {account.issuer && account.name && (
-                          <div className="text-xs text-[#A0A4B8] truncate">{account.name}</div>
-                        )}
-                      </div>
-                      <div
-                        onClick={() => copy(account.id, account.code)}
-                        className={`${hideCodes ? 'blur-lg select-none' : ''}`}
-                      >
-                        <span className={`font-mono text-lg font-black tracking-[0.15em] cursor-pointer select-all transition-all ${
-                          copiedId === account.id ? 'text-[#00D26A]' : urgent ? 'text-[#FF5C7A]' : 'text-foreground hover:text-[#6D4AFF]'
-                        }`}>
-                          {copiedId === account.id ? 'Copied!' : (account.code || '--- ---')}
-                        </span>
-                      </div>
-                      <CountdownRing remaining={account.remaining} period={account.period} size="sm" />
-                      <div className="flex gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); copy(account.id, account.code); }}
-                          className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                            copiedId === account.id ? 'text-[#00D26A]' : 'text-[#A0A4B8] hover:text-foreground'
-                          }`}
+                        <div
+                          onClick={() => copy(account.id, account.code)}
+                          className={`${hideCodes ? 'blur-lg select-none' : ''}`}
                         >
-                          {copiedId === account.id ? <Check size={11} /> : <Copy size={11} />}
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); toggleStar(account.id); }}
-                          className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                            account.favorite ? 'text-[#FFB020]' : 'text-[#A0A4B8] hover:text-foreground'
-                          }`}
-                        >
-                          <Star size={11} className={account.favorite ? 'fill-[#FFB020]' : ''} />
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); del(account.id, account.name); }}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#A0A4B8] hover:text-[#FF5C7A]"
-                        >
-                          <Trash2 size={11} />
-                        </button>
+                          <span className={`font-mono text-xl font-black tracking-[0.18em] cursor-pointer select-all transition-all ${
+                            copiedId === account.id ? 'text-[#00D26A]' : urgent ? 'text-[#FF5C7A]' : 'text-foreground'
+                          }`}>
+                            {copiedId === account.id ? 'Copied!' : (account.code || '--- ---')}
+                          </span>
+                        </div>
+                        <CountdownRing remaining={account.remaining} period={account.period} size="sm" />
+                        <div className="flex items-center gap-1 pl-2 border-l border-white/5">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); copy(account.id, account.code); }}
+                            className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
+                              copiedId === account.id ? 'text-[#00D26A] bg-[#00D26A]/8' : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
+                            }`}
+                          >
+                            {copiedId === account.id ? <Check size={13} /> : <Copy size={13} />}
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); toggleStar(account.id); }}
+                            className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
+                              account.favorite ? 'text-[#FFB020] bg-[#FFB020]/8' : 'text-[#A0A4B8] hover:text-foreground hover:bg-white/5'
+                            }`}
+                          >
+                            <Star size={13} className={account.favorite ? 'fill-[#FFB020]' : ''} />
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); del(account.id, account.name); }}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A0A4B8] hover:text-[#FF5C7A] hover:bg-[#FF5C7A]/8 transition-all"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );

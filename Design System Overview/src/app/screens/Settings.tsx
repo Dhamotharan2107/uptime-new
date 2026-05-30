@@ -6,7 +6,6 @@ import {
   MessageCircle,
   Moon,
   RefreshCw,
-  Sparkles,
   Sun,
   User,
   X,
@@ -157,42 +156,25 @@ export default function Settings() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64 text-foreground">
-      {/* Cartoon Background Elements */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl animate-pulse" />
-        <div className="absolute right-[-5rem] top-40 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
+    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
+      {/* Header */}
+      <div className="px-5 pt-12 md:pt-8 pb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-black tracking-tight">Settings</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Customize your workspace</p>
+        </div>
+        <button onClick={() => load()} className="flex h-9 w-9 items-center justify-center rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all">
+          <RefreshCw size={15} className={saving ? 'animate-spin' : ''} />
+        </button>
       </div>
 
-      <div className="relative z-10 space-y-8 p-6 md:max-w-2xl md:mx-auto">
-        {/* Header Section */}
-        <section className="overflow-hidden rounded-[40px] border-4 border-primary/20 bg-card p-6 shadow-[0_12px_0_rgba(0,0,0,0.05)] transition-all hover:translate-y-1">
-          <div className="flex items-start justify-between gap-4">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full bg-pink-100 px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-pink-600 ring-2 ring-pink-200">
-                <Sparkles size={14} className="animate-spin-slow" />
-                Your Space
-              </div>
-              <h1 className="mt-3 text-4xl font-black tracking-tight">Settings</h1>
-              <p className="mt-2 text-sm font-bold text-muted-foreground leading-relaxed">
-                Make it yours! Customize your super app experience here. ✨
-              </p>
-            </div>
-            <button
-              onClick={() => load()}
-              className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_0_#be185d] transition-transform"
-            >
-              <RefreshCw size={24} className={saving ? 'animate-spin' : ''} />
-            </button>
-          </div>
-        </section>
+      {error && <div className="mx-5 rounded-[16px] bg-destructive/8 border border-destructive/20 p-4 text-sm font-medium text-destructive mb-4">{error}</div>}
 
-        {error && <div className="rounded-3xl border-4 border-destructive/20 bg-destructive/10 p-6 font-bold text-destructive">{error}</div>}
-
+      <div className="px-5 space-y-6 max-w-xl">
         {settingsSections.map((section) => (
-          <div key={section.title} className="space-y-3">
-            <h3 className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{section.title}</h3>
-            <div className="overflow-hidden rounded-[32px] border-4 border-black/5 bg-card shadow-[0_12px_0_rgba(0,0,0,0.05)]">
+          <div key={section.title} className="space-y-2">
+            <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-1">{section.title}</h3>
+            <div className="rounded-[18px] bg-card border border-border divide-y divide-border/60">
               {section.items.map((item, index) => {
                 const Icon = item.icon;
                 return (
@@ -200,23 +182,21 @@ export default function Settings() {
                     key={item.id}
                     onClick={item.onClick}
                     disabled={saving}
-                    className={`flex w-full items-center gap-4 border-b-4 border-black/5 p-5 text-left transition-colors hover:bg-secondary ${
-                      index !== section.items.length - 1 ? '' : 'border-b-0'
-                    } ${saving ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-secondary/40 ${saving ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl shadow-inner" style={{ backgroundColor: item.iconBg }}>
-                      <Icon size={22} style={{ color: item.iconColor }} strokeWidth={3} />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: item.iconBg }}>
+                      <Icon size={18} style={{ color: item.iconColor }} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="mb-0.5 text-lg font-black">{item.title}</div>
-                      <div className="text-xs font-bold text-muted-foreground">{item.subtitle}</div>
+                      <div className="text-sm font-semibold text-foreground">{item.title}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5">{item.subtitle}</div>
                     </div>
                     {item.showToggle ? (
-                      <div className={`relative h-8 w-14 rounded-full border-4 border-black/5 transition-colors ${item.toggleValue ? 'bg-primary' : 'bg-secondary'}`}>
-                        <div className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${item.toggleValue ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                      <div className={`relative h-6 w-11 rounded-full transition-colors ${item.toggleValue ? 'bg-primary' : 'bg-secondary'}`}>
+                        <div className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${item.toggleValue ? 'translate-x-5.5' : 'translate-x-0.5'}`} />
                       </div>
                     ) : (
-                      <ChevronRight size={24} className="text-muted-foreground" strokeWidth={3} />
+                      <ChevronRight size={16} className="text-muted-foreground shrink-0" />
                     )}
                   </button>
                 );
@@ -225,59 +205,43 @@ export default function Settings() {
           </div>
         ))}
 
-        <section className="rounded-[32px] border-4 border-cyan-200 bg-cyan-50 p-6 shadow-[0_8px_0_#a5f3fc]">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-600">Telegram</p>
-              <h3 className="mt-1 text-2xl font-black text-cyan-900">Get Super Alerts!</h3>
+        {/* Telegram Section */}
+        <div className="rounded-[18px] bg-card border border-border p-4">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-500 shrink-0">
+              <MessageCircle size={18} />
             </div>
-            <div className="rounded-2xl bg-cyan-400 p-3 text-white shadow-inner">
-              <MessageCircle size={24} strokeWidth={3} />
-            </div>
-          </div>
-          <div className="mt-6">
-            <div className="rounded-3xl border-4 border-black/5 bg-white p-5">
-              <div className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Status</div>
-              <div className="mt-2 text-xl font-black text-foreground">{telegramChatId ? '🚀 Connected!' : '💤 Not Linked'}</div>
-              <div className="mt-1 text-sm font-bold text-muted-foreground leading-relaxed">
-                {botInfo.enabled
-                  ? 'Tap Open Bot to start your super notification journey!'
-                  : 'Backend bot is sleeping. Enable it to get alerts!'}
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-semibold text-foreground">Telegram</div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                {telegramChatId ? 'Connected' : (botInfo.enabled ? 'Send /start to link' : 'Not connected')}
               </div>
               {telegramChatId && (
-                <div className="mt-3 inline-block rounded-lg bg-cyan-100 px-3 py-1 text-[10px] font-black text-cyan-700">ID: {telegramChatId}</div>
+                <div className="mt-2 inline-block rounded-md bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-500">ID: {telegramChatId}</div>
               )}
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2 mt-3">
                 {botInfo.enabled && !telegramChatId && (
-                  <a
-                    href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 rounded-2xl bg-[#229ED9] px-6 py-3 text-center text-sm font-black text-white shadow-[0_6px_0_#1d86b9]"
-                  >
+                  <a href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
+                    target="_blank" rel="noopener noreferrer"
+                    className="rounded-lg bg-[#229ED9] px-3.5 py-2 text-xs font-semibold text-white transition-all hover:bg-[#1b86b5]">
                     Open Bot
                   </a>
                 )}
-                <button
-                  onClick={() => setShowTelegramModal(true)}
-                  className="flex-1 rounded-2xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground shadow-[0_6px_0_#be185d]"
-                >
-                  Info ✨
+                <button onClick={() => setShowTelegramModal(true)} className="rounded-lg bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-secondary/80 transition-all">
+                  Info
                 </button>
-                <button
-                  onClick={handleTestTelegram}
-                  disabled={!telegramChatId}
-                  className="flex-1 rounded-2xl bg-secondary px-6 py-3 text-sm font-black text-foreground shadow-[0_6px_0_rgba(0,0,0,0.05)] disabled:opacity-40"
-                >
-                  Test 🔔
+                <button onClick={handleTestTelegram} disabled={!telegramChatId}
+                  className="rounded-lg bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-secondary/80 transition-all disabled:opacity-40">
+                  Test
                 </button>
               </div>
             </div>
           </div>
-          {telegramStatus && <div className="mt-4 rounded-2xl border-4 border-primary/20 bg-primary/5 p-4 text-center text-xs font-black text-primary animate-bounce">{telegramStatus}</div>}
-        </section>
+          {telegramStatus && <div className="mt-3 rounded-lg bg-primary/8 border border-primary/20 px-3 py-2 text-xs text-primary font-medium">{telegramStatus}</div>}
+        </div>
 
-        <div className="pt-4 pb-8 space-y-4">
+        {/* Sign Out */}
+        <div className="pt-2 pb-6 space-y-4">
           <button
             onClick={() => {
               localStorage.removeItem('isLoggedIn');
@@ -285,65 +249,56 @@ export default function Settings() {
               localStorage.removeItem('userName');
               window.location.href = '/logout';
             }}
-            className="w-full flex items-center justify-center gap-2 rounded-[24px] border-4 border-destructive/30 bg-destructive/10 py-4 text-lg font-black text-destructive hover:bg-destructive/20 shadow-[0_8px_0_rgba(248,113,113,0.2)] transition-all"
+            className="w-full flex items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/8 py-3 text-sm font-semibold text-destructive hover:bg-destructive/15 transition-all"
           >
-            Sign Out 👋
+            Sign Out
           </button>
-          <div className="text-center text-xs text-muted-foreground">
-            OpenTrack Manager &nbsp;·&nbsp;{' '}
-            <a href="https://opendrap.website" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">Developed by OpenDrap</a>
+          <div className="text-center text-[10px] text-muted-foreground">
+            OpenTrack Manager · <a href="https://opendrap.website" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">OpenDrap</a>
           </div>
         </div>
       </div>
 
       {/* Telegram Modal */}
       {showTelegramModal && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onClick={() => setShowTelegramModal(false)}>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowTelegramModal(false)}>
           <div
-            className="w-full max-w-md animate-[slideUp_0.3s_ease-out] space-y-6 rounded-[40px] border-8 border-cyan-200 bg-card p-8 shadow-[0_40px_100px_rgba(0,0,0,0.5)]"
+            className="w-full max-w-md rounded-[28px] bg-card border border-white/10 p-6 shadow-2xl animate-[scaleIn_0.15s_cubic-bezier(0.16,1,0.3,1)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <div className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Telegram</div>
-                <h3 className="mt-1 text-2xl font-black">Link Your Bot! 🤖</h3>
+                <h3 className="text-lg font-bold">Telegram</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">Link your bot for alerts</p>
               </div>
-              <button onClick={() => setShowTelegramModal(false)} className="rounded-2xl bg-secondary p-3 text-muted-foreground">
-                <X size={20} strokeWidth={3} />
+              <button onClick={() => setShowTelegramModal(false)} className="rounded-xl bg-secondary p-2 text-muted-foreground hover:text-foreground transition-all">
+                <X size={18} />
               </button>
             </div>
 
-            <div className="rounded-[32px] border-4 border-black/5 bg-secondary p-5 space-y-3">
+            <div className="rounded-xl bg-secondary px-4 py-3 mb-4">
               {botInfo.enabled ? (
-                <div className="space-y-2 font-bold text-sm text-muted-foreground">
-                  <p>Bot: <strong className="text-foreground">@gspnew_bot</strong></p>
-                  <p>Status: <span className="text-success">Super Online! ✨</span></p>
-                  {telegramChatId
-                    ? <p>Linked to: <strong className="text-primary">{telegramChatId}</strong></p>
-                    : <p>Tap below to start your adventure with the bot!</p>
-                  }
+                <div className="space-y-1.5 text-sm">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Bot:</span><span className="font-semibold text-foreground">@gspnew_bot</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Status:</span><span className="font-semibold text-success">Online</span></div>
+                  {telegramChatId && <div className="flex justify-between"><span className="text-muted-foreground">Linked:</span><span className="font-semibold text-foreground">{telegramChatId}</span></div>}
                 </div>
               ) : (
-                <p className="font-bold text-sm text-destructive">Oh no! The bot is sleeping. Enable it in your settings! 💤</p>
+                <p className="text-sm text-destructive font-medium">Bot is not enabled</p>
               )}
             </div>
 
             {botInfo.enabled && !telegramChatId && (
-              <a
-                href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-2xl bg-[#229ED9] py-4 text-lg font-black text-white shadow-[0_8px_0_#1d86b9]"
-              >
-                Go to @gspnew_bot! 🚀
+              <a href={`https://t.me/gspnew_bot${userName ? `?start=${encodeURIComponent(userName)}` : ''}`}
+                target="_blank" rel="noopener noreferrer"
+                className="flex items-center justify-center rounded-xl bg-[#229ED9] py-3 text-sm font-semibold text-white hover:bg-[#1b86b5] transition-all mb-3">
+                Open @gspnew_bot
               </a>
             )}
 
-            <button
-              onClick={() => setShowTelegramModal(false)}
-              className="w-full rounded-2xl bg-primary py-4 text-lg font-black text-primary-foreground shadow-[0_8px_0_#be185d]"
-            >
-              Done! ✨
+            <button onClick={() => setShowTelegramModal(false)}
+              className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground">
+              Close
             </button>
           </div>
         </div>

@@ -324,149 +324,126 @@ export default function Servers() {
   const onlineCount = servers.filter((s) => s.is_online).length;
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64 text-foreground">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-20 top-12 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
-        <div className="absolute right-[-6rem] top-32 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
+    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
+      {/* Header */}
+      <div className="px-5 pt-12 md:pt-8 pb-3 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-black tracking-tight">Servers</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">{onlineCount}/{servers.length} online</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => loadServers()} className="flex h-9 w-9 items-center justify-center rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all">
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+          </button>
+          <button onClick={() => { setShowAdd(true); setNewServerResult(null); }} className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <Plus size={18} />
+          </button>
+        </div>
       </div>
 
-      <div className="relative z-10 space-y-6 p-4 sm:p-6">
-        <section className="rounded-[28px] border border-white/10 bg-card/80 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground">Servers</h1>
-              <p className="text-sm text-muted">Real-time server monitoring via agent.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => loadServers()}
-                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-card-surface2 transition-transform active:scale-95"
-              >
-                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-              </button>
-              <button
-                onClick={() => { setShowAdd(true); setNewServerResult(null); }}
-                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary text-primary-foreground shadow-[0_0_24px_rgba(139,92,246,0.28)] transition-transform active:scale-95"
-              >
-                <Plus size={20} />
-              </button>
-            </div>
+      {/* Summary cards */}
+      <div className="px-5 pb-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-[16px] bg-card border border-border p-3.5">
+            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Total</div>
+            <div className="mt-1 text-xl font-black tabular-nums">{servers.length}</div>
           </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-[16px] border border-white/10 bg-white/5 p-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-muted">Total</div>
-              <div className="mt-2 text-2xl font-semibold">{servers.length}</div>
-            </div>
-            <div className="rounded-[16px] border border-white/10 bg-white/5 p-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-muted">Online</div>
-              <div className="mt-2 text-2xl font-semibold text-success">{onlineCount}</div>
-            </div>
+          <div className="rounded-[16px] bg-card border border-border p-3.5">
+            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Online</div>
+            <div className="mt-1 text-xl font-black tabular-nums text-success">{onlineCount}</div>
           </div>
-        </section>
-
-        {error && (
-          <div className="rounded-[18px] border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-            {error}
-          </div>
-        )}
-
-        {loading && (
-          <div className="rounded-[18px] border border-white/10 bg-card/75 p-6 text-center text-muted">
-            Loading servers...
-          </div>
-        )}
-
-        {!loading && !error && (
-          <div className="space-y-3">
-            {servers.map((s, i) => (
-              <div
-                key={s.id}
-                onClick={() => setSelectedServer(s)}
-                className="cursor-pointer rounded-[18px] border border-white/8 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.18)] transition-all duration-200 hover:border-white/15 animate-[slideUp_0.35s_ease-out]"
-                style={{ animationDelay: `${i * 0.05}s` }}
-              >
-                <div className="mb-3 flex items-start gap-3">
-                  <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg ${s.is_online ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'}`}>
-                    <Server size={20} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-1 flex items-center gap-2">
-                      <span className="truncate font-medium text-foreground">{s.hostname}</span>
-                      {s.ip && <span className="text-xs text-muted hidden sm:block">{s.ip}</span>}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className={`h-2 w-2 rounded-full ${s.is_online ? 'bg-success animate-pulse' : 'bg-destructive'}`} />
-                      <span className={`text-xs font-medium ${s.is_online ? 'text-success' : 'text-destructive'}`}>
-                        {s.is_online ? 'ONLINE' : 'OFFLINE'}
-                      </span>
-                      {s.last_heartbeat && (
-                        <span className="text-xs text-muted">
-                          · {new Date(s.last_heartbeat).toLocaleTimeString()}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
-                    <button
-                      onClick={(e) => regenerateToken(e, s.id)}
-                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-primary/10"
-                      title="Regenerate token"
-                    >
-                      <Copy size={14} className="text-muted" />
-                    </button>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setDeleteTarget(s); }}
-                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/5 transition-colors hover:bg-destructive/10"
-                      title="Delete"
-                    >
-                      <Trash2 size={14} className="text-destructive" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-[12px] bg-white/5 px-3 py-2 text-center">
-                    <div className={`text-sm font-semibold ${usageColor(s.cpu)}`}>{s.cpu ?? '—'}%</div>
-                    <div className="text-[10px] opacity-70">CPU</div>
-                  </div>
-                  <div className="rounded-[12px] bg-white/5 px-3 py-2 text-center">
-                    <div className={`text-sm font-semibold ${usageColor(s.ram)}`}>{s.ram ?? '—'}%</div>
-                    <div className="text-[10px] opacity-70">RAM</div>
-                  </div>
-                  <div className="rounded-[12px] bg-white/5 px-3 py-2 text-center">
-                    <div className={`text-sm font-semibold ${usageColor(s.disk)}`}>{s.disk ?? '—'}%</div>
-                    <div className="text-[10px] opacity-70">DISK</div>
-                  </div>
-                </div>
-
-                {(s.uptime || s.os_info) && (
-                  <div className="mt-2 flex items-center justify-between">
-                    {s.uptime && <span className="text-xs text-muted truncate">{s.uptime}</span>}
-                    <ChevronRight size={14} className="text-muted flex-shrink-0 ml-auto" />
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {servers.length === 0 && (
-              <div className="rounded-[24px] border border-white/10 bg-card/75 p-8 text-center">
-                <Server size={36} className="mx-auto mb-3 text-muted" />
-                <h2 className="mb-1 text-lg font-semibold">No servers yet</h2>
-                <p className="mb-4 text-sm text-muted">
-                  Add a server to get the install command and start monitoring.
-                </p>
-                <button
-                  onClick={() => { setShowAdd(true); setNewServerResult(null); }}
-                  className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
-                >
-                  <Plus size={16} /> Add server
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+        </div>
       </div>
+
+      {error && (
+        <div className="mx-5 rounded-[16px] bg-destructive/8 border border-destructive/20 p-4 text-sm font-medium text-destructive mb-3">
+          {error}
+        </div>
+      )}
+
+      {loading && (
+        <div className="px-5 space-y-3">
+          {[1,2,3].map(i => <div key={i} className="h-[140px] rounded-[20px] bg-card border border-border animate-pulse" />)}
+        </div>
+      )}
+
+      {!loading && !error && (
+        <div className="px-5 space-y-3">
+          {servers.map((s, i) => (
+            <div
+              key={s.id}
+              onClick={() => setSelectedServer(s)}
+              className="cursor-pointer rounded-[20px] bg-card border border-border p-4 transition-all duration-200 hover:border-foreground/15 hover:shadow-sm"
+              style={{ animation: `slideUp 0.35s cubic-bezier(0.16,1,0.3,1) ${i * 0.04}s both` }}
+            >
+              <div className="flex items-start gap-3.5">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.is_online ? 'bg-success/12 text-success' : 'bg-destructive/12 text-destructive'}`}>
+                  <Server size={18} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className="text-sm font-semibold text-foreground truncate">{s.hostname}</span>
+                    <div className={`h-2 w-2 shrink-0 rounded-full ${s.is_online ? 'bg-success' : 'bg-destructive'}`} />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[11px] font-medium ${s.is_online ? 'text-success' : 'text-destructive'}`}>
+                      {s.is_online ? 'Online' : 'Offline'}
+                    </span>
+                    {s.ip && <span className="text-[11px] text-muted-foreground">· {s.ip}</span>}
+                    {s.last_heartbeat && (
+                      <span className="text-[11px] text-muted-foreground">· {new Date(s.last_heartbeat).toLocaleTimeString()}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                  <button onClick={(e) => regenerateToken(e, s.id)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 text-muted-foreground hover:text-foreground transition-all">
+                    <Copy size={13} />
+                  </button>
+                  <button onClick={(e) => { e.stopPropagation(); setDeleteTarget(s); }} className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 text-muted-foreground hover:text-destructive hover:border-destructive/30 transition-all">
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 mt-3">
+                <div className="rounded-[12px] bg-secondary px-3 py-2 text-center">
+                  <div className={`text-sm font-semibold tabular-nums ${usageColor(s.cpu)}`}>{s.cpu ?? '—'}%</div>
+                  <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5">CPU</div>
+                </div>
+                <div className="rounded-[12px] bg-secondary px-3 py-2 text-center">
+                  <div className={`text-sm font-semibold tabular-nums ${usageColor(s.ram)}`}>{s.ram ?? '—'}%</div>
+                  <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5">RAM</div>
+                </div>
+                <div className="rounded-[12px] bg-secondary px-3 py-2 text-center">
+                  <div className={`text-sm font-semibold tabular-nums ${usageColor(s.disk)}`}>{s.disk ?? '—'}%</div>
+                  <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5">DISK</div>
+                </div>
+              </div>
+
+              {(s.uptime || s.os_info) && (
+                <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
+                  {s.uptime && <span className="truncate">{s.uptime}</span>}
+                  {s.os_info && <span className="truncate">· {s.os_info}</span>}
+                  <ChevronRight size={12} className="ml-auto shrink-0" />
+                </div>
+              )}
+            </div>
+          ))}
+
+          {servers.length === 0 && (
+            <div className="rounded-[20px] border-2 border-dashed border-border bg-card/50 p-12 text-center">
+              <Server size={32} className="mx-auto text-muted-foreground/40 mb-3" />
+              <h3 className="text-base font-bold text-foreground mb-1">No servers yet</h3>
+              <p className="text-xs text-muted-foreground mb-5 max-w-xs mx-auto">
+                Add a server to get the install command and start monitoring
+              </p>
+              <button onClick={() => { setShowAdd(true); setNewServerResult(null); }} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm">
+                <Plus size={15} /> Add server
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Server detail modal */}
       {selectedServer && (

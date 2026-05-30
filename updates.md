@@ -1,93 +1,60 @@
-Add these modern small UI/UX updates into the authenticator app design.
+UI Structure:
 
-UI style:
+Top header with small app logo/title and minimal action icons
+Main area contains vertically stacked OTP cards
+Each OTP card should have:
+Service/app name
+Small account/email text
+Large bold 6-digit OTP code
+Circular countdown progress indicator on the right
+Soft divider spacing between cards
+Floating add (+) button at bottom right
+Optional search icon and overflow menu in top bar
+Smooth scrollable list layout
 
-* premium SaaS dashboard
-* dark and light mode
-* fully responsive
-* glassmorphism
-* smooth animations
-* modern startup-level interface
+Design Style:
 
-Add these important user-needed updates:
+Very minimal and uncluttered
+Focus on typography and spacing instead of heavy graphics
+Rounded card corners (16px–24px)
+Subtle shadows and soft borders
+Compact but highly readable
+Large OTP numbers as the primary visual focus
+Thin modern icons
+Symmetrical padding and alignment
+Responsive mobile UI
 
-* fast one-click OTP copy
-* animated OTP countdown ring
-* search bar with instant filtering
-* favorite/pinned OTP accounts
-* recent OTP section
-* floating add account button
-* QR scanner with glowing animation
-* import/export accounts
-* sync status widget
-* backup reminder popup
-* device sync animation
-* custom account colors
-* grouped accounts (Work, Personal, Banking)
-* smooth hover glow effects
-* loading skeleton cards
-* copy success toast notification
-* modern empty state onboarding screen
-* adaptive mobile bottom navigation
-* collapsible desktop sidebar
-* drag-and-drop QR import
-* mini floating desktop OTP widget
-* system tray quick access
-* compact mode and grid mode
-* responsive OTP cards
-* floating gradient background blur
-* modern dashboard analytics widgets
-* animated splash screen
-* keyboard shortcuts
-* modern settings page
-* quick search popup
-* auto-fetch service logos
-* smooth page transitions
-* offline support badge
+Visual Feel:
 
-Desktop UI:
+Security-focused but friendly
+Combination of fintech + productivity app aesthetics
+Smooth modern Android/iOS hybrid interface
+Elegant card stacking layout
+Clean white-space management
+Premium authentication app feel
 
-* left sidebar
-* floating dashboard widgets
-* modern analytics cards
-* multi-column layout
-* keyboard shortcut support
+Animation Ideas:
 
-Mobile UI:
+OTP countdown ring animation
+Smooth card hover/tap effect
+Floating button pulse
+Auto-refresh transition every 30 seconds
+Slide/fade transitions between cards
 
-* bottom navigation
-* swipe actions
-* stacked OTP cards
-* fullscreen QR scanner
-* thumb-friendly controls
+Typography:
 
-Dark mode colors:
+Bold geometric sans-serif
+Large numeric OTP font
+Small muted secondary text
+High readability and accessibility focused
 
-* background: #0F1117
-* cards: #171923
-* primary: #6D4AFF
-* text: #FFFFFF
+Do not focus mainly on colors. Focus on:
 
-Light mode colors:
-
-* background: #F5F7FB
-* cards: #FFFFFF
-* text: #111827
-
-Animations:
-
-* floating cards
-* hover glow
-* fade transitions
-* smooth scaling
-* OTP pulse animation
-* QR scanner animation
-
-Overall feel:
-
-* futuristic
-* ultra-clean
-* smooth
-* startup-quality
-* modern security product
-* premium productivity dashboard
+layout structure
+spacing
+alignment
+typography hierarchy
+card system
+OTP visibility
+minimalist UX
+modern authentication workflow UI design
