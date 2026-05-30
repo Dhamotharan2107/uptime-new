@@ -787,11 +787,17 @@ async def toggle_note_done(note_id: int, request: Request, user=Depends(get_curr
     done = 1 if data.get("done") else 0
     now = _ts() if done else None
     async with _DB() as db:
+        note = await db.fetchone("SELECT title FROM notes WHERE id=? AND user_id=?", [note_id, user["id"]])
+        if not note:
+            return {"ok": False, "error": "Note not found"}
         await db.execute(
             "UPDATE notes SET done=?, done_at=?, updated_at=? WHERE id=? AND user_id=?",
             [done, now, _ts(), note_id, user["id"]]
         )
         await db.commit()
+    if done and user.get("telegram_chat_id"):
+        from bot import BOT_TOKEN
+        await send_telegram(BOT_TOKEN, user["telegram_chat_id"], f"✅ *Task Completed*\n\n📝 *{note['title']}*\nDone at: {now}")
     return {"ok": True, "done": bool(done), "done_at": now}
 
 @app.get("/api/notes/score")
@@ -1096,27 +1102,25 @@ while true; do
 
   PROJ=0
   PROJ_JSON="[]"
-  if [ -d /var/www ]; then
-    _pj=""
-    for _d in /var/www/*/; do
-      [ -d "$_d" ] || continue
-      _n=$(basename "$_d")
-      _t="unknown"
-      [ -f "$_d/manage.py" ] && _t="django"
-      if [ "$_t" = "unknown" ]; then
-        { [ -f "$_d/Dockerfile" ] || [ -f "$_d/docker-compose.yml" ] || [ -f "$_d/docker-compose.yaml" ]; } && _t="docker"
-      fi
-      [ "$_t" = "unknown" ] && [ -f "$_d/requirements.txt" ] && _t="python"
-      [ "$_t" = "unknown" ] && [ -f "$_d/package.json" ] && _t="node"
-      [ "$_t" = "unknown" ] && [ -f "$_d/composer.json" ] && _t="php"
-      [ "$_t" = "unknown" ] && [ -f "$_d/go.mod" ] && _t="go"
-      [ "$_t" = "unknown" ] && [ -f "$_d/Gemfile" ] && _t="ruby"
-      [ -n "$_pj" ] && _pj="$_pj,"
-      _pj="$_pj{\"name\":\"$(esc_json "$_n")\",\"type\":\"$_t\"}"
-      PROJ=$((PROJ+1))
-    done
-    PROJ_JSON="[$_pj]"
-  fi
+  _pj=""
+  for _d in /var/www/*/ /home/*/*/; do
+    [ -d "$_d" ] || continue
+    _n=$(basename "$_d")
+    _t="unknown"
+    [ -f "$_d/manage.py" ] && _t="django"
+    if [ "$_t" = "unknown" ]; then
+      { [ -f "$_d/Dockerfile" ] || [ -f "$_d/docker-compose.yml" ] || [ -f "$_d/docker-compose.yaml" ]; } && _t="docker"
+    fi
+    [ "$_t" = "unknown" ] && [ -f "$_d/requirements.txt" ] && _t="python"
+    [ "$_t" = "unknown" ] && [ -f "$_d/package.json" ] && _t="node"
+    [ "$_t" = "unknown" ] && [ -f "$_d/composer.json" ] && _t="php"
+    [ "$_t" = "unknown" ] && [ -f "$_d/go.mod" ] && _t="go"
+    [ "$_t" = "unknown" ] && [ -f "$_d/Gemfile" ] && _t="ruby"
+    [ -n "$_pj" ] && _pj="$_pj,"
+    _pj="$_pj{\"name\":\"$(esc_json "$_n")\",\"type\":\"$_t\"}"
+    PROJ=$((PROJ+1))
+  done
+  PROJ_JSON="[$_pj]"
   PROJ="${PROJ:-0}"
 
   # Bandwidth (1-second sample)
@@ -1175,6 +1179,19 @@ async def install_script():
 async def monitor_script():
     return Response(content=MONITOR_SH, media_type="text/x-shellscript", headers={"Content-Disposition": "attachment; filename=monitor.sh"})
 
+UNINSTALL_SH = r'''#!/bin/bash
+pkill -f monitor.sh
+rm -rf ~/.monitor_agent
+systemctl stop opentrack-agent 2>/dev/null || true
+systemctl disable opentrack-agent 2>/dev/null || true
+rm -f /etc/systemd/system/opentrack-agent.service
+systemctl daemon-reload 2>/dev/null || true
+echo "UptimeWatch agent uninstalled."
+'''
+
+@app.get("/uninstall.sh")
+async def uninstall_script():
+    return Response(content=UNINSTALL_SH, media_type="text/x-shellscript")
 
 def get_vault_key(user):
     key = user.get("vault_key") or ""

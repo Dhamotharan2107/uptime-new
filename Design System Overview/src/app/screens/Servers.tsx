@@ -174,7 +174,7 @@ function ServerDetailModal({ server, onClose, projects, projLoading, showProject
               onClick={onToggleProjects}
               className="flex w-full items-center justify-between py-2.5 border-b border-white/5 last:border-0"
             >
-              <span className="text-sm text-muted">Projects (/var/www)</span>
+              <span className="text-sm text-muted">Running Projects</span>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">{server.proj_count ?? 0}</span>
                 <ChevronRight size={14} className={`text-muted transition-transform ${showProjects ? 'rotate-90' : ''}`} />
@@ -579,13 +579,13 @@ export default function Servers() {
             </div>
 
             <div className="mb-5 rounded-[14px] border border-white/8 bg-white/4 px-4 py-3">
-              <p className="text-[11px] text-muted mb-2 font-medium uppercase tracking-wide">Manual uninstall (if needed)</p>
+              <p className="text-[11px] text-muted mb-2 font-medium uppercase tracking-wide">One-line uninstall command</p>
               <div className="flex items-center gap-2">
                 <code className="flex-1 truncate text-xs font-mono text-foreground">
-                  systemctl stop opentrack-agent && systemctl disable opentrack-agent
+                  curl -sSL https://opentrack-manager.hf.space/uninstall.sh | bash
                 </code>
                 <button
-                  onClick={() => copyToClipboard('systemctl stop opentrack-agent && systemctl disable opentrack-agent && rm -f /etc/systemd/system/opentrack-agent.service')}
+                  onClick={() => copyToClipboard('curl -sSL https://opentrack-manager.hf.space/uninstall.sh | bash')}
                   className="flex-shrink-0 flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary/10 text-primary"
                 >
                   <Copy size={14} />
