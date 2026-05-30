@@ -181,6 +181,8 @@ async def init_db():
                 content TEXT DEFAULT '',
                 reminder_at TIMESTAMP,
                 reminder_sent INTEGER DEFAULT 0,
+                done INTEGER DEFAULT 0,
+                done_at TIMESTAMP,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY(user_id) REFERENCES users(id)
@@ -244,6 +246,21 @@ async def init_db():
                     await db.execute(f"ALTER TABLE servers ADD COLUMN {col} {typ}")
                 except:
                     pass
+
+        # Migrate notes: done / done_at
+        if DRIVER == "sqlite":
+            for col, typ in [("done", "INTEGER DEFAULT 0"), ("done_at", "TIMESTAMP")]:
+                try:
+                    await db.execute(f"ALTER TABLE notes ADD COLUMN {col} {typ}")
+                except:
+                    pass
+
+        # Migrate users: avatar
+        if DRIVER == "sqlite":
+            try:
+                await db.execute("ALTER TABLE users ADD COLUMN avatar TEXT DEFAULT ''")
+            except:
+                pass
 
         # SQLite-only: add columns that may be missing from older schemas
         if DRIVER == "sqlite":

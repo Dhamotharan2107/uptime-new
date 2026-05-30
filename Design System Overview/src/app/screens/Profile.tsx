@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Camera, Mail, User, Calendar, Shield, LogOut, Edit2, RefreshCw, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState, useRef } from 'react';
+import { Camera, Mail, User, Calendar, Shield, LogOut, Edit2, RefreshCw, Sparkles, Upload } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BottomNav from '../components/BottomNav';
 
@@ -22,9 +22,12 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState(localStorage.getItem('userName') || 'OpenTrack User');
-  const [email] = useState(localStorage.getItem('userEmail') || 'connected@local');
+  const [email, setEmail] = useState(localStorage.getItem('userEmail') || 'connected@local');
+  const [avatar, setAvatar] = useState(localStorage.getItem('userAvatar') || '');
+  const [uploading, setUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
@@ -37,11 +40,27 @@ export default function Profile() {
     const load = async () => {
       try {
         setLoading(true);
-        const response = await fetch('/api/security/summary');
-        if (!response.ok) throw new Error('Unable to load profile summary');
-        const data = await response.json();
-        if (!alive) return;
-        setSummary(data);
+        const [meRes, summaryRes] = await Promise.all([
+          fetch('/api/me'),
+          fetch('/api/security/summary'),
+        ]);
+        if (meRes.ok) {
+          const me = await meRes.json();
+          if (!alive) return;
+          setName(me.username || name);
+          setEmail(me.email || email);
+          if (me.avatar) {
+            setAvatar(me.avatar);
+            localStorage.setItem('userAvatar', me.avatar);
+          }
+          localStorage.setItem('userName', me.username || name);
+          localStorage.setItem('userEmail', me.email || email);
+        }
+        if (summaryRes.ok) {
+          const data = await summaryRes.json();
+          if (!alive) return;
+          setSummary(data);
+        }
       } catch (err) {
         if (!alive) return;
         setError(err instanceof Error ? err.message : 'Unable to load profile summary');
@@ -50,9 +69,7 @@ export default function Profile() {
       }
     };
     load();
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, []);
 
   const stats = useMemo(() => {
@@ -67,12 +84,35 @@ export default function Profile() {
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userEmail');
     localStorage.removeItem('userName');
+    localStorage.removeItem('userAvatar');
     window.location.href = '/logout';
   };
 
   const handleSave = () => {
     localStorage.setItem('userName', name);
     setIsEditing(false);
+  };
+
+  const handleAvatarSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/profile/avatar', { method: 'POST', body: form });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.avatar_url) {
+          setAvatar(data.avatar_url);
+          localStorage.setItem('userAvatar', data.avatar_url);
+        }
+      }
+    } catch {
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   return (
@@ -104,11 +144,34 @@ export default function Profile() {
           <div className="mt-4 rounded-[18px] border border-white/10 bg-[linear-gradient(135deg,rgba(139,92,246,0.18),rgba(6,182,212,0.12),rgba(255,255,255,0.04))] p-4">
             <div className="flex items-center gap-4">
               <div className="relative">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[var(--gradient-end)] text-3xl font-medium text-white shadow-[0_0_40px_rgba(139,92,246,0.24)]">
-                  {name.charAt(0).toUpperCase()}
-                </div>
-                <button className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                  <Camera size={16} />
+                {avatar ? (
+                  <img
+                    src={avatar}
+                    alt="avatar"
+                    className="h-20 w-20 rounded-full object-cover shadow-[0_0_40px_rgba(139,92,246,0.24)]"
+                  />
+                ) : (
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[var(--gradient-end)] text-3xl font-medium text-white shadow-[0_0_40px_rgba(139,92,246,0.24)]">
+                    {name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarSelect}
+                  className="hidden"
+                />
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform active:scale-90 hover:brightness-110"
+                >
+                  {uploading ? (
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  ) : (
+                    <Camera size={16} />
+                  )}
                 </button>
               </div>
               <div className="min-w-0 flex-1">

@@ -4,7 +4,7 @@ try:
 except Exception:
     pass
 
-from fastapi import FastAPI, Request, Depends, HTTPException, Response
+from fastapi import FastAPI, Request, Depends, HTTPException, Response, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.responses import JSONResponse
@@ -44,7 +44,7 @@ async def startup():
 
 @app.get("/api/me")
 async def get_me(user=Depends(get_current_user)):
-    return {"username": user.get("username"), "email": user.get("email")}
+    return {"username": user.get("username"), "email": user.get("email"), "avatar": user.get("avatar", "")}
 
 def _now():
     return datetime.now(UTC)
@@ -710,6 +710,32 @@ async def send_scheduled_telegram(request: Request, user=Depends(get_current_use
     await audit_log(user["id"], "telegram_scheduled", message[:100])
     return {"ok": True}
 
+@app.post("/api/profile/avatar")
+async def upload_avatar(file: UploadFile = File(...), user=Depends(get_current_user)):
+    import aiofiles
+    ext = Path(file.filename).suffix if file.filename else ".png"
+    if ext.lower() not in (".png", ".jpg", ".jpeg", ".gif", ".webp"):
+        return {"ok": False, "error": "File type not supported"}
+    os.makedirs("static/avatars", exist_ok=True)
+    dest = f"static/avatars/{user['id']}{ext}"
+    contents = await file.read()
+    async with aiofiles.open(dest, "wb") as f:
+        await f.write(contents)
+    avatar_url = f"/static/avatars/{user['id']}{ext}?t={int(_now().timestamp())}"
+    async with _DB() as db:
+        await db.execute("UPDATE users SET avatar=? WHERE id=?", [avatar_url, user["id"]])
+        await db.commit()
+    return {"ok": True, "avatar_url": avatar_url}
+
+@app.delete("/api/profile/avatar")
+async def remove_avatar(user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute("UPDATE users SET avatar='' WHERE id=?", [user["id"]])
+        await db.commit()
+    for p in Path("static/avatars").glob(f"{user['id']}.*"):
+        p.unlink(missing_ok=True)
+    return {"ok": True}
+
 @app.get("/api/notes")
 async def get_notes(user=Depends(get_current_user)):
     async with _DB() as db:
@@ -751,6 +777,27 @@ async def update_note(note_id: int, request: Request, user=Depends(get_current_u
         await db.commit()
     await audit_log(user["id"], "note_update", title)
     return {"ok": True}
+
+@app.patch("/api/notes/{note_id}/done")
+async def toggle_note_done(note_id: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    done = 1 if data.get("done") else 0
+    now = _ts() if done else None
+    async with _DB() as db:
+        await db.execute(
+            "UPDATE notes SET done=?, done_at=?, updated_at=? WHERE id=? AND user_id=?",
+            [done, now, _ts(), note_id, user["id"]]
+        )
+        await db.commit()
+    return {"ok": True, "done": bool(done), "done_at": now}
+
+@app.get("/api/notes/score")
+async def notes_score(user=Depends(get_current_user)):
+    async with _DB() as db:
+        rows = await db.fetchall("SELECT done FROM notes WHERE user_id=?", [user["id"]])
+    total = len(rows)
+    done = sum(1 for r in rows if r["done"])
+    return {"total": total, "done": done, "score": round((done / total * 100) if total else 0)}
 
 @app.delete("/api/notes/{note_id}")
 async def delete_note(note_id: int, user=Depends(get_current_user)):

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Trash2, Bell, BellOff, Edit3, Clock, CalendarDays, List, StickyNote, Sparkles } from 'lucide-react';
+import { Plus, Search, Trash2, Bell, BellOff, Edit3, Clock, CalendarDays, List, StickyNote, Sparkles, CheckSquare, Square } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
 type Note = {
@@ -9,8 +9,16 @@ type Note = {
   content: string;
   reminder_at: string | null;
   reminder_sent: number;
+  done: number;
+  done_at: string | null;
   created_at: string;
   updated_at: string;
+};
+
+type NotesScore = {
+  total: number;
+  done: number;
+  score: number;
 };
 
 const NOTE_PALETTES = [
@@ -25,6 +33,7 @@ const NOTE_PALETTES = [
 
 export default function Notes() {
   const [notes, setNotes] = useState<Note[]>([]);
+  const [notesScore, setNotesScore] = useState<NotesScore>({ total: 0, done: 0, score: 0 });
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -41,10 +50,17 @@ export default function Notes() {
   const loadNotes = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/notes');
-      if (res.ok) {
-        const data = await res.json();
+      const [notesRes, scoreRes] = await Promise.all([
+        fetch('/api/notes'),
+        fetch('/api/notes/score'),
+      ]);
+      if (notesRes.ok) {
+        const data = await notesRes.json();
         setNotes(Array.isArray(data) ? data : []);
+      }
+      if (scoreRes.ok) {
+        const data = await scoreRes.json();
+        setNotesScore(data);
       }
     } catch {
     } finally {
@@ -112,14 +128,24 @@ export default function Notes() {
     } catch {}
   };
 
+  const toggleDone = async (note: Note) => {
+    try {
+      const res = await fetch(`/api/notes/${note.id}/done`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ done: !note.done }),
+      });
+      if (res.ok) await loadNotes();
+    } catch {}
+  };
+
   const filtered = notes.filter((n) => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q);
   });
 
-  const activeReminders = notes.filter((n) => n.reminder_at && !n.reminder_sent).length;
-  const sentReminders = notes.filter((n) => n.reminder_sent).length;
+  const activeReminders = notes.filter((n) => n.reminder_at && !n.reminder_sent && !n.done).length;
 
   return (
     <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64 text-foreground">
@@ -161,11 +187,19 @@ export default function Notes() {
               <div className="text-2xl font-bold text-purple-500">{activeReminders}</div>
               <div className="text-[11px] font-medium text-purple-400 mt-0.5">Reminders</div>
             </div>
-            <div className="rounded-2xl bg-green-50 p-3 text-center">
-              <div className="text-2xl font-bold text-green-500">{sentReminders}</div>
-              <div className="text-[11px] font-medium text-green-400 mt-0.5">Sent</div>
+            <div className="rounded-2xl bg-emerald-50 p-3 text-center">
+              <div className="text-2xl font-bold text-emerald-500">{notesScore.done}/{notesScore.total}</div>
+              <div className="text-[11px] font-medium text-emerald-400 mt-0.5">Done</div>
             </div>
           </div>
+          {notesScore.total > 0 && (
+            <div className="mt-3 h-2 rounded-full bg-pink-100 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-pink-400 to-purple-400 transition-all duration-500"
+                style={{ width: `${notesScore.score}%` }}
+              />
+            </div>
+          )}
         </section>
 
         {/* Search + view toggle */}
@@ -225,6 +259,47 @@ export default function Notes() {
           <div className="grid gap-3 sm:grid-cols-2">
             {filtered.map((note, idx) => {
               const palette = NOTE_PALETTES[Math.abs(note.id) % NOTE_PALETTES.length];
+              const isDone = note.done === 1;
+              if (isDone) {
+                return (
+                  <article
+                    key={note.id}
+                    className="animate-[slideUp_0.4s_ease-out] rounded-[24px] border border-emerald-200 bg-emerald-50/60 p-4 shadow-[0_4px_20px_rgba(0,0,0,0.04)]"
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <button
+                        onClick={() => toggleDone(note)}
+                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-emerald-200 text-emerald-600 hover:bg-emerald-300 transition-colors"
+                      >
+                        <CheckSquare size={18} />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleDelete(note.id); }}
+                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-white/60 text-red-400 hover:bg-red-50 transition-colors"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+
+                    <button onClick={() => openEdit(note)} className="w-full text-left">
+                      <h3 className="font-bold text-gray-400 dark:text-gray-500 text-base leading-snug line-clamp-2 line-through">{note.title}</h3>
+                      {note.content && (
+                        <p className="mt-1.5 text-sm text-gray-400 dark:text-gray-500 line-clamp-3 leading-relaxed line-through">{note.content}</p>
+                      )}
+                    </button>
+
+                    <div className="mt-3 flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold bg-emerald-100 text-emerald-600">
+                        <CheckSquare size={11} />
+                        Done
+                      </span>
+                      <span className="ml-auto text-[11px] text-gray-400">
+                        {new Date(note.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                      </span>
+                    </div>
+                  </article>
+                );
+              }
               return (
                 <article
                   key={note.id}
@@ -232,10 +307,10 @@ export default function Notes() {
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <button
-                      onClick={() => openEdit(note)}
-                      className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl ${palette.icon}`}
+                      onClick={() => toggleDone(note)}
+                      className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl ${palette.icon} hover:opacity-80 transition-opacity`}
                     >
-                      <Edit3 size={15} />
+                      <Square size={15} />
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); handleDelete(note.id); }}
@@ -460,7 +535,7 @@ function CalendarView({ notes, month, year, onPrev, onNext, onNoteClick, onDateC
                       {dayNotes.slice(0, 3).map((n, j) => (
                         <div
                           key={j}
-                          className={`h-1.5 w-1.5 rounded-full ${n.reminder_sent ? 'bg-green-400' : 'bg-pink-400'}`}
+                          className={`h-1.5 w-1.5 rounded-full ${n.reminder_sent ? 'bg-green-400' : n.done ? 'bg-emerald-400' : 'bg-pink-400'}`}
                         />
                       ))}
                       {dayNotes.length > 3 && <span className="text-[9px] text-gray-400">+{dayNotes.length - 3}</span>}
