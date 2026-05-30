@@ -797,7 +797,7 @@ async def toggle_note_done(note_id: int, request: Request, user=Depends(get_curr
         await db.commit()
     if done and user.get("telegram_chat_id"):
         from bot import BOT_TOKEN
-        await send_telegram(BOT_TOKEN, user["telegram_chat_id"], f"✅ *Task Completed*\n\n📝 *{note['title']}*\nDone at: {now}")
+        await send_telegram(BOT_TOKEN, user["telegram_chat_id"], f"✅ *Task Completed*\n\n📝 *{note['title']}*\n🕒 Done at: {now}")
     return {"ok": True, "done": bool(done), "done_at": now}
 
 @app.get("/api/notes/score")
@@ -819,6 +819,7 @@ async def delete_note(note_id: int, user=Depends(get_current_user)):
 async def note_reminder_worker():
     while True:
         try:
+            now_str = _ts()
             async with _DB() as db:
                 due = await db.fetchall("""
                     SELECT n.*, u.telegram_chat_id FROM notes n
@@ -826,16 +827,20 @@ async def note_reminder_worker():
                     WHERE n.reminder_at IS NOT NULL
                     AND n.reminder_sent=0
                     AND n.reminder_at <= ?
-                """, [_ts()])
+                    AND (n.done = 0 OR n.done IS NULL)
+                """, [now_str])
             for note in due:
                 if note.get("telegram_chat_id"):
                     from bot import BOT_TOKEN
-                    msg = f"📝 *Note Reminder*\n\n*{note['title']}*\n{note['content']}"
-                    await send_telegram(BOT_TOKEN, note["telegram_chat_id"], msg)
-                async with _DB() as db:
-                    await db.execute("UPDATE notes SET reminder_sent=1 WHERE id=?", [note["id"]])
-                    await db.commit()
-        except:
+                    msg = f"🔔 *Note Reminder*\n\n📌 *{note['title']}*\n📝 {note['content']}\n\nScheduled for: {note['reminder_at']}"
+                    try:
+                        await send_telegram(BOT_TOKEN, note["telegram_chat_id"], msg)
+                        async with _DB() as db:
+                            await db.execute("UPDATE notes SET reminder_sent=1 WHERE id=?", [note["id"]])
+                            await db.commit()
+                    except Exception:
+                        pass # Retry next cycle if network/bot error
+        except Exception:
             pass
         await asyncio.sleep(30)
 
@@ -1103,7 +1108,7 @@ while true; do
   PROJ=0
   PROJ_JSON="[]"
   _pj=""
-  for _d in /var/www/*/ /home/*/*/; do
+  for _d in /var/www/*/ /home/*/*/ /opt/*/ /srv/*/; do
     [ -d "$_d" ] || continue
     _n=$(basename "$_d")
     _t="unknown"

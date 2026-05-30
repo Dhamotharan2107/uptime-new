@@ -23,14 +23,14 @@
         body{
             font-family:'Inter',sans-serif;
 
-            background:#ece7dc;
+            background:#0F0F1E;
 
             background-image:
-            linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px);
+            linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
 
             background-size:50px 50px;
-
+            color: #FFFFFF;
             min-height:100vh;
             overflow:auto;
 
@@ -48,7 +48,7 @@
 
             backdrop-filter:blur(10px);
 
-            background:rgba(236,231,220,0.8);
+            background:rgba(15,15,30,0.8);
 
             z-index:999;
 
@@ -58,8 +58,7 @@
             gap:15px;
             align-items:center;
             flex-wrap:wrap;
-
-            border-bottom:1px solid rgba(0,0,0,0.06);
+            border-bottom:1px solid rgba(255,255,255,0.08);
         }
 
         .topbar input,
@@ -78,8 +77,9 @@
 
         .topbar input,
         .topbar textarea{
-            background:white;
-            box-shadow:0 4px 15px rgba(0,0,0,0.06);
+            background:rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
         }
 
         .topbar textarea{
@@ -88,9 +88,9 @@
         }
 
         .topbar button{
-
-            background:#111;
+            background:#8B7EFF;
             color:white;
+            font-weight: 600;
 
             cursor:pointer;
 
@@ -155,37 +155,31 @@
             cursor:grab;
 
             box-shadow:
-            0 15px 40px rgba(0,0,0,0.08);
+            0 15px 40px rgba(0,0,0,0.3);
 
             transition:
             box-shadow 0.2s,
             transform 0.15s;
 
-            animation:float 5s ease-in-out infinite;
+            background: #1E1E2D;
+            border: 1px solid rgba(255,255,255,0.1);
         }
 
         .note:hover{
             box-shadow:
-            0 20px 60px rgba(0,0,0,0.14);
+            0 20px 60px rgba(139,126,255,0.2);
         }
 
         /* COLORS */
 
-        .yellow{
-            background:#f3ebc6;
+        .yellow, .green, .white, .pink {
+            background: #1E1E2D !important;
+            border-left: 4px solid #8B7EFF !important;
         }
 
-        .green{
-            background:#e7f2e5;
-        }
-
-        .white{
-            background:#faf9f6;
-        }
-
-        .pink{
-            background:#f5e3e6;
-        }
+        .green { border-left-color: #6BFFA8 !important; }
+        .pink { border-left-color: #FF6B8A !important; }
+        .yellow { border-left-color: #FFBD6B !important; }
 
         /* FLOAT */
 
