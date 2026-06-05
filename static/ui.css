@@ -446,6 +446,72 @@ body.app-shell .lock-card .lock-actions .btn{
   min-width:120px;
 }
 
+/* ── Toast notifications ── */
+.toast{
+  position:fixed;
+  bottom:30px;
+  left:50%;
+  transform:translateX(-50%) translateY(20px);
+  padding:12px 24px;
+  border-radius:14px;
+  font-size:13px;
+  font-weight:600;
+  z-index:99999;
+  opacity:0;
+  transition:all .3s ease;
+  pointer-events:none;
+  backdrop-filter:blur(12px);
+  max-width:90vw;
+  white-space:nowrap;
+}
+.toast.show{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+.toast.success{
+  background:rgba(52,211,153,.15);
+  border:1px solid rgba(52,211,153,.25);
+  color:#34d399;
+}
+.toast.error{
+  background:rgba(248,113,113,.15);
+  border:1px solid rgba(248,113,113,.25);
+  color:#f87171;
+}
+.toast.info{
+  background:rgba(34,211,238,.12);
+  border:1px solid rgba(34,211,238,.2);
+  color:#22d3ee;
+}
+
+/* ── Spinner ── */
+.spinner{
+  width:32px;
+  height:32px;
+  border:3px solid rgba(255,255,255,.08);
+  border-top-color:#22d3ee;
+  border-radius:50%;
+  animation:spin .7s linear infinite;
+  margin:0 auto;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Travel mode indicator ── */
+.travel-indicator{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 12px;
+  border-radius:999px;
+  background:rgba(248,113,113,.12);
+  border:1px solid rgba(248,113,113,.2);
+  color:#f87171;
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.8px;
+}
+
 body.app-shell .st{
   gap:14px;
 }

@@ -372,4 +372,124 @@ async def init_db():
                     await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ}")
                 except:
                     pass
+
+        # ── Feature: Auto-lock timeout ──
+        for col, typ in [("auto_lock_mobile", "INTEGER DEFAULT 60"), ("auto_lock_desktop", "INTEGER DEFAULT 300")]:
+            try:
+                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
+            except:
+                pass
+
+        # ── Feature: Clipboard auto-clear ──
+        for col, typ in [("clipboard_clear_secs", "INTEGER DEFAULT 30")]:
+            try:
+                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
+            except:
+                pass
+
+        # ── Feature: Travel mode ──
+        for col, typ in [("travel_mode", "INTEGER DEFAULT 0"), ("travel_mode_pin", "TEXT DEFAULT ''"), ("travel_mode_expiry", "TIMESTAMP"), ("hidden_vault_ids", "TEXT DEFAULT ''")]:
+            try:
+                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
+            except:
+                pass
+
+        # ── Feature: Session management ──
+        await db.execute(f"""
+            CREATE TABLE IF NOT EXISTS sessions (
+                id {PK},
+                user_id INTEGER NOT NULL,
+                device_name TEXT DEFAULT '',
+                os TEXT DEFAULT '',
+                browser TEXT DEFAULT '',
+                ip TEXT DEFAULT '',
+                location TEXT DEFAULT '',
+                last_active TIMESTAMP,
+                token_hash TEXT DEFAULT '',
+                is_current INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+        await db.execute(f"""
+            CREATE TABLE IF NOT EXISTS session_actions (
+                id {PK},
+                session_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                action TEXT NOT NULL,
+                detail TEXT DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(session_id) REFERENCES sessions(id),
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+
+        # ── Feature: Dark web monitor ──
+        await db.execute(f"""
+            CREATE TABLE IF NOT EXISTS hibp_scans (
+                id {PK},
+                user_id INTEGER NOT NULL,
+                email TEXT NOT NULL,
+                scan_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                breaches TEXT DEFAULT '[]',
+                new_breaches INTEGER DEFAULT 0,
+                reviewed INTEGER DEFAULT 0,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+        for col, typ in [("hibp_api_key", "TEXT DEFAULT ''"), ("last_hibp_scan", "TIMESTAMP")]:
+            try:
+                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
+            except:
+                pass
+
+        # ── Feature: Recovery codes vault ──
+        await db.execute(f"""
+            CREATE TABLE IF NOT EXISTS recovery_codes (
+                id {PK},
+                user_id INTEGER NOT NULL,
+                account_name TEXT NOT NULL,
+                codes TEXT NOT NULL,
+                code_status TEXT DEFAULT 'active',
+                date_saved TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                notes TEXT DEFAULT '',
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+
+        # ── Feature: Duress / decoy vault ──
+        for col, typ in [("duress_password", "TEXT DEFAULT ''"), ("decoy_vault_json", "TEXT DEFAULT '[]'")]:
+            try:
+                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
+            except:
+                pass
+
+        # ── Feature: Screenshot prevention ──
+        for col, typ in [("screenshot_prevent", "INTEGER DEFAULT 0"), ("blur_on_focus_loss", "INTEGER DEFAULT 0")]:
+            try:
+                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
+            except:
+                pass
+
+        # ── Biometric enforcement ──
+        for col, typ in [("biometric_required", "INTEGER DEFAULT 0"), ("biometric_for_copy", "INTEGER DEFAULT 0"), ("biometric_for_notes", "INTEGER DEFAULT 0"), ("biometric_available", "INTEGER DEFAULT 0"), ("fallback_pin", "TEXT DEFAULT ''")]:
+            try:
+                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
+            except:
+                pass
+
+        # ── SMS 2FA tracking ──
+        for col, typ in [("phone", "TEXT DEFAULT ''"), ("sms_2fa_accounts", "TEXT DEFAULT '[]'")]:
+            try:
+                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
+            except:
+                pass
+
+        # ── Share links max views ──
+        for col, typ in [("max_views", "INTEGER DEFAULT 1"), ("view_count", "INTEGER DEFAULT 0")]:
+            try:
+                await db.execute(f"ALTER TABLE share_links ADD COLUMN {col} {typ}")
+            except:
+                pass
+
         await db.commit()

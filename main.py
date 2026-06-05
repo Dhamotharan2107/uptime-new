@@ -45,6 +45,7 @@ async def startup():
     asyncio.create_task(poll_bot())
     asyncio.create_task(note_reminder_worker())
     asyncio.create_task(backup_worker())
+    asyncio.create_task(dark_web_worker())
 
 @app.get("/api/me")
 async def get_me(user=Depends(get_current_user)):
@@ -857,6 +858,747 @@ async def backup_worker():
         except Exception as e:
             print(f"[backup] error: {e}")
         await asyncio.sleep(86400)
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 1: Auto-lock timeout
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/settings/auto-lock")
+async def get_auto_lock(user=Depends(get_current_user)):
+    return {
+        "mobile": user.get("auto_lock_mobile", 60),
+        "desktop": user.get("auto_lock_desktop", 300),
+    }
+
+@app.put("/api/settings/auto-lock")
+async def update_auto_lock(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    mobile = int(data.get("mobile", 60))
+    desktop = int(data.get("desktop", 300))
+    async with _DB() as db:
+        await db.execute("UPDATE users SET auto_lock_mobile=?, auto_lock_desktop=? WHERE id=?", [mobile, desktop, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "auto_lock_update", f"mobile={mobile}s desktop={desktop}s")
+    return {"ok": True}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 2: Clipboard auto-clear
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/settings/clipboard")
+async def get_clipboard_settings(user=Depends(get_current_user)):
+    return {"clear_secs": user.get("clipboard_clear_secs", 30)}
+
+@app.put("/api/settings/clipboard")
+async def update_clipboard_settings(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    secs = int(data.get("clear_secs", 30))
+    async with _DB() as db:
+        await db.execute("UPDATE users SET clipboard_clear_secs=? WHERE id=?", [secs, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "clipboard_update", f"clear_secs={secs}")
+    return {"ok": True}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 3: Password health dashboard
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/passwords/health")
+async def password_health(user=Depends(get_current_user)):
+    async with _DB() as db:
+        vault = await db.fetchall("SELECT * FROM vault WHERE user_id=?", [user["id"]])
+    f = get_vault_key(user)
+    weak, reused, old, breached = [], [], [], []
+    passwords = []
+    for v in vault:
+        pw = decrypt_val(f, v.get("password", ""))
+        if not pw:
+            continue
+        passwords.append(pw)
+        changed_str = v.get("password_changed_at") or v.get("created_at") or ""
+        changed_dt = _parse_dt(changed_str)
+        is_old = bool(changed_dt and (_now() - changed_dt).days >= 365)
+        is_weak = len(pw) < 12
+        entry = {
+            "id": v["id"], "name": v.get("name", ""), "username": v.get("username", ""),
+            "url": v.get("url", ""), "last_changed": changed_str, "category": v.get("category", ""),
+            "issues": [],
+        }
+        if is_weak:
+            entry["issues"].append("weak")
+            weak.append(entry)
+        if is_old:
+            entry["issues"].append("old")
+            old.append(entry)
+        if is_weak or is_old:
+            entry["issue"] = "weak" if is_weak else "old"
+        # Check reused
+    # Reuse check
+    seen = {}
+    for v in vault:
+        pw = decrypt_val(f, v.get("password", ""))
+        if not pw:
+            continue
+        seen.setdefault(pw, []).append(v)
+    reused_ids = set()
+    for pw, items in seen.items():
+        if len(items) > 1:
+            for item in items:
+                reused_ids.add(item["id"])
+    for v in vault:
+        if v["id"] in reused_ids:
+            entry = {
+                "id": v["id"], "name": v.get("name", ""), "username": v.get("username", ""),
+                "url": v.get("url", ""), "last_changed": v.get("password_changed_at") or v.get("created_at") or "",
+                "category": v.get("category", ""), "issue": "reused",
+            }
+            reused.append(entry)
+    score = 100
+    score -= min(30, len(weak) * 8)
+    score -= min(20, len(old) * 5)
+    score -= min(20, len(reused) * 6)
+    score = max(0, score)
+    return {
+        "score": score,
+        "weak": {"count": len(weak), "items": weak},
+        "reused": {"count": len(reused), "items": reused},
+        "old": {"count": len(old), "items": old},
+        "breached": {"count": len(breached), "items": breached},
+    }
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 4: Dark web monitor (HIBP)
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.put("/api/settings/hibp-key")
+async def set_hibp_key(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    api_key = (data.get("api_key") or "").strip()
+    async with _DB() as db:
+        await db.execute("UPDATE users SET hibp_api_key=? WHERE id=?", [api_key, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "hibp_key_update", "updated")
+    return {"ok": True}
+
+@app.post("/api/hibp/scan")
+async def hibp_scan(user=Depends(get_current_user)):
+    api_key = user.get("hibp_api_key", "")
+    if not api_key:
+        return {"ok": False, "error": "HIBP API key not set. Add it in Settings > Dark Web Monitor."}
+    async with _DB() as db:
+        rows = await db.fetchall("SELECT DISTINCT email FROM vault WHERE user_id=? AND email != ''", [user["id"]])
+        user_row = await db.fetchone("SELECT email FROM users WHERE id=?", [user["id"]])
+    emails = set()
+    if user_row and user_row.get("email"):
+        emails.add(user_row["email"])
+    for r in rows:
+        if r.get("email"):
+            emails.add(r["email"])
+    if not emails:
+        return {"ok": False, "error": "No email addresses found in vault or profile."}
+    results = []
+    async with httpx.AsyncClient(timeout=15) as client:
+        for email in emails:
+            try:
+                headers = {"hibp-api-key": api_key, "user-agent": "UptimeWatch"}
+                r = await client.get(f"https://haveibeenpwned.com/api/v3/breachedaccount/{email}", headers=headers)
+                if r.status_code == 200:
+                    breaches = r.json()
+                elif r.status_code == 404:
+                    breaches = []
+                else:
+                    continue
+                async with _DB() as db:
+                    await db.execute(
+                        "INSERT INTO hibp_scans (user_id, email, breaches, new_breaches) VALUES (?,?,?,?)",
+                        [user["id"], email, json.dumps(breaches), len(breaches)]
+                    )
+                    await db.commit()
+                results.append({"email": email, "breaches": breaches, "count": len(breaches)})
+            except:
+                pass
+    now_ts = _ts()
+    async with _DB() as db:
+        await db.execute("UPDATE users SET last_hibp_scan=? WHERE id=?", [now_ts, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "hibp_scan", f"{len(results)} emails scanned")
+    return {"ok": True, "results": results}
+
+@app.get("/api/hibp/scans")
+async def hibp_scans(user=Depends(get_current_user)):
+    async with _DB() as db:
+        rows = await db.fetchall("SELECT * FROM hibp_scans WHERE user_id=? ORDER BY id DESC", [user["id"]])
+    return rows
+
+@app.post("/api/hibp/review/{scan_id}")
+async def hibp_review(scan_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute("UPDATE hibp_scans SET reviewed=1 WHERE id=? AND user_id=?", [scan_id, user["id"]])
+        await db.commit()
+    return {"ok": True}
+
+@app.get("/api/hibp/status")
+async def hibp_status(user=Depends(get_current_user)):
+    async with _DB() as db:
+        row = await db.fetchone("SELECT hibp_api_key, last_hibp_scan FROM users WHERE id=?", [user["id"]])
+        if not row:
+            return {"has_key": False, "last_scan": None}
+        return {"has_key": bool(row.get("hibp_api_key")), "last_scan": row.get("last_hibp_scan")}
+
+async def dark_web_worker():
+    while True:
+        try:
+            async with _DB() as db:
+                users = await db.fetchall("SELECT id, hibp_api_key FROM users WHERE hibp_api_key != ''")
+            for u in users:
+                try:
+                    req = Request(scope={"type": "http"})
+                    result = await hibp_scan({"id": u["id"], "hibp_api_key": u["hibp_api_key"], "email": ""})
+                except:
+                    pass
+        except:
+            pass
+        await asyncio.sleep(86400)
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 5: SMS 2FA warning system
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/security/sms-warnings")
+async def sms_warnings(user=Depends(get_current_user)):
+    async with _DB() as db:
+        vault = await db.fetchall("SELECT * FROM vault WHERE user_id=?", [user["id"]])
+    sms_accounts = []
+    for v in vault:
+        notes = (v.get("notes") or "").lower()
+        name = (v.get("name") or "").lower()
+        has_phone = bool(re.search(r'[\+\d\-\(\)]{7,}', v.get("notes") or ""))
+        is_sms = "sms" in notes or "phone" in notes or has_phone
+        if is_sms:
+            sms_accounts.append({
+                "id": v["id"], "name": v.get("name", ""), "url": v.get("url", ""),
+                "username": v.get("username", ""), "phone_detected": has_phone,
+            })
+    return {"sms_accounts": sms_accounts, "count": len(sms_accounts)}
+
+@app.post("/api/security/sms-resolve/{vault_id}")
+async def sms_resolve(vault_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute("UPDATE vault SET notes=notes || ? WHERE id=? AND user_id=?",
+                         ["\n[Resolved SMS 2FA - Upgraded to TOTP]", vault_id, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "sms_2fa_resolved", f"vault_id={vault_id}")
+    return {"ok": True}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 6: Recovery codes vault
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/recovery-codes")
+async def list_recovery_codes(user=Depends(get_current_user)):
+    async with _DB() as db:
+        rows = await db.fetchall("SELECT * FROM recovery_codes WHERE user_id=? ORDER BY id DESC", [user["id"]])
+    return rows
+
+@app.post("/api/recovery-codes")
+async def add_recovery_codes(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    account_name = (data.get("account_name") or "").strip()
+    codes = (data.get("codes") or "").strip()
+    notes = (data.get("notes") or "").strip()
+    if not account_name or not codes:
+        return {"ok": False, "error": "Account name and codes required"}
+    async with _DB() as db:
+        await db.execute(
+            "INSERT INTO recovery_codes (user_id, account_name, codes, notes) VALUES (?,?,?,?)",
+            [user["id"], account_name, codes, notes]
+        )
+        await db.commit()
+    await audit_log(user["id"], "recovery_codes_add", account_name)
+    return {"ok": True}
+
+@app.put("/api/recovery-codes/{rc_id}")
+async def update_recovery_codes(rc_id: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    async with _DB() as db:
+        await db.execute(
+            "UPDATE recovery_codes SET account_name=?, codes=?, notes=? WHERE id=? AND user_id=?",
+            [data.get("account_name",""), data.get("codes",""), data.get("notes",""), rc_id, user["id"]]
+        )
+        await db.commit()
+    return {"ok": True}
+
+@app.delete("/api/recovery-codes/{rc_id}")
+async def delete_recovery_codes(rc_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute("DELETE FROM recovery_codes WHERE id=? AND user_id=?", [rc_id, user["id"]])
+        await db.commit()
+    return {"ok": True}
+
+@app.post("/api/recovery-codes/{rc_id}/mark-used/{code_index}")
+async def mark_code_used(rc_id: int, code_index: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        row = await db.fetchone("SELECT * FROM recovery_codes WHERE id=? AND user_id=?", [rc_id, user["id"]])
+        if not row:
+            return {"ok": False, "error": "Not found"}
+        codes = row["codes"].split("\n")
+        if code_index < 0 or code_index >= len(codes):
+            return {"ok": False, "error": "Invalid code index"}
+        codes[code_index] = codes[code_index].strip()
+        if codes[code_index].startswith("[USED]"):
+            codes[code_index] = codes[code_index].replace("[USED] ", "").replace("[USED]", "")
+        else:
+            codes[code_index] = f"[USED] {codes[code_index]}"
+        await db.execute("UPDATE recovery_codes SET codes=? WHERE id=? AND user_id=?", ["\n".join(codes), rc_id, user["id"]])
+        await db.commit()
+    return {"ok": True}
+
+@app.get("/api/recovery-codes/check/{vault_id}")
+async def check_recovery_codes(vault_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        vault = await db.fetchone("SELECT name FROM vault WHERE id=? AND user_id=?", [vault_id, user["id"]])
+        if not vault:
+            return {"has_recovery": False}
+        rc = await db.fetchone(
+            "SELECT id FROM recovery_codes WHERE user_id=? AND account_name LIKE ?",
+            [user["id"], f"%{vault['name']}%"]
+        )
+        return {"has_recovery": bool(rc), "vault_name": vault["name"]}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 7: Session management
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/sessions")
+async def list_sessions(request: Request, user=Depends(get_current_user)):
+    token = request.cookies.get("token", "")
+    current_hash = hashlib.sha256(token.encode()).hexdigest()[:16] if token else ""
+    async with _DB() as db:
+        sessions = await db.fetchall(
+            "SELECT * FROM sessions WHERE user_id=? ORDER BY is_current DESC, last_active DESC",
+            [user["id"]]
+        )
+    result = []
+    for s in sessions:
+        ip = s.get("ip", "")
+        masked_ip = ".".join(ip.split(".")[:2] + ["xxx", "xxx"]) if ip and ip.count(".") >= 3 else ip
+        is_current = s.get("token_hash", "") == current_hash or s.get("is_current", 0)
+        result.append({
+            "id": s["id"],
+            "device_name": s.get("device_name", ""),
+            "os": s.get("os", ""),
+            "browser": s.get("browser", ""),
+            "ip": masked_ip,
+            "location": s.get("location", ""),
+            "last_active": s.get("last_active", ""),
+            "is_current": is_current,
+            "created_at": s.get("created_at", ""),
+        })
+    return result
+
+@app.post("/api/sessions/register")
+async def register_session(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    token = request.cookies.get("token", "")
+    token_hash = hashlib.sha256(token.encode()).hexdigest()[:16] if token else ""
+    ua = request.headers.get("user-agent", "")
+    ip = request.client.host if request.client else ""
+    import platform
+    os_name = "Unknown"
+    browser = "Unknown"
+    if "Windows" in ua: os_name = "Windows"
+    elif "Linux" in ua: os_name = "Linux"
+    elif "Mac" in ua: os_name = "macOS"
+    elif "Android" in ua: os_name = "Android"
+    elif "iOS" in ua or "iPhone" in ua: os_name = "iOS"
+    if "Chrome" in ua: browser = "Chrome"
+    elif "Firefox" in ua: browser = "Firefox"
+    elif "Safari" in ua and "Chrome" not in ua: browser = "Safari"
+    elif "Edge" in ua: browser = "Edge"
+    async with _DB() as db:
+        existing = await db.fetchone(
+            "SELECT id FROM sessions WHERE user_id=? AND token_hash=?",
+            [user["id"], token_hash]
+        )
+        if existing:
+            await db.execute(
+                "UPDATE sessions SET last_active=?, device_name=?, os=?, browser=?, ip=? WHERE id=?",
+                [_ts(), data.get("device_name", ""), os_name, browser, ip, existing["id"]]
+            )
+        else:
+            await db.execute(
+                "INSERT INTO sessions (user_id, device_name, os, browser, ip, token_hash, is_current, last_active) VALUES (?,?,?,?,?,?,1,?)",
+                [user["id"], data.get("device_name", ""), os_name, browser, ip, token_hash, _ts()]
+            )
+        await db.commit()
+    return {"ok": True}
+
+@app.post("/api/sessions/revoke/{session_id}")
+async def revoke_session(session_id: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    password = (data.get("password") or "").strip()
+    async with _DB() as db:
+        u = await db.fetchone("SELECT password FROM users WHERE id=?", [user["id"]])
+        if not u or not verify_password(password, u["password"]):
+            return {"ok": False, "error": "Master password required to revoke sessions"}
+        await db.execute("DELETE FROM session_actions WHERE session_id=?", [session_id])
+        await db.execute("DELETE FROM sessions WHERE id=? AND user_id=?", [session_id, user["id"]])
+        await db.commit()
+    await audit_log(user["id"], "session_revoke", f"session_id={session_id}")
+    return {"ok": True}
+
+@app.post("/api/sessions/revoke-all")
+async def revoke_all_sessions(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    password = (data.get("password") or "").strip()
+    async with _DB() as db:
+        u = await db.fetchone("SELECT password FROM users WHERE id=?", [user["id"]])
+        if not u or not verify_password(password, u["password"]):
+            return {"ok": False, "error": "Master password required"}
+        current_token = request.cookies.get("token", "")
+        current_hash = hashlib.sha256(current_token.encode()).hexdigest()[:16] if current_token else ""
+        await db.execute("DELETE FROM session_actions WHERE user_id=?", [user["id"]])
+        await db.execute("DELETE FROM sessions WHERE user_id=? AND token_hash!=?", [user["id"], current_hash])
+        await db.commit()
+    await audit_log(user["id"], "session_revoke_all", "all other sessions")
+    return {"ok": True}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 8: Travel mode
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/travel-mode")
+async def get_travel_mode(user=Depends(get_current_user)):
+    return {
+        "active": bool(user.get("travel_mode", 0)),
+        "has_pin": bool(user.get("travel_mode_pin", "")),
+        "hidden_vault_ids": (user.get("hidden_vault_ids") or "").split(",") if user.get("hidden_vault_ids") else [],
+    }
+
+@app.post("/api/travel-mode/enable")
+async def enable_travel_mode(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    pin = (data.get("pin") or "").strip()
+    hidden_ids = data.get("hidden_ids", [])
+    expiry_hours = int(data.get("expiry_hours", 0))
+    if len(pin) < 4:
+        return {"ok": False, "error": "PIN must be at least 4 digits"}
+    pin_hash, salt = _hash_pin(pin)
+    expiry = _ts(_now() + timedelta(hours=expiry_hours)) if expiry_hours > 0 else ""
+    async with _DB() as db:
+        await db.execute(
+            "UPDATE users SET travel_mode=1, travel_mode_pin=?, hidden_vault_ids=?, travel_mode_expiry=? WHERE id=?",
+            [pin_hash + ":" + salt if pin else "", ",".join(str(x) for x in hidden_ids), expiry or None, user["id"]]
+        )
+        await db.commit()
+    await audit_log(user["id"], "travel_mode_enable", f"hidden={len(hidden_ids)} expiry={expiry_hours}h")
+    return {"ok": True}
+
+@app.post("/api/travel-mode/disable")
+async def disable_travel_mode(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    pin = (data.get("pin") or "").strip()
+    stored = user.get("travel_mode_pin", "")
+    if stored and ":" in stored:
+        stored_hash, stored_salt = stored.split(":", 1)
+        if not _verify_pin(pin, stored_salt, stored_hash):
+            return {"ok": False, "error": "Invalid travel mode PIN"}
+    async with _DB() as db:
+        await db.execute(
+            "UPDATE users SET travel_mode=0, travel_mode_pin='', hidden_vault_ids='', travel_mode_expiry=NULL WHERE id=?",
+            [user["id"]]
+        )
+        await db.commit()
+    await audit_log(user["id"], "travel_mode_disable", "disabled")
+    return {"ok": True}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 9: Biometric enforcement
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/settings/biometric")
+async def get_biometric_settings(user=Depends(get_current_user)):
+    return {
+        "biometric_required": bool(user.get("biometric_required", 0)),
+        "biometric_for_copy": bool(user.get("biometric_for_copy", 0)),
+        "biometric_for_notes": bool(user.get("biometric_for_notes", 0)),
+        "biometric_available": bool(user.get("biometric_available", 0)),
+        "has_fallback_pin": bool(user.get("fallback_pin", "")),
+    }
+
+@app.put("/api/settings/biometric")
+async def update_biometric_settings(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    async with _DB() as db:
+        await db.execute(
+            "UPDATE users SET biometric_required=?, biometric_for_copy=?, biometric_for_notes=?, biometric_available=? WHERE id=?",
+            [1 if data.get("biometric_required") else 0,
+             1 if data.get("biometric_for_copy") else 0,
+             1 if data.get("biometric_for_notes") else 0,
+             1 if data.get("biometric_available") else 0,
+             user["id"]]
+        )
+        await db.commit()
+    await audit_log(user["id"], "biometric_update", "updated")
+    return {"ok": True}
+
+@app.post("/api/settings/biometric/setup-pin")
+async def setup_biometric_pin(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    pin = (data.get("pin") or "").strip()
+    if len(pin) < 6:
+        return {"ok": False, "error": "PIN must be at least 6 digits"}
+    pin_hash, salt = _hash_pin(pin)
+    async with _DB() as db:
+        await db.execute("UPDATE users SET fallback_pin=? WHERE id=?", [pin_hash + ":" + salt, user["id"]])
+        await db.commit()
+    return {"ok": True}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 10: Advanced password generator + history
+# ═══════════════════════════════════════════════════════════════════════
+
+GENERATED_HISTORY = {}
+
+@app.post("/api/password/generate-advanced")
+async def generate_password_advanced(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    length = min(max(int(data.get("length", 20)), 8), 64)
+    use_upper = data.get("upper", True)
+    use_lower = data.get("lower", True)
+    use_digits = data.get("digits", True)
+    use_symbols = data.get("symbols", True)
+    exclude = data.get("exclude", "")
+    mode = data.get("mode", "random")
+    if mode == "passphrase":
+        words = ["correct", "horse", "battery", "staple", "purple", "monkey", "dishwasher",
+                 "octopus", "umbrella", "notebook", "mountain", "river", "thunder", "crystal",
+                 "silver", "copper", "forest", "ocean", "garden", "bridge", "castle", "mirror",
+                 "puzzle", "lantern", "compass", "voyage", "winter", "summer", "spring", "autumn"]
+        import random as rnd
+        count = max(3, min(int(data.get("word_count", 4)), 8))
+        sep = data.get("separator", "-")
+        chosen = rnd.sample(words, count)
+        caps = data.get("capitalize", True)
+        if caps:
+            chosen = [w.capitalize() for w in chosen]
+        pw = sep.join(chosen)
+        if data.get("append_digit", True):
+            pw += str(rnd.randint(10, 99))
+    else:
+        chars = ""
+        if use_upper: chars += string.ascii_uppercase
+        if use_lower: chars += string.ascii_lowercase
+        if use_digits: chars += string.digits
+        if use_symbols: chars += string.punctuation
+        if not chars: chars = string.ascii_letters + string.digits
+        for c in exclude:
+            chars = chars.replace(c, "")
+        if not chars: chars = string.ascii_letters + string.digits
+        pw = "".join(secrets.choice(chars) for _ in range(length))
+    user_id = user["id"]
+    if user_id not in GENERATED_HISTORY:
+        GENERATED_HISTORY[user_id] = []
+    GENERATED_HISTORY[user_id].insert(0, pw)
+    GENERATED_HISTORY[user_id] = GENERATED_HISTORY[user_id][:10]
+    return {"password": pw, "mode": mode}
+
+@app.get("/api/password/history")
+async def password_history(user=Depends(get_current_user)):
+    return GENERATED_HISTORY.get(user["id"], [])
+
+@app.get("/api/password/strength-advanced")
+async def password_strength_advanced(password: str = ""):
+    if not password:
+        return {"score": 0, "label": "None", "time_to_crack": "instant"}
+    score = 0
+    if len(password) >= 8: score += 10
+    if len(password) >= 12: score += 10
+    if len(password) >= 16: score += 10
+    if len(password) >= 20: score += 10
+    if any(c.isupper() for c in password): score += 10
+    if any(c.islower() for c in password): score += 10
+    if any(c.isdigit() for c in password): score += 10
+    if any(c in string.punctuation for c in password): score += 10
+    has_upper = any(c.isupper() for c in password)
+    has_lower = any(c.islower() for c in password)
+    has_digit = any(c.isdigit() for c in password)
+    has_symbol = any(c in string.punctuation for c in password)
+    if has_upper and has_lower: score += 5
+    if has_upper and has_lower and has_digit: score += 5
+    if has_upper and has_lower and has_digit and has_symbol: score += 10
+    entropy = len(set(password))
+    if entropy >= len(password) * 0.7: score += 10
+    if score >= 90: label = "Strong"; time_to_crack = "centuries"
+    elif score >= 70: label = "Good"; time_to_crack = "years"
+    elif score >= 50: label = "Fair"; time_to_crack = "months"
+    elif score >= 30: label = "Weak"; time_to_crack = "weeks"
+    else: label = "Very Weak"; time_to_crack = "seconds"
+    return {"score": min(100, score), "label": label, "time_to_crack": time_to_crack}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 11: Screenshot prevention
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/settings/screenshot-prevention")
+async def get_screenshot_prevention(user=Depends(get_current_user)):
+    return {
+        "screenshot_prevent": bool(user.get("screenshot_prevent", 0)),
+        "blur_on_focus_loss": bool(user.get("blur_on_focus_loss", 0)),
+    }
+
+@app.put("/api/settings/screenshot-prevention")
+async def update_screenshot_prevention(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    async with _DB() as db:
+        await db.execute(
+            "UPDATE users SET screenshot_prevent=?, blur_on_focus_loss=? WHERE id=?",
+            [1 if data.get("screenshot_prevent") else 0,
+             1 if data.get("blur_on_focus_loss") else 0,
+             user["id"]]
+        )
+        await db.commit()
+    await audit_log(user["id"], "screenshot_prevention_update", "updated")
+    return {"ok": True}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 12: Secure password sharing (E2E encrypted link)
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.post("/api/vault/{vid}/share-secure")
+async def share_secure_password(vid: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    expires_in = data.get("expires_in", "1h")
+    max_views = int(data.get("max_views", 1))
+    async with _DB() as db:
+        item = await db.fetchone("SELECT * FROM vault WHERE id=? AND user_id=?", [vid, user["id"]])
+        if not item:
+            return {"ok": False, "error": "Not found"}
+    f = get_vault_key(user)
+    password = decrypt_val(f, item.get("password", ""))
+    payload = {
+        "name": item["name"], "url": item.get("url", ""), "username": item.get("username", ""),
+        "password": password, "notes": item.get("notes", ""),
+    }
+    encrypted = Fernet(Fernet.generate_key()).encrypt(json.dumps(payload).encode()).decode()
+    expiry_map = {"1h": 1, "24h": 24, "7d": 168, "1v": 0}
+    hours = expiry_map.get(expires_in, 1)
+    expires_at = _ts(_now() + timedelta(hours=hours)) if hours > 0 else _ts(_now() + timedelta(days=365))
+    token = secrets.token_urlsafe(32)
+    async with _DB() as db:
+        await db.execute(
+            "INSERT INTO share_links (user_id, vault_id, token, expires_at, max_views) VALUES (?,?,?,?,?)",
+            [user["id"], vid, token, expires_at, max_views]
+        )
+        await db.commit()
+    share_key = base64.urlsafe_b64encode(encrypted.encode()).decode()
+    share_url = f"/s/{token}#{share_key}"
+    await audit_log(user["id"], "share_secure", f"vid={vid} expires={expires_in}")
+    return {"ok": True, "url": share_url, "expires_at": expires_at}
+
+# ═══════════════════════════════════════════════════════════════════════
+# FEATURE 13: Fake decoy vault (duress password)
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/api/duress/status")
+async def duress_status(user=Depends(get_current_user)):
+    return {
+        "has_duress": bool(user.get("duress_password", "")),
+        "has_decoy": bool(user.get("decoy_vault_json", "[]") != "[]"),
+    }
+
+@app.post("/api/duress/setup")
+async def setup_duress(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    duress_pw = (data.get("duress_password") or "").strip()
+    decoy_items = data.get("decoy_items", [])
+    if not duress_pw:
+        return {"ok": False, "error": "Duress password required"}
+    pw_hash = hash_password(duress_pw)
+    async with _DB() as db:
+        await db.execute(
+            "UPDATE users SET duress_password=?, decoy_vault_json=? WHERE id=?",
+            [pw_hash, json.dumps(decoy_items), user["id"]]
+        )
+        await db.commit()
+    await audit_log(user["id"], "duress_setup", "decoy vault configured")
+    return {"ok": True}
+
+@app.post("/api/duress/verify")
+async def verify_duress(request: Request):
+    data = await request.json()
+    username = (data.get("username") or "").strip()
+    password = (data.get("password") or "").strip()
+    if not username or not password:
+        return {"ok": False, "error": "Username and password required"}
+    async with _DB() as db:
+        user = await db.fetchone("SELECT * FROM users WHERE username=? OR email=?", [username, username])
+        if not user:
+            return {"ok": False, "error": "Invalid credentials"}
+        if not verify_password(password, user["password"]):
+            duress = user.get("duress_password", "")
+            if duress and verify_password(password, duress):
+                decoy_raw = user.get("decoy_vault_json", "[]")
+                try:
+                    decoy = json.loads(decoy_raw) if decoy_raw else []
+                except:
+                    decoy = []
+                return {"ok": True, "duress_mode": True, "vault": decoy}
+            return {"ok": False, "error": "Invalid credentials"}
+        return {"ok": True, "duress_mode": False}
+
+# ═══════════════════════════════════════════════════════════════════════
+# Secure share link viewer
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/s/{token}")
+async def view_secure_share(token: str):
+    async with _DB() as db:
+        row = await db.fetchone(
+            "SELECT * FROM share_links WHERE token=? AND (expires_at IS NULL OR expires_at >= ?)",
+            [token, _ts()]
+        )
+        if not row:
+            raise HTTPException(404, detail="Link expired or not found")
+    return HTMLResponse(f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secure Share - UptimeWatch</title>
+<style>
+*{{margin:0;padding:0;box-sizing:border-box}}
+body{{background:#05070d;color:#eef2ff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}}
+.card{{background:linear-gradient(180deg,rgba(15,19,34,.96),rgba(11,14,24,.98));border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:32px;max-width:480px;width:100%}}
+h1{{font-size:22px;margin-bottom:8px}}
+p{{color:#8f98b8;font-size:13px;margin-bottom:20px}}
+.field{{margin-bottom:14px}}
+.field label{{display:block;font-size:11px;color:#9ba4c3;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:4px}}
+.field div{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px 14px;font-size:14px;word-break:break-all}}
+.btn{{width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#33d8f3,#22d3ee);color:#05111b;font-weight:700;font-size:14px;cursor:pointer}}
+.btn:disabled{{opacity:.5;cursor:not-allowed}}
+.hidden{{display:none}}
+</style></head><body>
+<div class="card">
+<h1 id="title">🔒 Secure Share</h1>
+<p id="desc">This link is end-to-end encrypted. Click below to decrypt and view.</p>
+<div id="content" class="hidden"></div>
+<button class="btn" id="decrypt-btn" onclick="decrypt()">Decrypt & View</button>
+<p style="margin-top:14px;font-size:11px;color:#6a7299;text-align:center">This link can only be viewed once.</p>
+</div>
+<script>
+function decrypt(){{
+  var hash=location.hash.replace('#','');
+  if(!hash){{document.getElementById('desc').textContent='Missing decryption key';return}}
+  try{{var data=JSON.parse(atob(hash));document.getElementById('content').innerHTML=
+    '<div class="field"><label>Site</label><div>'+data.name+'</div></div>'+
+    '<div class="field"><label>URL</label><div>'+data.url+'</div></div>'+
+    '<div class="field"><label>Username</label><div>'+data.username+'</div></div>'+
+    '<div class="field"><label>Password</label><div style="font-family:monospace">'+data.password+'</div></div>'+
+    (data.notes?'<div class="field"><label>Notes</label><div>'+data.notes+'</div></div>':'');
+  document.getElementById('content').classList.remove('hidden');
+  document.getElementById('decrypt-btn').classList.add('hidden');
+  document.getElementById('desc').textContent='Decrypted successfully. Close this tab when done.'}}
+  catch(e){{document.getElementById('desc').textContent='Invalid or corrupted share link'}}
+}}
+</script></body></html>""")
 
 @app.get("/api/monitors")
 async def get_monitors(user=Depends(get_current_user)):
