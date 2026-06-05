@@ -41,7 +41,7 @@ Requirements:
 - API: use https://haveibeenpwned.com/api/v3/breachedaccount/{account}
 - Require HIBP API key (prompt user to enter it in settings)
 - Use k-anonymity model for password checks (never send full password hash)
-
+a
 ---
 
 ## FEATURE 3: TRAVEL MODE
