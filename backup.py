@@ -45,14 +45,19 @@ def dump_db_to_json(db_path):
     return data
 
 def backup_to_b2():
-    config = read_bucket_config(BUCKET_FILE)
-    key_id = config.get("keyID", "")
-    app_key = config.get("applicationKey", "")
-    bucket_name = config.get("bucket_is", "")
+    key_id = os.getenv("B2_KEY_ID") or ""
+    app_key = os.getenv("B2_APP_KEY") or ""
+    bucket_name = os.getenv("B2_BUCKET") or ""
 
     if not key_id or not app_key:
-        print("Missing B2 credentials in bucket.txt", file=sys.stderr)
-        sys.exit(1)
+        config = read_bucket_config(BUCKET_FILE)
+        key_id = config.get("keyID", "")
+        app_key = config.get("applicationKey", "")
+        bucket_name = config.get("bucket_is", "")
+
+    if not key_id or not app_key:
+        print("Missing B2 credentials (set B2_KEY_ID/B2_APP_KEY env vars or bucket.txt)", file=sys.stderr)
+        return {"ok": False, "error": "Missing B2 credentials"}
 
     from b2sdk.v2 import InMemoryAccountInfo, B2Api
     from b2sdk.v2.exception import NonExistentBucket
@@ -67,7 +72,7 @@ def backup_to_b2():
         buckets = list(api.list_buckets())
         if not buckets:
             print("No buckets found for this account", file=sys.stderr)
-            sys.exit(1)
+            return {"ok": False, "error": "No buckets found"}
         bucket = buckets[0]
         print(f"Using bucket: {bucket.name}")
     now = datetime.now()
@@ -80,6 +85,9 @@ def backup_to_b2():
 
     bucket.upload_bytes(json_bytes, b2_path)
     print(f"Backup uploaded: {b2_path} ({len(json_bytes)} bytes)")
+    return {"ok": True, "path": b2_path, "bytes": len(json_bytes)}
 
 if __name__ == "__main__":
-    backup_to_b2()
+    result = backup_to_b2()
+    if not result.get("ok"):
+        sys.exit(1)

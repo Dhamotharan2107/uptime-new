@@ -44,6 +44,7 @@ async def startup():
     from bot import poll_bot
     asyncio.create_task(poll_bot())
     asyncio.create_task(note_reminder_worker())
+    asyncio.create_task(backup_worker())
 
 @app.get("/api/me")
 async def get_me(user=Depends(get_current_user)):
@@ -843,6 +844,19 @@ async def note_reminder_worker():
         except Exception:
             pass
         await asyncio.sleep(30)
+
+async def backup_worker():
+    while True:
+        try:
+            from backup import backup_to_b2
+            result = backup_to_b2()
+            if result.get("ok"):
+                print(f"[backup] uploaded: {result['path']} ({result['bytes']} bytes)")
+            else:
+                print(f"[backup] failed: {result.get('error')}")
+        except Exception as e:
+            print(f"[backup] error: {e}")
+        await asyncio.sleep(86400)
 
 @app.get("/api/monitors")
 async def get_monitors(user=Depends(get_current_user)):
