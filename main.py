@@ -156,10 +156,21 @@ def security_label(score: int):
         return "Warning"
     return "Critical"
 
+FALLBACK_HTML = r"""<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UptimeWatch</title><link rel="stylesheet" href="/static/ui.css">
+<style>body.app-shell .p,body.app-shell .page{width:auto;margin-left:0;padding:32px}</style>
+</head>
+<body class="app-shell"><div id="app-main" class="p"></div>
+<script>window.APP_LOCKED=false;</script>
+<script src="/static/app.js"></script>
+</body></html>"""
+
 def _frontend_response():
-    if not FRONTEND_INDEX.exists():
-        raise HTTPException(status_code=500, detail="Frontend build not found")
-    return FileResponse(str(FRONTEND_INDEX))
+    if FRONTEND_INDEX.exists():
+        return FileResponse(str(FRONTEND_INDEX))
+    return HTMLResponse(FALLBACK_HTML)
 
 @app.get("/api/captcha")
 async def captcha():
