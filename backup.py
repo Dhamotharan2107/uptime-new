@@ -78,7 +78,8 @@ def backup_to_b2():
     now = datetime.now()
     month_name = MONTH_NAMES[now.month - 1]
     date_str = now.strftime("%d-%m-%Y")
-    b2_path = f"opentrack/{month_name}/{date_str}/db.json"
+    prefix = os.getenv("B2_PATH_PREFIX", "opentrack").strip("/")
+    b2_path = f"{prefix}/{month_name}/{date_str}/db.json"
 
     db_data = dump_db_to_json(DB_PATH)
     json_bytes = json.dumps(db_data, default=str, ensure_ascii=False, indent=2).encode("utf-8")

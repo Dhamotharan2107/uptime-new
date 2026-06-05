@@ -1,0 +1,17 @@
+#!/bin/sh
+# Auto-backup DB to B2 before every git push
+# Uses current branch, commit hash, and commit message in the B2 path
+
+BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
+COMMIT_HASH=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+COMMIT_MSG=$(git log -1 --format=%s 2>/dev/null | sed 's/[^a-zA-Z0-9._-]/_/g' | head -c 50)
+
+export B2_PATH_PREFIX="opentrack/pre-push/${BRANCH}"
+
+echo "[pre-push] Backing up DB (branch=$BRANCH commit=$COMMIT_HASH msg=$COMMIT_MSG)..."
+python "$(dirname "$0")/../backup.py" 2>&1
+RET=$?
+if [ $RET -ne 0 ]; then
+  echo "[pre-push] Backup failed (non-fatal, continuing push)"
+fi
+exit 0
