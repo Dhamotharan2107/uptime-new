@@ -1182,11 +1182,27 @@ async def check_recovery_codes(vault_id: int, user=Depends(get_current_user)):
 
 @app.get("/admin")
 async def admin_page():
-    return _frontend_response()
+    return HTMLResponse(content=open("static/admin.html", encoding="utf-8").read())
+
+@app.get("/admin.html")
+async def admin_html_page():
+    return HTMLResponse(content=open("static/admin.html", encoding="utf-8").read())
 
 @app.get("/forgot-password")
 async def forgot_password_page():
-    return _frontend_response()
+    return HTMLResponse(content=open("static/forgot-password.html", encoding="utf-8").read())
+
+@app.get("/forgot-password.html")
+async def forgot_password_html_page():
+    return HTMLResponse(content=open("static/forgot-password.html", encoding="utf-8").read())
+
+@app.get("/reset-password")
+async def reset_password_page():
+    return HTMLResponse(content=open("static/reset-password.html", encoding="utf-8").read())
+
+@app.get("/reset-password.html")
+async def reset_password_html_page():
+    return HTMLResponse(content=open("static/reset-password.html", encoding="utf-8").read())
 
 @app.post("/api/admin/login")
 async def admin_login(request: Request):
