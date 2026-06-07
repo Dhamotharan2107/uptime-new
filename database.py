@@ -492,4 +492,29 @@ async def init_db():
             except:
                 pass
 
+        # ── Forgot password tokens ──
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS forgot_password_tokens (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                token TEXT UNIQUE NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                expires_at TIMESTAMP NOT NULL,
+                used_at TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+
+        # ── Admin user initialization ──
+        try:
+            admin_exists = await db.fetchone("SELECT id FROM users WHERE username='opentrack'")
+            if not admin_exists:
+                await db.execute(
+                    "INSERT INTO users (username, email, password) VALUES (?, ?, ?)",
+                    ["opentrack", "admin@uptimewatch.local", hash_password("Opentrack@2107")]
+                )
+                await db.commit()
+        except:
+            pass
+
         await db.commit()

@@ -1177,6 +1177,129 @@ async def check_recovery_codes(vault_id: int, user=Depends(get_current_user)):
         return {"has_recovery": bool(rc), "vault_name": vault["name"]}
 
 # ═══════════════════════════════════════════════════════════════════════
+# ADMIN & FORGOT PASSWORD FUNCTIONALITY
+# ═══════════════════════════════════════════════════════════════════════
+
+@app.get("/admin")
+async def admin_page():
+    return _frontend_response()
+
+@app.get("/forgot-password")
+async def forgot_password_page():
+    return _frontend_response()
+
+@app.post("/api/admin/login")
+async def admin_login(request: Request):
+    data = await request.json()
+    username = data.get("username", "").strip()
+    password = data.get("password", "").strip()
+
+    if not username or not password:
+        return {"ok": False, "error": "Username and password required"}
+
+    try:
+        async with _DB() as db:
+            user = await db.fetchone("SELECT * FROM users WHERE username=?", [username])
+    except:
+        return {"ok": False, "error": "Authentication failed"}
+
+    if not user or not verify_password(password, user["password"]):
+        return {"ok": False, "error": "Invalid credentials"}
+
+    if username != "opentrack":
+        return {"ok": False, "error": "Access denied. Only admin can login here"}
+
+    token = create_token(user["id"], user["username"])
+    resp = Response(content='{"ok":true}', media_type="application/json")
+    resp.set_cookie("token", token, httponly=True, max_age=604800)
+    return resp
+
+@app.post("/api/forgot-password")
+async def request_password_reset(request: Request):
+    data = await request.json()
+    email = (data.get("email") or "").strip()
+
+    if not email:
+        return {"ok": False, "error": "Email is required"}
+
+    try:
+        async with _DB() as db:
+            user = await db.fetchone("SELECT * FROM users WHERE email=?", [email])
+    except:
+        return {"ok": False, "error": "If this email exists, a reset link will be sent"}
+
+    if user:
+        token = secrets.token_urlsafe(32)
+        expires = _now() + timedelta(hours=1)
+        async with _DB() as db:
+            await db.execute(
+                "INSERT INTO forgot_password_tokens (user_id, token, expires_at) VALUES (?, ?, ?)",
+                [user["id"], token, _ts(expires)]
+            )
+            await db.commit()
+
+    return {"ok": True}
+
+@app.post("/api/reset-password")
+async def reset_password(request: Request):
+    data = await request.json()
+    token = (data.get("token") or "").strip()
+    password = (data.get("password") or "").strip()
+    confirm = (data.get("confirm") or "").strip()
+
+    if not token or not password or password != confirm:
+        return {"ok": False, "error": "Invalid token or passwords don't match"}
+
+    if len(password) < 8:
+        return {"ok": False, "error": "Password must be at least 8 characters"}
+
+    try:
+        async with _DB() as db:
+            token_row = await db.fetchone(
+                "SELECT * FROM forgot_password_tokens WHERE token=? AND used_at IS NULL",
+                [token]
+            )
+            if not token_row:
+                return {"ok": False, "error": "Invalid or expired token"}
+
+            expires = _parse_dt(token_row["expires_at"])
+            if expires and expires < _now():
+                return {"ok": False, "error": "Token has expired"}
+
+            await db.execute(
+                "UPDATE users SET password=? WHERE id=?",
+                [hash_password(password), token_row["user_id"]]
+            )
+            await db.execute(
+                "UPDATE forgot_password_tokens SET used_at=? WHERE id=?",
+                [_ts(), token_row["id"]]
+            )
+            await db.commit()
+    except:
+        return {"ok": False, "error": "Failed to reset password"}
+
+    return {"ok": True}
+
+@app.get("/share/{token}")
+async def public_share(token: str):
+    async with _DB() as db:
+        row = await db.fetchone("""
+            SELECT s.*, v.name, v.url, v.username, v.password, v.api_key, v.api_token, v.secret_key, v.notes, v.category
+            FROM share_links s JOIN vault v ON s.vault_id=v.id
+            WHERE s.token=?
+        """, [token])
+        if not row:
+            raise HTTPException(404)
+        expires = _parse_dt(row["expires_at"])
+        if expires and expires < _now():
+            raise HTTPException(410)
+    return {
+        "name": row["name"], "url": row["url"], "username": row["username"],
+        "api_token": row.get("api_token", ""), "secret_key": row.get("secret_key", ""),
+        "notes": row["notes"], "category": row["category"], "expires_at": row["expires_at"],
+    }
+
+# ═══════════════════════════════════════════════════════════════════════
 # FEATURE 7: Session management
 # ═══════════════════════════════════════════════════════════════════════
 
