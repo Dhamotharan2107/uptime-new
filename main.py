@@ -229,6 +229,8 @@ async def login(request: Request):
         user = await db.fetchone("SELECT * FROM users WHERE username=? OR email=?", [username, username])
     if not user or not verify_password(password, user["password"]):
         return {"ok": False, "error": "Invalid credentials"}
+    if user.get("disabled"):
+        return {"ok": False, "error": "Account disabled"}
     token = create_token(user["id"], user["username"])
     resp = Response(content='{"ok":true}', media_type="application/json")
     resp.set_cookie("token", token, httponly=True, max_age=604800)
@@ -1176,68 +1178,90 @@ async def check_recovery_codes(vault_id: int, user=Depends(get_current_user)):
         )
         return {"has_recovery": bool(rc), "vault_name": vault["name"]}
 
-@app.post("/api/admin/login")
-async def admin_login(request: Request):
+@app.get("/api/admin/me")
+async def admin_me(request: Request):
+    token = request.cookies.get("token")
+    if not token:
+        return {"admin": False}
+    try:
+        from auth import SECRET, ALGO
+        from jose import jwt as jose_jwt
+        payload = jose_jwt.decode(token, SECRET, algorithms=[ALGO])
+        username = payload.get("username")
+        if username != "opentrack":
+            return {"admin": False}
+        return {"admin": True, "username": username}
+    except:
+        return {"admin": False}
+
+@app.get("/api/admin/users")
+async def admin_list_users(request: Request):
+    token = request.cookies.get("token")
+    if not token:
+        return {"ok": False, "error": "Not authenticated"}
+    try:
+        from auth import SECRET, ALGO
+        from jose import jwt as jose_jwt
+        payload = jose_jwt.decode(token, SECRET, algorithms=[ALGO])
+        if payload.get("username") != "opentrack":
+            return {"ok": False, "error": "Not authorized"}
+    except:
+        return {"ok": False, "error": "Invalid token"}
+    async with _DB() as db:
+        users = await db.fetchall("SELECT id, username, email, created_at, telegram_chat_id, disabled FROM users ORDER BY id")
+        return {"ok": True, "users": users}
+
+@app.post("/api/admin/users/{user_id}/change-password")
+async def admin_change_password(user_id: int, request: Request):
+    token = request.cookies.get("token")
+    if not token:
+        return {"ok": False, "error": "Not authenticated"}
+    try:
+        from auth import SECRET, ALGO
+        from jose import jwt as jose_jwt
+        payload = jose_jwt.decode(token, SECRET, algorithms=[ALGO])
+        if payload.get("username") != "opentrack":
+            return {"ok": False, "error": "Not authorized"}
+    except:
+        return {"ok": False, "error": "Invalid token"}
     data = await request.json()
-    username = data.get("username", "").strip()
-    password = data.get("password", "").strip()
+    new_password = data.get("password", "").strip()
+    if len(new_password) < 6:
+        return {"ok": False, "error": "Password must be at least 6 characters"}
+    hashed = hash_password(new_password)
+    async with _DB() as db:
+        user = await db.fetchone("SELECT id, username FROM users WHERE id=?", [user_id])
+        if not user:
+            return {"ok": False, "error": "User not found"}
+        if user["username"] == "opentrack":
+            return {"ok": False, "error": "Cannot change admin password here"}
+        await db.execute("UPDATE users SET password=? WHERE id=?", [hashed, user_id])
+        await db.commit()
+    return {"ok": True, "message": "Password changed"}
 
-    if not username or not password:
-        return {"ok": False, "error": "Username and password required"}
-
+@app.post("/api/admin/users/{user_id}/toggle-disable")
+async def admin_toggle_disable(user_id: int, request: Request):
+    token = request.cookies.get("token")
+    if not token:
+        return {"ok": False, "error": "Not authenticated"}
     try:
-        async with _DB() as db:
-            user = await db.fetchone("SELECT * FROM users WHERE username=?", [username])
-            if not user:
-                print(f"User not found: {username}")
-                return {"ok": False, "error": "Invalid credentials"}
-
-            # Debug info
-            stored_hash = user.get("password", "")
-            print(f"Stored hash: {stored_hash[:50]}...")
-            print(f"Username from DB: {user.get('username')}")
-            print(f"Password to verify: {password[:10]}...")
-
-            is_valid = verify_password(password, stored_hash)
-            print(f"Password verification: {is_valid}")
-
-            if not is_valid:
-                # Try to manually hash the password to debug
-                manual_hash = hash_password(password)
-                print(f"Manual hash of input password: {manual_hash[:50]}...")
-                return {"ok": False, "error": "Invalid credentials"}
-
-    except Exception as e:
-        print(f"Error: {e}")
-        import traceback
-        traceback.print_exc()
-        return {"ok": False, "error": "Authentication failed"}
-
-    if username != "opentrack":
-        return {"ok": False, "error": "Access denied. Only admin can login here"}
-
-    token = create_token(user["id"], user["username"])
-    resp = Response(content='{"ok":true}', media_type="application/json")
-    resp.set_cookie("token", token, httponly=True, max_age=604800)
-    return resp
-
-@app.get("/api/test-admin-user")
-async def test_admin_user():
-    try:
-        async with _DB() as db:
-            user = await db.fetchone("SELECT * FROM users WHERE username='opentrack'")
-            if user:
-                return {
-                    "exists": True,
-                    "username": user.get("username"),
-                    "email": user.get("email"),
-                    "password_length": len(user.get("password", "")),
-                    "password_start": user.get("password", "")[:30] if user.get("password") else None
-                }
-            else:
-                return {"exists": False, "message": "Admin user not found"}
-    except Exception as e:
-        return {"error": str(e)}
+        from auth import SECRET, ALGO
+        from jose import jwt as jose_jwt
+        payload = jose_jwt.decode(token, SECRET, algorithms=[ALGO])
+        if payload.get("username") != "opentrack":
+            return {"ok": False, "error": "Not authorized"}
+    except:
+        return {"ok": False, "error": "Invalid token"}
+    async with _DB() as db:
+        user = await db.fetchone("SELECT id, username, disabled FROM users WHERE id=?", [user_id])
+        if not user:
+            return {"ok": False, "error": "User not found"}
+        if user["username"] == "opentrack":
+            return {"ok": False, "error": "Cannot disable admin account"}
+        new_status = 0 if user["disabled"] else 1
+        await db.execute("UPDATE users SET disabled=? WHERE id=?", [new_status, user_id])
+        await db.commit()
+    return {"ok": True, "disabled": bool(new_status)}
 
 # ═══════════════════════════════════════════════════════════════════════
 # ADMIN & FORGOT PASSWORD FUNCTIONALITY
@@ -1276,33 +1300,13 @@ async def admin_login(request: Request):
     if not username or not password:
         return {"ok": False, "error": "Username and password required"}
 
-    try:
-        async with _DB() as db:
-            user = await db.fetchone("SELECT * FROM users WHERE username=?", [username])
-            if not user:
-                print(f"User not found: {username}")
-                return {"ok": False, "error": "Invalid credentials"}
+    async with _DB() as db:
+        user = await db.fetchone("SELECT * FROM users WHERE username=?", [username])
+        if not user or not verify_password(password, user["password"]):
+            return {"ok": False, "error": "Invalid credentials"}
 
-            # Debug info
-            stored_hash = user.get("password", "")
-            print(f"Stored hash: {stored_hash[:50]}...")
-            print(f"Username from DB: {user.get('username')}")
-            print(f"Password to verify: {password[:10]}...")
-
-            is_valid = verify_password(password, stored_hash)
-            print(f"Password verification: {is_valid}")
-
-            if not is_valid:
-                # Try to manually hash the password to debug
-                manual_hash = hash_password(password)
-                print(f"Manual hash of input password: {manual_hash[:50]}...")
-                return {"ok": False, "error": "Invalid credentials"}
-
-    except Exception as e:
-        print(f"Error: {e}")
-        import traceback
-        traceback.print_exc()
-        return {"ok": False, "error": "Authentication failed"}
+    if user.get("disabled"):
+        return {"ok": False, "error": "Account disabled"}
 
     if username != "opentrack":
         return {"ok": False, "error": "Access denied. Only admin can login here"}

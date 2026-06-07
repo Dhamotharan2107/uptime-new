@@ -19,7 +19,8 @@ async def init_db():
                 master_pin_salt TEXT DEFAULT '',
                 pin_enabled INTEGER DEFAULT 0,
                 pin_timeout_minutes INTEGER DEFAULT 5,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                disabled INTEGER DEFAULT 0
             )
         """)
         await db.execute(f"""
@@ -530,5 +531,11 @@ async def init_db():
                 await db.commit()
         except Exception as e:
             print(f"[init_db] Failed to create admin user: {e}")
+
+        # ── Add disabled column for existing databases ──
+        try:
+            await db.execute("ALTER TABLE users ADD COLUMN disabled INTEGER DEFAULT 0")
+        except:
+            pass
 
         await db.commit()
