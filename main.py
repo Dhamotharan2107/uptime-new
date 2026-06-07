@@ -182,11 +182,11 @@ async def home():
 
 @app.get("/login")
 async def login_page():
-    return _frontend_response()
+    return HTMLResponse(content=open("static/login.html", encoding="utf-8").read())
 
 @app.get("/register")
 async def register_page():
-    return _frontend_response()
+    return HTMLResponse(content=open("static/register.html", encoding="utf-8").read())
 
 @app.post("/api/register")
 async def register(request: Request):
