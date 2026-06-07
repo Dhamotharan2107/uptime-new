@@ -527,7 +527,7 @@ async def init_db():
                     ["opentrack", "admin@uptimewatch.local", hash_password("Opentrack@2107")]
                 )
                 await db.commit()
-        except:
-            pass
+        except Exception as e:
+            print(f"[init_db] Failed to create admin user: {e}")
 
         await db.commit()
