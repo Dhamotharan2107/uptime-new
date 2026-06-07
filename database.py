@@ -1,4 +1,5 @@
 from db import _DB, DRIVER
+from auth import hash_password
 
 PK = "INTEGER PRIMARY KEY AUTOINCREMENT" if DRIVER == "sqlite" else "SERIAL PRIMARY KEY"
 
