@@ -1176,6 +1176,51 @@ async def check_recovery_codes(vault_id: int, user=Depends(get_current_user)):
         )
         return {"has_recovery": bool(rc), "vault_name": vault["name"]}
 
+@app.post("/api/admin/login")
+async def admin_login(request: Request):
+    data = await request.json()
+    username = data.get("username", "").strip()
+    password = data.get("password", "").strip()
+
+    if not username or not password:
+        return {"ok": False, "error": "Username and password required"}
+
+    try:
+        async with _DB() as db:
+            user = await db.fetchone("SELECT * FROM users WHERE username=?", [username])
+            if not user:
+                print(f"User not found: {username}")
+                return {"ok": False, "error": "Invalid credentials"}
+
+            # Debug info
+            stored_hash = user.get("password", "")
+            print(f"Stored hash: {stored_hash[:50]}...")
+            print(f"Username from DB: {user.get('username')}")
+            print(f"Password to verify: {password[:10]}...")
+
+            is_valid = verify_password(password, stored_hash)
+            print(f"Password verification: {is_valid}")
+
+            if not is_valid:
+                # Try to manually hash the password to debug
+                manual_hash = hash_password(password)
+                print(f"Manual hash of input password: {manual_hash[:50]}...")
+                return {"ok": False, "error": "Invalid credentials"}
+
+    except Exception as e:
+        print(f"Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return {"ok": False, "error": "Authentication failed"}
+
+    if username != "opentrack":
+        return {"ok": False, "error": "Access denied. Only admin can login here"}
+
+    token = create_token(user["id"], user["username"])
+    resp = Response(content='{"ok":true}', media_type="application/json")
+    resp.set_cookie("token", token, httponly=True, max_age=604800)
+    return resp
+
 @app.get("/api/test-admin-user")
 async def test_admin_user():
     try:
