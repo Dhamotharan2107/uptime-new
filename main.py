@@ -1176,6 +1176,24 @@ async def check_recovery_codes(vault_id: int, user=Depends(get_current_user)):
         )
         return {"has_recovery": bool(rc), "vault_name": vault["name"]}
 
+@app.get("/api/test-admin-user")
+async def test_admin_user():
+    try:
+        async with _DB() as db:
+            user = await db.fetchone("SELECT * FROM users WHERE username='opentrack'")
+            if user:
+                return {
+                    "exists": True,
+                    "username": user.get("username"),
+                    "email": user.get("email"),
+                    "password_length": len(user.get("password", "")),
+                    "password_start": user.get("password", "")[:30] if user.get("password") else None
+                }
+            else:
+                return {"exists": False, "message": "Admin user not found"}
+    except Exception as e:
+        return {"error": str(e)}
+
 # ═══════════════════════════════════════════════════════════════════════
 # ADMIN & FORGOT PASSWORD FUNCTIONALITY
 # ═══════════════════════════════════════════════════════════════════════
@@ -1216,11 +1234,30 @@ async def admin_login(request: Request):
     try:
         async with _DB() as db:
             user = await db.fetchone("SELECT * FROM users WHERE username=?", [username])
-    except:
-        return {"ok": False, "error": "Authentication failed"}
+            if not user:
+                print(f"User not found: {username}")
+                return {"ok": False, "error": "Invalid credentials"}
 
-    if not user or not verify_password(password, user["password"]):
-        return {"ok": False, "error": "Invalid credentials"}
+            # Debug info
+            stored_hash = user.get("password", "")
+            print(f"Stored hash: {stored_hash[:50]}...")
+            print(f"Username from DB: {user.get('username')}")
+            print(f"Password to verify: {password[:10]}...")
+
+            is_valid = verify_password(password, stored_hash)
+            print(f"Password verification: {is_valid}")
+
+            if not is_valid:
+                # Try to manually hash the password to debug
+                manual_hash = hash_password(password)
+                print(f"Manual hash of input password: {manual_hash[:50]}...")
+                return {"ok": False, "error": "Invalid credentials"}
+
+    except Exception as e:
+        print(f"Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return {"ok": False, "error": "Authentication failed"}
 
     if username != "opentrack":
         return {"ok": False, "error": "Access denied. Only admin can login here"}
