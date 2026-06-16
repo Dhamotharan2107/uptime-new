@@ -156,51 +156,20 @@ def security_label(score: int):
         return "Warning"
     return "Critical"
 
-FALLBACK_HTML_TEMPLATE = """<!DOCTYPE html>
+FALLBACK_HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UptimeWatch</title><link rel="stylesheet" href="/static/ui.css">
-<style>body.app-shell .p,body.app-shell .page{{width:auto;margin-left:0;padding:32px}}</style>
+<style>body.app-shell .p,body.app-shell .page{width:auto;margin-left:0;padding:32px}</style>
 </head>
 <body class="app-shell"><div id="app-main" class="p"></div>
-<script>window.APP_LOCKED={locked};</script>
 <script src="/static/app.js"></script>
 </body></html>"""
 
-async def _is_app_locked(request: Request) -> bool:
-    token = request.cookies.get("token")
-    pin_unlock = request.cookies.get("pin_unlock")
-    if not token:
-        return False
-    try:
-        from jose import jwt as jose_jwt
-        payload = jose_jwt.decode(token, SECRET, algorithms=[ALGO])
-        user_id = int(payload.get("sub"))
-    except:
-        return False
-    async with _DB() as db:
-        user = await db.fetchone("SELECT pin_enabled FROM users WHERE id=?", [user_id])
-    if not user or not user.get("pin_enabled"):
-        return False
-    return not verify_pin_unlock(pin_unlock or "", user_id)
-
-async def _frontend_response(request: Request = None):
-    locked = False
-    if request is not None:
-        try:
-            locked = await _is_app_locked(request)
-        except:
-            pass
+def _frontend_response(request=None):
     if FRONTEND_INDEX.exists():
-        content = FRONTEND_INDEX.read_text(encoding="utf-8")
-        locked_str = "true" if locked else "false"
-        if "window.APP_LOCKED" in content:
-            import re as _re
-            content = _re.sub(r'window\.APP_LOCKED\s*=\s*\w+', f'window.APP_LOCKED={locked_str}', content)
-        else:
-            content = content.replace("</head>", f'<script>window.APP_LOCKED={locked_str};</script></head>', 1)
-        return HTMLResponse(content)
-    return HTMLResponse(FALLBACK_HTML_TEMPLATE.format(locked="true" if locked else "false"))
+        return FileResponse(str(FRONTEND_INDEX))
+    return HTMLResponse(FALLBACK_HTML)
 
 @app.get("/api/captcha")
 async def captcha():
