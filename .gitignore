@@ -5,8 +5,10 @@ __pycache__/
 .firecrawl/
 .lh/
 node_modules/
-"Design System Overview/node_modules/"
+Design System Overview/node_modules/
 dist/
+# Allow the Vite build output to be committed so hard-refresh works on HF Spaces
+!Design System Overview/dist/
 browser-extension/chrome/background.js
 browser-extension/chrome/content.js
 browser-extension/chrome/popup.html

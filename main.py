@@ -170,6 +170,9 @@ FALLBACK_HTML = r"""<!DOCTYPE html>
 def _frontend_response(request=None):
     if FRONTEND_INDEX.exists():
         content = FRONTEND_INDEX.read_text(encoding="utf-8")
+        # Ensure relative Vite asset paths resolve from root on any React route (e.g. /chat, /dashboard)
+        if "<base" not in content:
+            content = content.replace("<head>", '<head><base href="/">', 1)
         if "window.APP_LOCKED" not in content:
             content = content.replace("</head>", '<script>window.APP_LOCKED=false;</script></head>', 1)
         else:
