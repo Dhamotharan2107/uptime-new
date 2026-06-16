@@ -6,7 +6,6 @@ __pycache__/
 .lh/
 node_modules/
 "Design System Overview/node_modules/"
-"Design System Overview/dist/"
 dist/
 browser-extension/chrome/background.js
 browser-extension/chrome/content.js
