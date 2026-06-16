@@ -163,12 +163,19 @@ FALLBACK_HTML = r"""<!DOCTYPE html>
 <style>body.app-shell .p,body.app-shell .page{width:auto;margin-left:0;padding:32px}</style>
 </head>
 <body class="app-shell"><div id="app-main" class="p"></div>
+<script>window.APP_LOCKED=false;</script>
 <script src="/static/app.js"></script>
 </body></html>"""
 
 def _frontend_response(request=None):
     if FRONTEND_INDEX.exists():
-        return FileResponse(str(FRONTEND_INDEX))
+        content = FRONTEND_INDEX.read_text(encoding="utf-8")
+        if "window.APP_LOCKED" not in content:
+            content = content.replace("</head>", '<script>window.APP_LOCKED=false;</script></head>', 1)
+        else:
+            import re as _re
+            content = _re.sub(r'window\.APP_LOCKED\s*=\s*\w+', 'window.APP_LOCKED=false', content)
+        return HTMLResponse(content)
     return HTMLResponse(FALLBACK_HTML)
 
 @app.get("/api/captcha")
