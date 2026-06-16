@@ -156,29 +156,59 @@ def security_label(score: int):
         return "Warning"
     return "Critical"
 
-FALLBACK_HTML = r"""<!DOCTYPE html>
+FALLBACK_HTML_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UptimeWatch</title><link rel="stylesheet" href="/static/ui.css">
-<style>body.app-shell .p,body.app-shell .page{width:auto;margin-left:0;padding:32px}</style>
+<style>body.app-shell .p,body.app-shell .page{{width:auto;margin-left:0;padding:32px}}</style>
 </head>
 <body class="app-shell"><div id="app-main" class="p"></div>
-<script>window.APP_LOCKED=false;</script>
+<script>window.APP_LOCKED={locked};</script>
 <script src="/static/app.js"></script>
 </body></html>"""
 
-def _frontend_response():
+async def _is_app_locked(request: Request) -> bool:
+    token = request.cookies.get("token")
+    pin_unlock = request.cookies.get("pin_unlock")
+    if not token:
+        return False
+    try:
+        from jose import jwt as jose_jwt
+        payload = jose_jwt.decode(token, SECRET, algorithms=[ALGO])
+        user_id = int(payload.get("sub"))
+    except:
+        return False
+    async with _DB() as db:
+        user = await db.fetchone("SELECT pin_enabled FROM users WHERE id=?", [user_id])
+    if not user or not user.get("pin_enabled"):
+        return False
+    return not verify_pin_unlock(pin_unlock or "", user_id)
+
+async def _frontend_response(request: Request = None):
+    locked = False
+    if request is not None:
+        try:
+            locked = await _is_app_locked(request)
+        except:
+            pass
     if FRONTEND_INDEX.exists():
-        return FileResponse(str(FRONTEND_INDEX))
-    return HTMLResponse(FALLBACK_HTML)
+        content = FRONTEND_INDEX.read_text(encoding="utf-8")
+        locked_str = "true" if locked else "false"
+        if "window.APP_LOCKED" in content:
+            import re as _re
+            content = _re.sub(r'window\.APP_LOCKED\s*=\s*\w+', f'window.APP_LOCKED={locked_str}', content)
+        else:
+            content = content.replace("</head>", f'<script>window.APP_LOCKED={locked_str};</script></head>', 1)
+        return HTMLResponse(content)
+    return HTMLResponse(FALLBACK_HTML_TEMPLATE.format(locked="true" if locked else "false"))
 
 @app.get("/api/captcha")
 async def captcha():
     return gen_captcha()
 
 @app.get("/")
-async def home():
-    return _frontend_response()
+async def home(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/login")
 async def login_page():
@@ -251,56 +281,56 @@ async def logout(request: Request):
     return response
 
 @app.get("/dashboard")
-async def dashboard():
-    return _frontend_response()
+async def dashboard(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/status/{username}")
-async def status_page(username: str):
-    return _frontend_response()
+async def status_page(username: str, request: Request):
+    return await _frontend_response(request)
 
 @app.get("/servers")
-async def servers_page():
-    return _frontend_response()
+async def servers_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/incidents")
-async def incidents_page():
-    return _frontend_response()
+async def incidents_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/vault")
-async def vault_page():
-    return _frontend_response()
+async def vault_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/authenticator")
-async def authenticator_page():
-    return _frontend_response()
+async def authenticator_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/analytics")
-async def analytics_page():
-    return _frontend_response()
+async def analytics_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/notes")
-async def notes_page():
-    return _frontend_response()
+async def notes_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/lock")
-async def lock_page():
-    return _frontend_response()
+async def lock_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/monitors")
-async def monitors_page():
-    return _frontend_response()
+async def monitors_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/activity")
-async def activity_page():
-    return _frontend_response()
+async def activity_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/settings")
-async def settings_page():
-    return _frontend_response()
+async def settings_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/profile")
-async def profile_page():
-    return _frontend_response()
+async def profile_page(request: Request):
+    return await _frontend_response(request)
 
 @app.get("/api/status/{username}")
 async def public_status(username: str):
@@ -2938,11 +2968,11 @@ async def resolve_incident(incident_id: int, request: Request, user=Depends(get_
 
 
 @app.get("/{full_path:path}")
-async def serve_static_or_frontend(full_path: str):
+async def serve_static_or_frontend(full_path: str, request: Request):
     static_file = FRONTEND_DIST / full_path
     if static_file.is_file():
         # Service worker files must never be cached so browsers always get the latest version
         if full_path in ("sw.js", "registerSW.js"):
             return FileResponse(str(static_file), headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         return FileResponse(str(static_file))
-    return _frontend_response()
+    return await _frontend_response(request)
