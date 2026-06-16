@@ -176,8 +176,8 @@ async def captcha():
     return gen_captcha()
 
 @app.get("/")
-async def home(request: Request):
-    return await _frontend_response(request)
+async def home():
+    return _frontend_response()
 
 @app.get("/login")
 async def login_page():
@@ -250,56 +250,56 @@ async def logout(request: Request):
     return response
 
 @app.get("/dashboard")
-async def dashboard(request: Request):
-    return await _frontend_response(request)
+async def dashboard():
+    return _frontend_response()
 
 @app.get("/status/{username}")
-async def status_page(username: str, request: Request):
-    return await _frontend_response(request)
+async def status_page(username: str):
+    return _frontend_response()
 
 @app.get("/servers")
-async def servers_page(request: Request):
-    return await _frontend_response(request)
+async def servers_page():
+    return _frontend_response()
 
 @app.get("/incidents")
-async def incidents_page(request: Request):
-    return await _frontend_response(request)
+async def incidents_page():
+    return _frontend_response()
 
 @app.get("/vault")
-async def vault_page(request: Request):
-    return await _frontend_response(request)
+async def vault_page():
+    return _frontend_response()
 
 @app.get("/authenticator")
-async def authenticator_page(request: Request):
-    return await _frontend_response(request)
+async def authenticator_page():
+    return _frontend_response()
 
 @app.get("/analytics")
-async def analytics_page(request: Request):
-    return await _frontend_response(request)
+async def analytics_page():
+    return _frontend_response()
 
 @app.get("/notes")
-async def notes_page(request: Request):
-    return await _frontend_response(request)
+async def notes_page():
+    return _frontend_response()
 
 @app.get("/lock")
-async def lock_page(request: Request):
-    return await _frontend_response(request)
+async def lock_page():
+    return _frontend_response()
 
 @app.get("/monitors")
-async def monitors_page(request: Request):
-    return await _frontend_response(request)
+async def monitors_page():
+    return _frontend_response()
 
 @app.get("/activity")
-async def activity_page(request: Request):
-    return await _frontend_response(request)
+async def activity_page():
+    return _frontend_response()
 
 @app.get("/settings")
-async def settings_page(request: Request):
-    return await _frontend_response(request)
+async def settings_page():
+    return _frontend_response()
 
 @app.get("/profile")
-async def profile_page(request: Request):
-    return await _frontend_response(request)
+async def profile_page():
+    return _frontend_response()
 
 @app.get("/api/status/{username}")
 async def public_status(username: str):
@@ -2937,11 +2937,11 @@ async def resolve_incident(incident_id: int, request: Request, user=Depends(get_
 
 
 @app.get("/{full_path:path}")
-async def serve_static_or_frontend(full_path: str, request: Request):
+async def serve_static_or_frontend(full_path: str):
     static_file = FRONTEND_DIST / full_path
     if static_file.is_file():
         # Service worker files must never be cached so browsers always get the latest version
         if full_path in ("sw.js", "registerSW.js"):
             return FileResponse(str(static_file), headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         return FileResponse(str(static_file))
-    return await _frontend_response(request)
+    return _frontend_response()
