@@ -297,6 +297,10 @@ async def analytics_page():
 async def notes_page():
     return _frontend_response()
 
+@app.get("/daily")
+async def daily_page():
+    return _frontend_response()
+
 @app.get("/lock")
 async def lock_page():
     return _frontend_response()
@@ -837,6 +841,72 @@ async def notes_score(user=Depends(get_current_user)):
     total = len(rows)
     done = sum(1 for r in rows if r["done"])
     return {"total": total, "done": done, "score": round((done / total * 100) if total else 0)}
+
+@app.get("/api/daily/questions")
+async def get_daily_questions(user=Depends(get_current_user)):
+    async with _DB() as db:
+        return await db.fetchall(
+            "SELECT * FROM daily_questions WHERE user_id=? ORDER BY active DESC, id DESC",
+            [user["id"]]
+        )
+
+@app.post("/api/daily/questions")
+async def create_daily_question(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    question = (data.get("question") or "").strip()
+    if not question:
+        return {"ok": False, "error": "Question required"}
+    async with _DB() as db:
+        await db.execute(
+            "INSERT INTO daily_questions (user_id, question) VALUES (?,?)",
+            [user["id"], question]
+        )
+        await db.commit()
+    return {"ok": True}
+
+@app.get("/api/daily/checkins")
+async def get_daily_checkins(date: str, user=Depends(get_current_user)):
+    async with _DB() as db:
+        rows = await db.fetchall("""
+            SELECT q.id AS question_id, q.question, q.active,
+                   c.id AS checkin_id, c.checkin_date, c.answer
+            FROM daily_questions q
+            LEFT JOIN daily_checkins c
+              ON c.question_id=q.id AND c.user_id=q.user_id AND c.checkin_date=?
+            WHERE q.user_id=?
+            ORDER BY q.active DESC, q.id DESC
+        """, [date, user["id"]])
+    return rows
+
+@app.post("/api/daily/checkins")
+async def upsert_daily_checkins(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    date = (data.get("date") or "").strip()
+    answers = data.get("answers") or []
+    if not date:
+        return {"ok": False, "error": "Date required"}
+    async with _DB() as db:
+        for item in answers:
+            qid = int(item.get("question_id") or 0)
+            answer = "yes" if str(item.get("answer") or "").lower() == "yes" else "no"
+            if not qid:
+                continue
+            existing = await db.fetchone(
+                "SELECT id FROM daily_checkins WHERE user_id=? AND question_id=? AND checkin_date=?",
+                [user["id"], qid, date]
+            )
+            if existing:
+                await db.execute(
+                    "UPDATE daily_checkins SET answer=?, updated_at=? WHERE id=?",
+                    [answer, _ts(), existing["id"]]
+                )
+            else:
+                await db.execute(
+                    "INSERT INTO daily_checkins (user_id, question_id, checkin_date, answer) VALUES (?,?,?,?)",
+                    [user["id"], qid, date, answer]
+                )
+        await db.commit()
+    return {"ok": True}
 
 @app.delete("/api/notes/{note_id}")
 async def delete_note(note_id: int, user=Depends(get_current_user)):

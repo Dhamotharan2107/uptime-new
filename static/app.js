@@ -133,6 +133,7 @@ function renderPage(page) {
     authenticator: renderAuthenticator,
     health: renderPasswordHealth,
     notes: renderNotes,
+    daily: renderDaily,
     recovery: renderRecoveryCodes,
     sessions: renderSessions,
     travel: renderTravelMode,
@@ -392,6 +393,7 @@ async function renderNotes(main) {
   main.appendChild(el('div', { className: 'page-title' },
     el('div', {}, el('h1', {}, 'Secure Notes'), el('div', { className: 'sub' }, `${items.length} notes`)),
     el('div', { className: 'actions' },
+      el('button', { className: 'btn btn-s', onclick: () => navigate('daily') }, 'Daily Follow'),
       el('button', { className: 'btn btn-p', onclick: async () => {
         const title = prompt('Note title:');
         if (!title) return;
@@ -409,6 +411,123 @@ async function renderNotes(main) {
     </div>`;
     main.appendChild(c);
   }
+}
+
+/* â”€â”€ ROUTE: Daily Follow â”€â”€ */
+function isoDateLocal(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function monthLabel(d) {
+  return d.toLocaleString(undefined, { month: 'long', year: 'numeric' });
+}
+
+async function renderDaily(main) {
+  const today = new Date();
+  let selected = isoDateLocal(today);
+  let view = new Date(today.getFullYear(), today.getMonth(), 1);
+
+  async function load() {
+    const qR = await get('/api/daily/questions');
+    const questions = qR.data || [];
+    const cR = await get(`/api/daily/checkins?date=${encodeURIComponent(selected)}`);
+    const dayRows = cR.data || [];
+    draw(questions, dayRows);
+  }
+
+  function draw(questions, dayRows) {
+    const byId = new Map(dayRows.map(r => [String(r.question_id), r]));
+    main.innerHTML = '';
+    main.appendChild(el('div', { className: 'page-title' },
+      el('div', {}, el('h1', {}, 'Daily Follow'), el('div', { className: 'sub' }, 'Set questions once, then check each calendar day with yes or no.')),
+      el('div', { className: 'actions' },
+        el('button', { className: 'btn btn-s', onclick: () => navigate('notes') }, 'Secure Notes'),
+        el('button', { className: 'btn btn-p', onclick: async () => {
+          const question = prompt('Daily question:');
+          if (!question) return;
+          await post('/api/daily/questions', { question });
+          showToast('Question added', 'success');
+          load();
+        } }, '+ Add Question'))));
+
+    const wrap = el('div', { style: { display: 'grid', gridTemplateColumns: '1.1fr .9fr', gap: '16px', alignItems: 'start' } });
+    const calCard = el('div', { className: 'sp' });
+    const detailCard = el('div', { className: 'sp' });
+
+    const calHead = el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' } },
+      el('button', { className: 'btn btn-s', onclick: () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderMonth(); } }, '‹'),
+      el('div', { style: { fontWeight: 700 } }, monthLabel(view)),
+      el('button', { className: 'btn btn-s', onclick: () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderMonth(); } }, '›'));
+    calCard.appendChild(calHead);
+
+    const monthHost = el('div');
+    calCard.appendChild(monthHost);
+
+    function renderMonth() {
+      monthHost.innerHTML = '';
+      const first = new Date(view.getFullYear(), view.getMonth(), 1);
+      const start = new Date(first);
+      start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+      const grid = el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: '8px' } });
+      for (const d of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
+        grid.appendChild(el('div', { style: { color: '#8a93b2', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '.08em', textAlign: 'center' } }, d));
+      }
+      for (let i = 0; i < 42; i++) {
+        const day = new Date(start);
+        day.setDate(start.getDate() + i);
+        const iso = isoDateLocal(day);
+        const active = iso === selected;
+        const inMonth = day.getMonth() === view.getMonth();
+        const cell = el('button', { className: 'btn', style: {
+          padding: '12px 8px', minHeight: '56px',
+          borderRadius: '16px', background: active ? 'linear-gradient(135deg, rgba(34,211,238,.24), rgba(51,216,243,.1))' : 'rgba(255,255,255,.03)',
+          color: inMonth ? '#eef2ff' : '#6a7299', border: active ? '1px solid rgba(34,211,238,.45)' : '1px solid rgba(255,255,255,.06)'
+        }, onclick: () => { selected = iso; load(); } });
+        cell.innerHTML = `<div style="font-size:12px;font-weight:700">${day.getDate()}</div>
+          <div style="font-size:10px;color:#8a93b2;margin-top:4px">${active ? 'Selected' : inMonth ? 'Day' : ''}</div>`;
+        grid.appendChild(cell);
+      }
+      monthHost.appendChild(grid);
+    }
+
+    renderMonth();
+
+    detailCard.appendChild(el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' } },
+      el('div', {}, el('div', { style: { fontWeight: 700 } }, selected), el('div', { className: 'sub', style: { marginTop: '4px' } }, 'Daily checklist')),
+      el('button', { className: 'btn btn-s', onclick: async () => {
+        const rows = questions.map(q => ({ question_id: q.id, answer: ($(`#ans-${q.id}`)?.value || 'yes') }));
+        await post('/api/daily/checkins', { date: selected, answers: rows });
+        showToast('Saved', 'success');
+        load();
+      } }, 'Save day')));
+
+    if (!questions.length) {
+      detailCard.appendChild(emptyState('📅', 'No daily questions yet', 'Add your first question to start tracking by date'));
+    } else {
+      for (const q of questions) {
+        const row = byId.get(String(q.id)) || {};
+        const answer = (row.answer || 'yes').toLowerCase();
+        const line = el('div', { className: 'vc', style: { padding: 12, marginBottom: 8 } });
+        line.innerHTML = `<div style="font-weight:600;margin-bottom:8px">${esc(q.question)}</div>`;
+        const controls = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+          el('select', { id: `ans-${q.id}`, style: 'min-width:120px;padding:10px;border-radius:12px;background:rgba(255,255,255,.04);color:#eef2ff;border:1px solid rgba(255,255,255,.08)' },
+            el('option', { value: 'yes', selected: answer === 'yes' }, 'Yes'),
+            el('option', { value: 'no', selected: answer === 'no' }, 'No')),
+          el('span', { style: { color: '#8a93b2', fontSize: '12px' } }, row.checkin_id ? `Saved: ${answer}` : 'Not saved yet'));
+        line.appendChild(controls);
+        detailCard.appendChild(line);
+      }
+    }
+
+    wrap.appendChild(calCard);
+    wrap.appendChild(detailCard);
+    main.appendChild(wrap);
+  }
+
+  await load();
 }
 
 /* ── ROUTE: Recovery Codes ── */
@@ -770,7 +889,7 @@ async function renderPasswordGenerator(main) {
         el('label', { style: { display: 'flex', alignItems: 'center', gap: 8, color: '#c7cfe7', fontSize: 12 } },
           el('input', { type: 'checkbox', checked: 'checked', id: 'gen-capitalize' }), ' Capitalize')),
       el('button', { className: 'btn btn-p', onclick: generatePassword }, '🔑 Generate'),
-      el('div', { id: 'gen-result', style: { background: 'rgba(255,255,255,.03)', borderRadius: 12, padding: 14, minHeight: 40, wordBreak: 'break-all', fontFamily: 'monospace', fontSize: 14, color: '#22d3ee', display: 'none' }),
+      el('div', { id: 'gen-result', style: { background: 'rgba(255,255,255,.03)', borderRadius: 12, padding: 14, minHeight: 40, wordBreak: 'break-all', fontFamily: 'monospace', fontSize: 14, color: '#22d3ee', display: 'none' } }),
       el('div', { id: 'gen-strength', style: { fontSize: 12, marginTop: 4, display: 'none' } }),
       el('button', { id: 'gen-copy', className: 'btn btn-s', style: { display: 'none' }, onclick: () => {
         const pw = $('#gen-result')?.textContent;

@@ -190,6 +190,31 @@ async def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
+        await db.execute(f"""
+            CREATE TABLE IF NOT EXISTS daily_questions (
+                id {PK},
+                user_id INTEGER NOT NULL,
+                question TEXT NOT NULL,
+                active INTEGER DEFAULT 1,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+        await db.execute(f"""
+            CREATE TABLE IF NOT EXISTS daily_checkins (
+                id {PK},
+                user_id INTEGER NOT NULL,
+                question_id INTEGER NOT NULL,
+                checkin_date TEXT NOT NULL,
+                answer TEXT DEFAULT 'yes',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(user_id, question_id, checkin_date),
+                FOREIGN KEY(user_id) REFERENCES users(id),
+                FOREIGN KEY(question_id) REFERENCES daily_questions(id)
+            )
+        """)
         if DRIVER != "sqlite":
             await db.execute(f"""
                 CREATE TABLE IF NOT EXISTS vault_history (
@@ -284,6 +309,20 @@ async def init_db():
                     await db.execute(f"ALTER TABLE notes ADD COLUMN {col} {typ}")
             except:
                 pass
+
+        # Daily follow-up tables are created above; add missing columns if older installs need them.
+        for table, cols in [
+            ("daily_questions", [("active", "INTEGER DEFAULT 1"), ("updated_at", "TIMESTAMP")]),
+            ("daily_checkins", [("answer", "TEXT DEFAULT 'yes'"), ("updated_at", "TIMESTAMP")]),
+        ]:
+            for col, typ in cols:
+                try:
+                    if DRIVER == "postgres":
+                        await db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {typ}")
+                    else:
+                        await db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+                except:
+                    pass
 
         # Migrate vault: TOTP fields and authenticator: vault_id
         vault_new_cols = [
