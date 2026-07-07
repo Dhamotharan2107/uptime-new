@@ -854,12 +854,35 @@ async def get_daily_questions(user=Depends(get_current_user)):
 async def create_daily_question(request: Request, user=Depends(get_current_user)):
     data = await request.json()
     question = (data.get("question") or "").strip()
+    schedule_type = (data.get("schedule_type") or "daily").strip().lower()
+    weekday = int(data.get("weekday") or 0)
     if not question:
         return {"ok": False, "error": "Question required"}
+    if schedule_type not in ("daily", "weekly", "specific"):
+        schedule_type = "daily"
     async with _DB() as db:
         await db.execute(
-            "INSERT INTO daily_questions (user_id, question) VALUES (?,?)",
-            [user["id"], question]
+            "INSERT INTO daily_questions (user_id, question, schedule_type, weekday) VALUES (?,?,?,?)",
+            [user["id"], question, schedule_type, weekday]
+        )
+        await db.commit()
+    return {"ok": True}
+
+@app.put("/api/daily/questions/{question_id}")
+async def update_daily_question(question_id: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    question = (data.get("question") or "").strip()
+    schedule_type = (data.get("schedule_type") or "daily").strip().lower()
+    weekday = int(data.get("weekday") or 0)
+    active = 1 if data.get("active", True) else 0
+    if not question:
+        return {"ok": False, "error": "Question required"}
+    if schedule_type not in ("daily", "weekly", "specific"):
+        schedule_type = "daily"
+    async with _DB() as db:
+        await db.execute(
+            "UPDATE daily_questions SET question=?, schedule_type=?, weekday=?, active=?, updated_at=? WHERE id=? AND user_id=?",
+            [question, schedule_type, weekday, active, _ts(), question_id, user["id"]]
         )
         await db.commit()
     return {"ok": True}
@@ -869,6 +892,7 @@ async def get_daily_checkins(date: str, user=Depends(get_current_user)):
     async with _DB() as db:
         rows = await db.fetchall("""
             SELECT q.id AS question_id, q.question, q.active,
+                   q.schedule_type, q.weekday,
                    c.id AS checkin_id, c.checkin_date, c.answer
             FROM daily_questions q
             LEFT JOIN daily_checkins c

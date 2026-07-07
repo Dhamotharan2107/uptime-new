@@ -312,7 +312,7 @@ async def init_db():
 
         # Daily follow-up tables are created above; add missing columns if older installs need them.
         for table, cols in [
-            ("daily_questions", [("active", "INTEGER DEFAULT 1"), ("updated_at", "TIMESTAMP")]),
+            ("daily_questions", [("active", "INTEGER DEFAULT 1"), ("updated_at", "TIMESTAMP"), ("schedule_type", "TEXT DEFAULT 'daily'"), ("weekday", "INTEGER DEFAULT 0")]),
             ("daily_checkins", [("answer", "TEXT DEFAULT 'yes'"), ("updated_at", "TIMESTAMP")]),
         ]:
             for col, typ in cols:
