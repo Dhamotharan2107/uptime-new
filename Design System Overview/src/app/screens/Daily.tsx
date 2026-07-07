@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, X, Clock, Check, XCircle, Star, Zap } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
+import { cn } from '../lib/utils';
 
 type Question = {
   id: number;
