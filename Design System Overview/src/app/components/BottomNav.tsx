@@ -1,4 +1,4 @@
-import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote, ShieldCheck, Server, X, LayoutGrid } from 'lucide-react';
+import { Home, Monitor, Lock, Settings as SettingsIcon, StickyNote, ShieldCheck, Server, X, LayoutGrid, CalendarDays } from 'lucide-react';
 import logoUrl from '../../assets/logoData';
 import { useNavigate, useLocation } from 'react-router';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ const navItems = [
   { path: '/monitors', icon: Monitor, label: 'Monitors' },
   { path: '/servers', icon: Server, label: 'Servers' },
   { path: '/notes', icon: StickyNote, label: 'Notes' },
+  { path: '/daily', icon: CalendarDays, label: 'Daily' },
   { path: '/vault', icon: Lock, label: 'Vault' },
   { path: '/authenticator', icon: ShieldCheck, label: 'Authenticator' },
   { path: '/settings', icon: SettingsIcon, label: 'Settings' },

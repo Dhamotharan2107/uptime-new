@@ -9,6 +9,7 @@ import Activity from "./screens/Activity";
 import Settings from "./screens/Settings";
 import Profile from "./screens/Profile";
 import Notes from "./screens/Notes";
+import Daily from "./screens/Daily";
 import Status from "./screens/Status";
 import LockScreen from "./screens/LockScreen";
 import Servers from "./screens/Servers";
@@ -65,6 +66,10 @@ export const router = createBrowserRouter([
   {
     path: "/notes",
     element: <ProtectedRoute><Notes /></ProtectedRoute>,
+  },
+  {
+    path: "/daily",
+    element: <ProtectedRoute><Daily /></ProtectedRoute>,
   },
   {
     path: "/authenticator",
