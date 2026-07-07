@@ -157,6 +157,32 @@ function updateNav(page) {
   if (ind) ind.style.display = 'none';
 }
 
+function ensureNavShell() {
+  if (document.querySelector('nav .nav-c')) return;
+  const nav = document.createElement('nav');
+  nav.innerHTML = `
+    <div class="wrap">
+      <div class="logo">UptimeWatch</div>
+      <div class="nav-c">
+        <a data-page="dashboard" href="/dashboard">Dashboard</a>
+        <a data-page="vault" href="/vault">Vault</a>
+        <a data-page="authenticator" href="/authenticator">Authenticator</a>
+        <a data-page="health" href="/health">Password Health</a>
+        <a data-page="notes" href="/notes">Notes</a>
+        <a data-page="daily" href="/daily">Daily Follow</a>
+        <a data-page="recovery" href="/recovery">Recovery Codes</a>
+        <a data-page="sessions" href="/sessions">Sessions</a>
+        <a data-page="travel" href="/travel">Travel Mode</a>
+        <a data-page="settings" href="/settings">Settings</a>
+      </div>
+      <div class="nav-r">
+        <div class="u">Logged in</div>
+        <a class="lo" href="/logout">Logout</a>
+      </div>
+    </div>`;
+  document.body.insertBefore(nav, document.body.firstChild);
+}
+
 /* ── Utility render helpers ── */
 function el(tag, attrs, ...children) {
   const e = document.createElement(tag);
@@ -979,6 +1005,8 @@ async function init() {
     document.getElementById('lock-setup')?.addEventListener('click', setupPin);
     return;
   }
+
+  ensureNavShell();
 
   // Session registration
   await post('/api/sessions/register', { device_name: navigator.userAgent || 'Web App' });
