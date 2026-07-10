@@ -36,6 +36,14 @@ const sections = [
   'Optional AI security analysis',
 ];
 
+const compareRows = [
+  ['Public pricing pages', 'Needed in many SaaS tools', 'Not here'],
+  ['Client count limits', 'Often locked behind plans', 'Not here'],
+  ['Your own data', 'Stored in vendor systems', 'Stored on your server'],
+  ['Source code access', 'Usually partial or closed', 'Open source'],
+  ['Deployment', 'Vendor-managed', 'Self-hosted'],
+];
+
 export default function Landing() {
   const navigate = useNavigate();
 
@@ -178,6 +186,28 @@ export default function Landing() {
                   <p className="mt-1 text-sm text-muted-foreground">Use Telegram reminders and monitoring alerts when something changes.</p>
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-[28px] border border-border bg-card p-6">
+              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">Why people switch</div>
+              <h2 className="mt-2 text-2xl font-black">Less noise, more control</h2>
+              <div className="mt-5 overflow-hidden rounded-2xl border border-border">
+                <div className="grid grid-cols-[1.1fr_0.9fr_0.9fr] bg-secondary/50 px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  <div>Topic</div>
+                  <div>Typical tools</div>
+                  <div>UptimeWatch</div>
+                </div>
+                {compareRows.map((row, idx) => (
+                  <div key={row[0]} className={`grid grid-cols-[1.1fr_0.9fr_0.9fr] px-4 py-4 text-sm ${idx !== compareRows.length - 1 ? 'border-b border-border' : ''}`}>
+                    <div className="font-semibold text-foreground">{row[0]}</div>
+                    <div className="text-muted-foreground">{row[1]}</div>
+                    <div className="font-semibold text-primary">{row[2]}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                The focus is simplicity: one self-hosted app for monitoring, security tracking, notes, and alerts without the usual SaaS overhead.
+              </p>
             </div>
           </section>
         </main>
