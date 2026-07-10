@@ -1,8 +1,8 @@
 ---
 title: UptimeWatch
 emoji: ⏱️
-colorFrom: slate
-colorTo: cyan
+colorFrom: gray
+colorTo: green
 sdk: docker
 pinned: false
 tags:
