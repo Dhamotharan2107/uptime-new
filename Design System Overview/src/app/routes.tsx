@@ -13,6 +13,7 @@ import Daily from "./screens/Daily";
 import Status from "./screens/Status";
 import LockScreen from "./screens/LockScreen";
 import Servers from "./screens/Servers";
+import Landing from "./screens/Landing";
 
 const isAuthenticated = () => {
   return localStorage.getItem('isLoggedIn') === 'true';
@@ -22,14 +23,10 @@ const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   return isAuthenticated() ? children : <Navigate to="/login" replace />;
 };
 
-const RootRedirect = () => {
-  return isAuthenticated() ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />;
-};
-
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <RootRedirect />,
+    Component: Landing,
   },
   {
     path: "/login",
