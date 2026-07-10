@@ -856,14 +856,15 @@ async def create_daily_question(request: Request, user=Depends(get_current_user)
     question = (data.get("question") or "").strip()
     schedule_type = (data.get("schedule_type") or "daily").strip().lower()
     weekday = int(data.get("weekday") or 0)
+    start_date = (data.get("start_date") or "").strip()
     if not question:
         return {"ok": False, "error": "Question required"}
     if schedule_type not in ("daily", "weekly", "specific"):
         schedule_type = "daily"
     async with _DB() as db:
         await db.execute(
-            "INSERT INTO daily_questions (user_id, question, schedule_type, weekday) VALUES (?,?,?,?)",
-            [user["id"], question, schedule_type, weekday]
+            "INSERT INTO daily_questions (user_id, question, schedule_type, weekday, start_date) VALUES (?,?,?,?,?)",
+            [user["id"], question, schedule_type, weekday, start_date]
         )
         await db.commit()
     return {"ok": True}
@@ -875,14 +876,15 @@ async def update_daily_question(question_id: int, request: Request, user=Depends
     schedule_type = (data.get("schedule_type") or "daily").strip().lower()
     weekday = int(data.get("weekday") or 0)
     active = 1 if data.get("active", True) else 0
+    start_date = (data.get("start_date") or "").strip()
     if not question:
         return {"ok": False, "error": "Question required"}
     if schedule_type not in ("daily", "weekly", "specific"):
         schedule_type = "daily"
     async with _DB() as db:
         await db.execute(
-            "UPDATE daily_questions SET question=?, schedule_type=?, weekday=?, active=?, updated_at=? WHERE id=? AND user_id=?",
-            [question, schedule_type, weekday, active, _ts(), question_id, user["id"]]
+            "UPDATE daily_questions SET question=?, schedule_type=?, weekday=?, active=?, start_date=?, updated_at=? WHERE id=? AND user_id=?",
+            [question, schedule_type, weekday, active, start_date, _ts(), question_id, user["id"]]
         )
         await db.commit()
     return {"ok": True}

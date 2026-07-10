@@ -8,6 +8,7 @@ type Question = {
   active?: number;
   schedule_type?: 'daily' | 'weekly' | 'specific';
   weekday?: number;
+  start_date?: string;
 };
 
 type DayRow = {
@@ -16,6 +17,7 @@ type DayRow = {
   active?: number;
   schedule_type?: 'daily' | 'weekly' | 'specific';
   weekday?: number;
+  start_date?: string;
   checkin_id?: number;
   answer?: string;
 };
@@ -33,6 +35,11 @@ function monthLabel(d: Date) {
   return d.toLocaleString(undefined, { month: 'long', year: 'numeric' });
 }
 
+function displayDate(dateStr: string) {
+  const d = new Date(`${dateStr}T00:00:00`);
+  return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+}
+
 function weekdayIndex(dateStr: string) {
   return new Date(`${dateStr}T00:00:00`).getDay();
 }
@@ -43,22 +50,10 @@ function labelForQuestion(q: Pick<Question, 'schedule_type' | 'weekday'>) {
   return 'Every day';
 }
 
-function getDayColor(questionsForDay: Question[], rows: DayRow[]): string {
-  const dayQuestions = questionsForDay.filter(q => q.schedule_type !== 'weekly' || (q.weekday ?? 0) === day.getDay());
-  if (dayQuestions.length === 0) return '';
-  
-  let correct = 0;
-  dayQuestions.forEach(q => {
-    const row = rows.find(r => r.question_id === q.id);
-    if (row?.answer?.toLowerCase() === 'yes') correct++;
-  });
-  
-  const percentage = correct / dayQuestions.length;
-  if (percentage === 1) return 'bg-emerald-500 border-emerald-500/50 text-emerald-400';
-  if (percentage >= 0.75) return 'bg-emerald-400 border-emerald-400/50 text-emerald-300';
-  if (percentage >= 0.5) return 'bg-yellow-400 border-yellow-400/50 text-yellow-300';
-  if (percentage >= 0.25) return 'bg-orange-400 border-orange-400/50 text-orange-300';
-  return 'bg-red-500 border-red-500/50 text-red-400';
+function isQuestionActiveOnDate(q: Question, dateStr: string) {
+  if (q.start_date && dateStr < q.start_date) return false;
+  if (q.schedule_type === 'weekly') return (q.weekday ?? 0) === weekdayIndex(dateStr);
+  return true;
 }
 
 export default function Daily() {
@@ -75,6 +70,7 @@ export default function Daily() {
   const [questionText, setQuestionText] = useState('');
   const [scheduleType, setScheduleType] = useState<'daily' | 'weekly' | 'specific'>('daily');
   const [weekday, setWeekday] = useState(1);
+  const [questionStartDate, setQuestionStartDate] = useState(() => isoDate(new Date()));
 
   const byId = useMemo(() => new Map(rows.map(r => [r.question_id, r])), [rows]);
 
@@ -99,14 +95,12 @@ export default function Daily() {
       d.setDate(start.getDate() + i);
       return d;
     });
-  }, [month, rows, questions]);
+  }, [month]);
 
   const questionsForSelectedDay = useMemo(() => {
-    const wd = weekdayIndex(selected);
     return questions.filter(q => {
       if (!q.active && q.active !== 0) return true;
-      if (q.schedule_type === 'weekly') return (q.weekday ?? 0) === wd;
-      return true;
+      return isQuestionActiveOnDate(q, selected);
     });
   }, [questions, selected]);
 
@@ -115,6 +109,7 @@ export default function Daily() {
     setQuestionText('');
     setScheduleType('daily');
     setWeekday(1);
+    setQuestionStartDate(selected);
     setShowQuestionModal(true);
   };
 
@@ -123,11 +118,12 @@ export default function Daily() {
     setQuestionText(q.question);
     setScheduleType(q.schedule_type || 'daily');
     setWeekday(q.weekday ?? 1);
+    setQuestionStartDate(q.start_date || selected);
     setShowQuestionModal(true);
   };
 
   const saveQuestion = async () => {
-    const payload = { question: questionText.trim(), schedule_type: scheduleType, weekday };
+    const payload = { question: questionText.trim(), schedule_type: scheduleType, weekday, start_date: questionStartDate };
     if (!payload.question) return;
     const url = editingQuestion ? `/api/daily/questions/${editingQuestion.id}` : '/api/daily/questions';
     const method = editingQuestion ? 'PUT' : 'POST';
@@ -163,7 +159,6 @@ export default function Daily() {
 
   return (
     <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
-      {/* Header */}
       <div className="px-5 pt-12 md:pt-8 pb-3 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-black tracking-tight">Daily Follow</h1>
@@ -174,10 +169,8 @@ export default function Daily() {
         </button>
       </div>
 
-      {/* Calendar card */}
       <div className="px-4 md:px-6">
         <div className="rounded-[20px] border border-border bg-card p-4 shadow-sm">
-          {/* Month nav */}
           <div className="flex items-center justify-between gap-3 mb-4">
             <button
               className={btnIcon}
@@ -199,39 +192,32 @@ export default function Daily() {
             </button>
           </div>
 
-          {/* Weekday headers */}
           <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground mb-2">
             {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => <div key={d} className="py-1">{d}</div>)}
           </div>
 
-          {/* Day grid */}
           <div className="grid grid-cols-7 gap-1">
             {days.map((day) => {
               const dateStr = isoDate(day);
               const active = dateStr === selected;
               const inMonth = day.getMonth() === month.getMonth();
-              
-              const wd = weekdayIndex(dateStr);
               const dayQuestions = questions.filter(q => {
                 if (!q.active && q.active !== 0) return true;
-                if (q.schedule_type === 'weekly') return (q.weekday ?? 0) === wd;
-                return true;
+                return isQuestionActiveOnDate(q, dateStr);
               });
-              const dayRows = rows.filter(r => r.question_id !== undefined);
-              const dayColors = getDayColor(dayQuestions, dayRows);
               const hasItems = dayQuestions.length > 0;
-              
+
               return (
                 <button
                   key={dateStr}
                   onClick={() => { setSelected(dateStr); setShowDayModal(true); }}
-                  className={`min-h-[54px] rounded-2xl border p-2 text-left transition-all duration-200 sm:min-h-[62px] ${active ? 'border-primary bg-primary/10' : dayColors} ${!inMonth ? 'opacity-40' : ''}`}
+                  className={`min-h-[54px] rounded-2xl border border-border bg-card p-2 text-left transition-all duration-200 sm:min-h-[62px] ${active ? 'border-primary bg-primary/10 ring-2 ring-primary/20' : ''} ${!inMonth ? 'opacity-40' : ''}`}
                 >
                   <div className={`flex items-start justify-between gap-1 text-[11px] font-semibold sm:text-sm ${active ? 'text-primary' : 'text-foreground'}`}>
                     <span>{day.getDate()}</span>
                     {active && <span className="mt-1 h-2 w-2 rounded-full bg-primary" />}
                   </div>
-                  {hasItems && <div className={`mt-2 h-1.5 w-1.5 rounded-full ${dayColors.split(' ').find(c => c.startsWith('bg-')) || 'bg-muted-foreground/50'}`} />}
+                  {hasItems && <div className="mt-2 h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />}
                 </button>
               );
             })}
@@ -239,14 +225,13 @@ export default function Daily() {
         </div>
       </div>
 
-      {/* Day check-in modal */}
       {showDayModal && (
         <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center sm:p-6" onClick={() => setShowDayModal(false)}>
           <div className="w-full max-w-2xl rounded-[28px] border border-border bg-card p-4 shadow-2xl animate-[sheetUp_0.35s_cubic-bezier(0.16,1,0.3,1)] sm:p-6" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Daily check-in</div>
-                <h3 className="mt-1 text-lg font-black text-foreground">{selected}</h3>
+                <h3 className="mt-1 text-lg font-black text-foreground">{displayDate(selected)}</h3>
                 <p className="mt-0.5 text-xs text-muted-foreground">Tap checkmark or X for each question, then save.</p>
               </div>
               <div className="flex items-center gap-2">
@@ -274,13 +259,13 @@ export default function Daily() {
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${value === 'yes' ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-400' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
+                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${value === 'yes' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
                         <input type="radio" name={`q-${q.id}`} value="yes" defaultChecked={value === 'yes'} className="sr-only" />
                         <span className="text-lg">✓</span>
                       </label>
-                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${value === 'no' ? 'border-rose-400/40 bg-rose-500/10 text-rose-400' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
+                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${value === 'no' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
                         <input type="radio" name={`q-${q.id}`} value="no" defaultChecked={value === 'no'} className="sr-only" />
-                        <span className="text-lg">✗</span>
+                        <span className="text-lg">✕</span>
                       </label>
                     </div>
                   </div>
@@ -296,7 +281,6 @@ export default function Daily() {
         </div>
       )}
 
-      {/* Add/edit question modal */}
       {showQuestionModal && (
         <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center sm:p-6" onClick={() => setShowQuestionModal(false)}>
           <div className="w-full max-w-xl rounded-[28px] border border-border bg-card p-4 shadow-2xl animate-[sheetUp_0.35s_cubic-bezier(0.16,1,0.3,1)] sm:p-6" onClick={(e) => e.stopPropagation()}>
@@ -340,8 +324,19 @@ export default function Daily() {
                 </div>
               </div>
 
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">Start date</label>
+                <input
+                  type="date"
+                  className={inputCls}
+                  value={questionStartDate}
+                  onChange={(e) => setQuestionStartDate(e.target.value)}
+                />
+              </div>
+
               <div className="rounded-xl border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
                 Choose <strong className="text-foreground">Every day</strong> for full daily tracking or <strong className="text-foreground">Specific weekday</strong> for Monday-only type questions.
+                Earlier dates stay neutral and do not change color.
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">

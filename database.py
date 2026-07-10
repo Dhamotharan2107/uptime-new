@@ -196,6 +196,7 @@ async def init_db():
                 user_id INTEGER NOT NULL,
                 question TEXT NOT NULL,
                 active INTEGER DEFAULT 1,
+                start_date TEXT DEFAULT '',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY(user_id) REFERENCES users(id)
@@ -312,7 +313,7 @@ async def init_db():
 
         # Daily follow-up tables are created above; add missing columns if older installs need them.
         for table, cols in [
-            ("daily_questions", [("active", "INTEGER DEFAULT 1"), ("updated_at", "TIMESTAMP"), ("schedule_type", "TEXT DEFAULT 'daily'"), ("weekday", "INTEGER DEFAULT 0")]),
+            ("daily_questions", [("active", "INTEGER DEFAULT 1"), ("start_date", "TEXT DEFAULT ''"), ("updated_at", "TIMESTAMP"), ("schedule_type", "TEXT DEFAULT 'daily'"), ("weekday", "INTEGER DEFAULT 0")]),
             ("daily_checkins", [("answer", "TEXT DEFAULT 'yes'"), ("updated_at", "TIMESTAMP")]),
         ]:
             for col, typ in cols:
