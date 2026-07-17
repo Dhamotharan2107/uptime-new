@@ -5,10 +5,10 @@ RUN apt-get update && apt-get install -y curl ca-certificates &&     curl -fsSL 
 
 WORKDIR /app/frontend
 
-COPY Design System Overview/ --from=builder --chown=root:root && COPY frontend.dockerignore frontend.dockerignore && COPY Design System Overview/package.json ./
+COPY "Design System Overview/package.json" ./
 RUN pnpm install --no-frozen-lockfile --prod=false
 
-COPY Design System Overview/ --from=builder --chown=root:root && COPY frontend.dockerignore frontend.dockerignore && COPY Design System Overview/
+COPY "Design System Overview/" ./
 RUN pnpm build
 
 # Build the Python backend
