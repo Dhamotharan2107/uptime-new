@@ -920,12 +920,14 @@ async def update_daily_question(question_id: int, request: Request, user=Depends
     return {"ok": True}
 
 @app.get("/api/daily/checkins")
-async def get_daily_checkins(date: str, user=Depends(get_current_user)):
+async def get_daily_checkins(date: str = None, user=Depends(get_current_user)):
+    if not date:
+        date = _ts()
     async with _DB() as db:
         rows = await db.fetchall("""
             SELECT q.id AS question_id, q.question, q.active,
                    q.schedule_type, q.weekday,
-                   c.id AS checkin_id, c.checkin_date, c.answer
+                   c.id AS checkin_id, c.checkin_date, c.answer, c.restricted
             FROM daily_questions q
             LEFT JOIN daily_checkins c
               ON c.question_id=q.id AND c.user_id=q.user_id AND c.checkin_date=?
@@ -934,35 +936,128 @@ async def get_daily_checkins(date: str, user=Depends(get_current_user)):
         """, [date, user["id"]])
     return rows
 
+@app.get("/api/daily/restrictions")
+async def get_daily_restrictions(user=Depends(get_current_user)):
+    async with _DB() as db:
+        rows = await db.fetchall("""
+            SELECT q.id AS question_id, q.question,
+                   c.checkin_date, c.answer, c.restricted
+            FROM daily_questions q
+            LEFT JOIN daily_checkins c ON c.question_id=q.id AND c.user_id=q.user_id
+            WHERE q.user_id=? AND c.restricted=1
+            ORDER BY c.checkin_date DESC, q.id
+        """, [user["id"]])
+    return rows
+
 @app.post("/api/daily/checkins")
 async def upsert_daily_checkins(request: Request, user=Depends(get_current_user)):
     data = await request.json()
-    date = (data.get("date") or "").strip()
+    date = (data.get("date") or _ts()).strip()
     answers = data.get("answers") or []
     if not date:
         return {"ok": False, "error": "Date required"}
     async with _DB() as db:
         for item in answers:
             qid = int(item.get("question_id") or 0)
-            answer = "yes" if str(item.get("answer") or "").lower() == "yes" else "no"
+            answer_raw = item.get("answer", "yes").lower()
+            # Support "right", "wrong", "yes", "no" as answers
+            if answer_raw in ["right", "yes"]:
+                answer = "right"
+            elif answer_raw in ["wrong", "no"]:
+                answer = "wrong"
+            else:
+                answer = answer_raw
+            
+            restricted = bool(item.get("restricted", 0))
             if not qid:
                 continue
+            
             existing = await db.fetchone(
                 "SELECT id FROM daily_checkins WHERE user_id=? AND question_id=? AND checkin_date=?",
                 [user["id"], qid, date]
             )
             if existing:
                 await db.execute(
-                    "UPDATE daily_checkins SET answer=?, updated_at=? WHERE id=?",
-                    [answer, _ts(), existing["id"]]
+                    "UPDATE daily_checkins SET answer=?, restricted=?, updated_at=? WHERE id=?",
+                    [answer, 1 if restricted else 0, _ts(), existing["id"]]
                 )
             else:
                 await db.execute(
-                    "INSERT INTO daily_checkins (user_id, question_id, checkin_date, answer) VALUES (?,?,?,?)",
-                    [user["id"], qid, date, answer]
+                    "INSERT INTO daily_checkins (user_id, question_id, checkin_date, answer, restricted) VALUES (?,?,?,?,?)",
+                    [user["id"], qid, date, answer, 1 if restricted else 0]
                 )
         await db.commit()
     return {"ok": True}
+
+@app.patch("/api/daily/checkins/{checkin_id}/toggle-restrict")
+async def toggle_daily_restriction(checkin_id: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    restricted = bool(data.get("restricted", False))
+    async with _DB() as db:
+        row = await db.fetchone("SELECT id, question_id FROM daily_checkins WHERE id=? AND user_id=?", [checkin_id, user["id"]])
+        if not row:
+            return {"ok": False, "error": "Checkin not found"}
+        await db.execute(
+            "UPDATE daily_checkins SET restricted=? WHERE id=?",
+            [1 if restricted else 0, checkin_id]
+        )
+        await db.commit()
+    await audit_log(user["id"], "daily_restriction_toggle", f"checkin_id={checkin_id}, restricted={restricted}")
+    return {"ok": True}
+
+@app.patch("/api/daily/checkins/{checkin_id}/toggle-answer")
+async def toggle_daily_answer(checkin_id: int, request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    answer_raw = (data.get("answer") or "right").lower()
+    if answer_raw in ["right", "yes"]:
+        answer = "right"
+    elif answer_raw in ["wrong", "no"]:
+        answer = "wrong"
+    else:
+        answer = answer_raw
+    
+    async with _DB() as db:
+        row = await db.fetchone("SELECT id, question_id FROM daily_checkins WHERE id=? AND user_id=?", [checkin_id, user["id"]])
+        if not row:
+            return {"ok": False, "error": "Checkin not found"}
+        await db.execute(
+            "UPDATE daily_checkins SET answer=?, updated_at=? WHERE id=?",
+            [answer, _ts(), checkin_id]
+        )
+        await db.commit()
+    await audit_log(user["id"], "daily_answer_toggle", f"checkin_id={checkin_id}, answer={answer}")
+    return {"ok": True, "answer": answer}
+
+@app.post("/api/daily/restrict")
+async def restrict_recent_answers(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    days = max(1, min(int(data.get("days", 7)), 30))  # Default 7 days, max 30
+    answer_type = data.get("answer_type", "right")  # "right" or "wrong"
+    
+    async with _DB() as db:
+        # Get checkins from the specified period
+        rows = await db.fetchall("""
+            SELECT c.id, c.answer, c.checkin_date
+            FROM daily_checkins c
+            JOIN daily_questions q ON c.question_id=q.id
+            WHERE c.user_id=? AND c.answer=?
+              AND c.restricted=0
+              AND c.checkin_date >= date('now', ?)
+              AND q.user_id=?
+        """, [user["id"], answer_type, f"-{days} days", user["id"]])
+        
+        # Update each checkin as restricted
+        restricted_count = 0
+        for row in rows:
+            await db.execute(
+                "UPDATE daily_checkins SET restricted=1 WHERE id=?",
+                [row["id"]]
+            )
+            restricted_count += 1
+        
+        await db.commit()
+    await audit_log(user["id"], "daily_restrict_recent", f"days={days}, answer_type={answer_type}, count={restricted_count}")
+    return {"ok": True, "restricted_count": restricted_count, "period_days": days, "answer_type": answer_type}
 
 @app.delete("/api/notes/{note_id}")
 async def delete_note(note_id: int, user=Depends(get_current_user)):

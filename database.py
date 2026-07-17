@@ -323,7 +323,7 @@ async def init_db():
         # Daily follow-up tables are created above; add missing columns if older installs need them.
         for table, cols in [
             ("daily_questions", [("active", "INTEGER DEFAULT 1"), ("start_date", "TEXT DEFAULT ''"), ("updated_at", "TIMESTAMP"), ("schedule_type", "TEXT DEFAULT 'daily'"), ("weekday", "INTEGER DEFAULT 0")]),
-            ("daily_checkins", [("answer", "TEXT DEFAULT 'yes'"), ("updated_at", "TIMESTAMP")]),
+            ("daily_checkins", [("answer", "TEXT DEFAULT 'yes'"), ("restricted", "INTEGER DEFAULT 0"), ("updated_at", "TIMESTAMP")]),
         ]:
             for col, typ in cols:
                 try:
@@ -331,8 +331,8 @@ async def init_db():
                         await db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {typ}")
                     else:
                         await db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
-                except:
-                    pass
+                except Exception as e:
+                    print(f"Migration warning: Could not add column {col} to {table} table: {e}")
 
         # Migrate vault: TOTP fields and authenticator: vault_id
         vault_new_cols = [
