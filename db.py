@@ -85,13 +85,21 @@ class _DB:
 
     async def connect(self):
         if DRIVER == "sqlite":
-            self._conn = await aiosqlite.connect(SQLITE_PATH)
-            self._conn.row_factory = sqlite3.Row
+            try:
+                self._conn = await aiosqlite.connect(SQLITE_PATH)
+                self._conn.row_factory = sqlite3.Row
+            except Exception as e:
+                print(f"[DB] SQLite connection error: {e}")
+                raise
         else:
-            pool = await get_pool()
-            self._conn = await pool.acquire()
-            if DRIVER == "mysql":
-                self._cursor = await self._conn.cursor()
+            try:
+                pool = await get_pool()
+                self._conn = await pool.acquire()
+                if DRIVER == "mysql":
+                    self._cursor = await self._conn.cursor()
+            except Exception as e:
+                print(f"[DB] {DRIVER} connection error: {e}")
+                raise
         return self
 
     async def close(self):
@@ -118,13 +126,17 @@ class _DB:
         sql = _convert_placeholders(sql)
         if params is None:
             params = []
-        if DRIVER == "mysql":
-            await self._cursor.execute(sql, params)
-            return self._cursor
-        elif DRIVER == "postgres":
-            return await self._conn.execute(sql, *_pg_params(params))
-        else:
-            return await self._conn.execute(sql, params)
+        try:
+            if DRIVER == "mysql":
+                await self._cursor.execute(sql, params)
+                return self._cursor
+            elif DRIVER == "postgres":
+                return await self._conn.execute(sql, *_pg_params(params))
+            else:
+                return await self._conn.execute(sql, params)
+        except Exception as e:
+            print(f"[DB] Execute error: {e}\nSQL: {sql}\nParams: {params}")
+            raise
 
     async def executemany(self, sql: str, params_list: list):
         sql = _convert_placeholders(sql)
@@ -144,29 +156,37 @@ class _DB:
     async def fetchone(self, sql: str, params: list = None):
         if params is None:
             params = []
-        if DRIVER == "mysql":
-            await self.execute(sql, params)
-            row = await self._cursor.fetchone()
-            return dict(row) if row else None
-        elif DRIVER == "postgres":
-            row = await self._conn.fetchrow(_convert_placeholders(sql), *_pg_params(params))
-            return dict(row) if row else None
-        else:
-            async with self._conn.execute(sql, params) as cur:
-                row = await cur.fetchone()
-            return dict(row) if row else None
+        try:
+            if DRIVER == "mysql":
+                await self.execute(sql, params)
+                row = await self._cursor.fetchone()
+                return dict(row) if row else None
+            elif DRIVER == "postgres":
+                row = await self._conn.fetchrow(_convert_placeholders(sql), *_pg_params(params))
+                return dict(row) if row else None
+            else:
+                async with self._conn.execute(sql, params) as cur:
+                    row = await cur.fetchone()
+                return dict(row) if row else None
+        except Exception as e:
+            print(f"[DB] Fetchone error: {e}\nSQL: {sql}\nParams: {params}")
+            raise
 
     async def fetchall(self, sql: str, params: list = None):
         if params is None:
             params = []
-        if DRIVER == "mysql":
-            await self.execute(sql, params)
-            rows = await self._cursor.fetchall()
-            return [dict(r) for r in rows]
-        elif DRIVER == "postgres":
-            rows = await self._conn.fetch(_convert_placeholders(sql), *_pg_params(params))
-            return [dict(r) for r in rows]
-        else:
-            async with self._conn.execute(sql, params) as cur:
-                rows = await cur.fetchall()
-            return [dict(r) for r in rows]
+        try:
+            if DRIVER == "mysql":
+                await self.execute(sql, params)
+                rows = await self._cursor.fetchall()
+                return [dict(r) for r in rows]
+            elif DRIVER == "postgres":
+                rows = await self._conn.fetch(_convert_placeholders(sql), *_pg_params(params))
+                return [dict(r) for r in rows]
+            else:
+                async with self._conn.execute(sql, params) as cur:
+                    rows = await cur.fetchall()
+                return [dict(r) for r in rows]
+        except Exception as e:
+            print(f"[DB] Fetchall error: {e}\nSQL: {sql}\nParams: {params}")
+            raise

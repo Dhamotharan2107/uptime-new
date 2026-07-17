@@ -4,25 +4,34 @@ from auth import hash_password
 PK = "INTEGER PRIMARY KEY AUTOINCREMENT" if DRIVER == "sqlite" else "SERIAL PRIMARY KEY"
 
 async def init_db():
+    print(f"[DB] Initializing database with driver: {DRIVER}")
     async with _DB() as db:
         if DRIVER == "mysql":
-            await db.execute("SET SESSION sql_mode = ''")
-        await db.execute(f"""
-            CREATE TABLE IF NOT EXISTS users (
-                id {PK},
-                username TEXT UNIQUE NOT NULL,
-                email TEXT UNIQUE NOT NULL,
-                password TEXT NOT NULL,
-                telegram_chat_id TEXT DEFAULT '',
-                vault_key TEXT DEFAULT '',
-                master_pin_hash TEXT DEFAULT '',
-                master_pin_salt TEXT DEFAULT '',
-                pin_enabled INTEGER DEFAULT 0,
-                pin_timeout_minutes INTEGER DEFAULT 5,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                disabled INTEGER DEFAULT 0
-            )
-        """)
+            try:
+                await db.execute("SET SESSION sql_mode = ''")
+            except Exception as e:
+                print(f"[DB] Warning: Could not set sql_mode: {e}")
+        try:
+            await db.execute(f"""
+                CREATE TABLE IF NOT EXISTS users (
+                    id {PK},
+                    username TEXT UNIQUE NOT NULL,
+                    email TEXT UNIQUE NOT NULL,
+                    password TEXT NOT NULL,
+                    telegram_chat_id TEXT DEFAULT '',
+                    vault_key TEXT DEFAULT '',
+                    master_pin_hash TEXT DEFAULT '',
+                    master_pin_salt TEXT DEFAULT '',
+                    pin_enabled INTEGER DEFAULT 0,
+                    pin_timeout_minutes INTEGER DEFAULT 5,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    disabled INTEGER DEFAULT 0
+                )
+            """)
+            print("[DB] Users table created or already exists")
+        except Exception as e:
+            print(f"[DB] Error creating users table: {e}")
+            raise
         await db.execute(f"""
             CREATE TABLE IF NOT EXISTS monitors (
                 id {PK},
@@ -308,8 +317,8 @@ async def init_db():
                     await db.execute(f"ALTER TABLE notes ADD COLUMN IF NOT EXISTS {col} {typ}")
                 else:
                     await db.execute(f"ALTER TABLE notes ADD COLUMN {col} {typ}")
-            except:
-                pass
+            except Exception as e:
+                print(f"Migration warning: Could not add column {col} to notes table: {e}")
 
         # Daily follow-up tables are created above; add missing columns if older installs need them.
         for table, cols in [

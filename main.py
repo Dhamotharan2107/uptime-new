@@ -47,6 +47,24 @@ async def startup():
     asyncio.create_task(backup_worker())
     asyncio.create_task(dark_web_worker())
 
+@app.get("/api/health")
+async def health_check():
+    try:
+        async with _DB() as db:
+            result = await db.fetchone("SELECT COUNT(*) as count FROM users")
+        return {
+            "status": "healthy",
+            "driver": DRIVER,
+            "database": "uptime.db" if DRIVER == "sqlite" else "postgresql",
+            "users_count": result["count"] if result else 0
+        }
+    except Exception as e:
+        return {
+            "status": "unhealthy",
+            "error": str(e),
+            "driver": DRIVER
+        }
+
 @app.get("/api/me")
 async def get_me(user=Depends(get_current_user)):
     return {"username": user.get("username"), "email": user.get("email"), "avatar": user.get("avatar", "")}
@@ -240,17 +258,29 @@ async def login(request: Request):
     honeypot = data.get("honeypot") or ""
     if honeypot:
         return {"ok": False, "error": "Request blocked"}
-    async with _DB() as db:
-        user = await db.fetchone("SELECT * FROM users WHERE username=? OR email=?", [username, username])
-    if not user or not verify_password(password, user["password"]):
-        return {"ok": False, "error": "Invalid credentials"}
-    if user.get("disabled"):
-        return {"ok": False, "error": "Account disabled"}
-    token = create_token(user["id"], user["username"])
-    resp = Response(content='{"ok":true}', media_type="application/json")
-    resp.set_cookie("token", token, httponly=True, max_age=604800)
-    await audit_log(user["id"], "login", f"username={username}")
-    return resp
+    if not username or not password:
+        return {"ok": False, "error": "Username and password required"}
+    try:
+        async with _DB() as db:
+            user = await db.fetchone("SELECT * FROM users WHERE username=? OR email=?", [username, username])
+        if not user:
+            print(f"[LOGIN] User not found: {username}")
+            return {"ok": False, "error": "Invalid credentials"}
+        if not verify_password(password, user["password"]):
+            print(f"[LOGIN] Invalid password for user: {username}")
+            return {"ok": False, "error": "Invalid credentials"}
+        if user.get("disabled"):
+            print(f"[LOGIN] Account disabled for user: {username}")
+            return {"ok": False, "error": "Account disabled"}
+        token = create_token(user["id"], user["username"])
+        resp = Response(content='{"ok":true}', media_type="application/json")
+        resp.set_cookie("token", token, httponly=True, max_age=604800)
+        await audit_log(user["id"], "login", f"username={username}")
+        print(f"[LOGIN] Successful login for user: {username}")
+        return resp
+    except Exception as e:
+        print(f"[LOGIN] Error during login: {e}")
+        return {"ok": False, "error": f"Login failed: {str(e)}"}
 
 @app.get("/logout")
 async def logout(request: Request):
@@ -971,10 +1001,12 @@ async def note_reminder_worker():
         await asyncio.sleep(30)
 
 async def backup_worker():
+    await asyncio.sleep(10)  # Wait 10s before first backup
     while True:
         try:
-            from backup import backup_to_b2
-            result = backup_to_b2()
+            # Run backup in a thread pool to avoid blocking
+            loop = asyncio.get_running_loop()
+            result = await loop.run_in_executor(None, backup_to_b2)
             if result.get("ok"):
                 print(f"[backup] uploaded: {result['path']} ({result['bytes']} bytes)")
             else:
@@ -1170,6 +1202,7 @@ async def hibp_status(user=Depends(get_current_user)):
         return {"has_key": bool(row.get("hibp_api_key")), "last_scan": row.get("last_hibp_scan")}
 
 async def dark_web_worker():
+    await asyncio.sleep(30)  # Wait 30s before first scan
     while True:
         try:
             async with _DB() as db:
