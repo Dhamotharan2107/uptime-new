@@ -993,10 +993,13 @@ async def upsert_daily_checkins(request: Request, user=Depends(get_current_user)
 async def toggle_daily_restriction(checkin_id: int, request: Request, user=Depends(get_current_user)):
     data = await request.json()
     restricted = bool(data.get("restricted", False))
+    
     async with _DB() as db:
-        row = await db.fetchone("SELECT id, question_id FROM daily_checkins WHERE id=? AND user_id=?", [checkin_id, user["id"]])
+        row = await db.fetchone("SELECT question_id FROM daily_checkins WHERE id=? AND user_id=?", [checkin_id, user["id"]])
         if not row:
             return {"ok": False, "error": "Checkin not found"}
+        question_id = row["question_id"]
+        
         await db.execute(
             "UPDATE daily_checkins SET restricted=? WHERE id=?",
             [1 if restricted else 0, checkin_id]
@@ -1017,16 +1020,30 @@ async def toggle_daily_answer(checkin_id: int, request: Request, user=Depends(ge
         answer = answer_raw
     
     async with _DB() as db:
-        row = await db.fetchone("SELECT id, question_id FROM daily_checkins WHERE id=? AND user_id=?", [checkin_id, user["id"]])
+        row = await db.fetchone("SELECT question_id FROM daily_checkins WHERE id=? AND user_id=?", [checkin_id, user["id"]])
         if not row:
             return {"ok": False, "error": "Checkin not found"}
+        question_id = row["question_id"]
+        
+        # Get current answer to determine what to change to
+        current = await db.fetchone("SELECT answer FROM daily_checkins WHERE id=?", [checkin_id])
+        current_answer = current["answer"] if current else "right"
+        
+        # Toggle: if current is right, change to wrong, and vice versa
+        if current_answer == "right":
+            new_answer = "wrong"
+        elif current_answer == "wrong":
+            new_answer = "right"
+        else:
+            new_answer = "right"  # Default to right
+        
         await db.execute(
             "UPDATE daily_checkins SET answer=?, updated_at=? WHERE id=?",
-            [answer, _ts(), checkin_id]
+            [new_answer, _ts(), checkin_id]
         )
         await db.commit()
-    await audit_log(user["id"], "daily_answer_toggle", f"checkin_id={checkin_id}, answer={answer}")
-    return {"ok": True, "answer": answer}
+    await audit_log(user["id"], "daily_answer_toggle", f"checkin_id={checkin_id}, answer={new_answer}")
+    return {"ok": True, "answer": new_answer}
 
 @app.post("/api/daily/restrict")
 async def restrict_recent_answers(request: Request, user=Depends(get_current_user)):
