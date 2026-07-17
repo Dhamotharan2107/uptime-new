@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, X, Lock, Unlock, Check, X as XIcon, TrendingDown } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 
 type Question = {
@@ -11,15 +11,21 @@ type Question = {
   start_date?: string;
 };
 
-type DayRow = {
+type Checkin = {
   question_id: number;
-  question: string;
-  active?: number;
-  schedule_type?: 'daily' | 'weekly' | 'specific';
-  weekday?: number;
-  start_date?: string;
-  checkin_id?: number;
-  answer?: string;
+  question?: string;
+  checkin_date?: string;
+  answer?: 'right' | 'wrong';
+  restricted?: number;
+  id?: number;
+};
+
+type Restriction = {
+  question_id: number;
+  question?: string;
+  checkin_date?: string;
+  answer?: 'right' | 'wrong';
+  restricted: number;
 };
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -56,9 +62,16 @@ function isQuestionActiveOnDate(q: Question, dateStr: string) {
   return true;
 }
 
+function getAuthCookie() {
+  const cookies = document.cookie.split(';');
+  const authCookie = cookies.find(c => c.trim().startsWith('token='));
+  return authCookie ? authCookie.split('=')[1] : '';
+}
+
 export default function Daily() {
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [rows, setRows] = useState<DayRow[]>([]);
+  const [checkins, setCheckins] = useState<Checkin[]>([]);
+  const [restrictions, setRestrictions] = useState<Restriction[]>([]);
   const [month, setMonth] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -72,15 +85,26 @@ export default function Daily() {
   const [weekday, setWeekday] = useState(1);
   const [questionStartDate, setQuestionStartDate] = useState(() => isoDate(new Date()));
 
-  const byId = useMemo(() => new Map(rows.map(r => [r.question_id, r])), [rows]);
+  const byId = useMemo(() => new Map(checkins.map(r => [r.question_id, r])), [checkins]);
 
   const load = async (date = selected) => {
-    const [qRes, cRes] = await Promise.all([
-      fetch('/api/daily/questions'),
-      fetch(`/api/daily/checkins?date=${encodeURIComponent(date)}`),
+    const token = getAuthCookie();
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const [qRes, cRes, rRes] = await Promise.all([
+      fetch('/api/daily/questions', { headers }),
+      fetch(`/api/daily/checkins?date=${encodeURIComponent(date)}`, { headers }),
+      fetch('/api/daily/restrictions', { headers }),
     ]);
+
     if (qRes.ok) setQuestions(await qRes.json());
-    if (cRes.ok) setRows(await cRes.json());
+    if (cRes.ok) setCheckins(await cRes.json());
+    if (rRes.ok) setRestrictions(await rRes.json());
   };
 
   useEffect(() => { load(); }, []);
@@ -123,29 +147,95 @@ export default function Daily() {
   };
 
   const saveQuestion = async () => {
+    const token = getAuthCookie();
     const payload = { question: questionText.trim(), schedule_type: scheduleType, weekday, start_date: questionStartDate };
     if (!payload.question) return;
     const url = editingQuestion ? `/api/daily/questions/${editingQuestion.id}` : '/api/daily/questions';
     const method = editingQuestion ? 'PUT' : 'POST';
     await fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
       body: JSON.stringify(payload),
     });
     setShowQuestionModal(false);
     await load(selected);
   };
 
+  const toggleAnswer = async (checkinId: number, answer: 'right' | 'wrong') => {
+    const token = getAuthCookie();
+    const payload = { answer };
+
+    await fetch(`/api/daily/checkins/${checkinId}/toggle-answer`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    await load(selected);
+  };
+
+  const toggleRestriction = async (checkinId: number, restricted: boolean) => {
+    const token = getAuthCookie();
+    const payload = { restricted };
+
+    await fetch(`/api/daily/checkins/${checkinId}/toggle-restrict`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    await load(selected);
+  };
+
+  const bulkRestrict = async (days: number, answerType: 'right' | 'wrong') => {
+    const token = getAuthCookie();
+    const payload = { days, answer_type: answerType };
+
+    const resp = await fetch('/api/daily/restrict', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (resp.ok) {
+      alert(`Successfully restricted ${days} days of ${answerType} answers`);
+      await load(selected);
+    } else {
+      alert('Failed to restrict answers');
+    }
+  };
+
   const saveDay = async () => {
+    const token = getAuthCookie();
+    const answers = questionsForSelectedDay.map(q => {
+      const checkin = byId.get(q.id);
+      const currentAnswer = checkin?.answer || 'right';
+      return {
+        question_id: q.id,
+        answer: currentAnswer,
+        restricted: checkin?.restricted === 1,
+      };
+    });
+
     await fetch('/api/daily/checkins', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
       body: JSON.stringify({
         date: selected,
-        answers: questionsForSelectedDay.map(q => ({
-          question_id: q.id,
-          answer: (document.querySelector(`input[name="q-${q.id}"]:checked`) as HTMLInputElement)?.value || 'yes',
-        })),
+        answers,
       }),
     });
     await load(selected);
@@ -162,7 +252,7 @@ export default function Daily() {
       <div className="px-5 pt-12 md:pt-8 pb-3 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-black tracking-tight">Daily Follow</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">Click a day to check in. Add questions from the top.</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Click a day to check in. Add questions from the top. Use right/wrong for answers.</p>
         </div>
         <button onClick={openAddQuestion} className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
           <Plus size={18} />
@@ -232,7 +322,7 @@ export default function Daily() {
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Daily check-in</div>
                 <h3 className="mt-1 text-lg font-black text-foreground">{displayDate(selected)}</h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">Tap checkmark or X for each question, then save.</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Tap Right or Wrong to answer. Tap lock icon to restrict.</p>
               </div>
               <div className="flex items-center gap-2">
                 <button className={btnIcon} onClick={openAddQuestion}><Plus size={16} /></button>
@@ -246,28 +336,55 @@ export default function Daily() {
                   No questions scheduled for this day.
                 </div>
               ) : questionsForSelectedDay.map((q) => {
-                const row = byId.get(q.id);
-                const value = (row?.answer || 'yes').toLowerCase();
+                const checkin = byId.get(q.id);
+                const value = (checkin?.answer || 'right').toLowerCase();
+                const isRestricted = checkin?.restricted === 1;
+
                 return (
-                  <div key={q.id} className="rounded-2xl border border-border bg-secondary/30 p-3 sm:p-4">
+                  <div key={q.id} className={`rounded-2xl border border-border bg-secondary/30 p-3 sm:p-4 ${isRestricted ? 'border-primary/30' : ''}`}>
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                       <button className="text-left text-sm font-semibold text-foreground hover:text-primary transition-colors" onClick={() => openEditQuestion(q)}>
                         {q.question}
                       </button>
-                      <span className="rounded-full border border-border bg-background/40 px-2.5 py-1 text-[10px] font-medium text-muted-foreground">
-                        {labelForQuestion(q)}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full border border-border bg-background/40 px-2.5 py-1 text-[10px] font-medium text-muted-foreground">
+                          {labelForQuestion(q)}
+                        </span>
+                        <button
+                          className={`p-1 rounded-lg transition-colors ${isRestricted ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                          onClick={() => toggleRestriction(checkin?.id || q.id, !isRestricted)}
+                          title={isRestricted ? "Unrestrict" : "Restrict"}
+                        >
+                          {isRestricted ? <Lock size={16} /> : <Unlock size={16} />}
+                        </button>
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${value === 'yes' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
-                        <input type="radio" name={`q-${q.id}`} value="yes" defaultChecked={value === 'yes'} className="sr-only" />
-                        <span className="text-lg">✓</span>
-                      </label>
-                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${value === 'no' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
-                        <input type="radio" name={`q-${q.id}`} value="no" defaultChecked={value === 'no'} className="sr-only" />
-                        <span className="text-lg">✕</span>
-                      </label>
+                      <button
+                        onClick={() => toggleAnswer(checkin?.id || q.id, 'right')}
+                        className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-4 py-3 text-sm font-semibold transition-all ${
+                          value === 'right' ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <Check size={20} />
+                        <span>Right</span>
+                      </button>
+                      <button
+                        onClick={() => toggleAnswer(checkin?.id || q.id, 'wrong')}
+                        className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-4 py-3 text-sm font-semibold transition-all ${
+                          value === 'wrong' ? 'border-red-500 bg-red-500/10 text-red-500' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <XIcon size={20} />
+                        <span>Wrong</span>
+                      </button>
                     </div>
+                    {isRestricted && (
+                      <div className="mt-2 flex items-center gap-1 text-[10px] text-primary">
+                        <Lock size={12} />
+                        <span>Restricted</span>
+                      </div>
+                    )}
                   </div>
                 );
               })}
