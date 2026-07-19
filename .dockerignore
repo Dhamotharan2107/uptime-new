@@ -8,6 +8,7 @@ __pycache__/
 *.save
 *.log
 *.txt
+!requirements.txt
 pytest_cache/
 .mypy_cache/
 .ruff_cache/
