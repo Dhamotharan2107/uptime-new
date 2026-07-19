@@ -1,2 +1,8 @@
-build error
-Job failed with exit code: 1. Reason: {"total":3,"completed":3,"user_total":0,"user_cached":0,"user_completed":0,"user_cacheable":0,"from":0,"miss":0,"client_duration_ms":396}
+runtime error
+Exit code: 127. Reason: /bin/sh: 1: [sh,: not found
+Container logs:
+
+===== Application Startup at 2026-07-19 08:33:21 =====
+
+/bin/sh: 1: [sh,: not found
+/bin/sh: 1: [sh,: not found
