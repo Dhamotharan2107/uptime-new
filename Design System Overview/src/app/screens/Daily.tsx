@@ -71,6 +71,7 @@ export default function Daily() {
   const [scheduleType, setScheduleType] = useState<'daily' | 'weekly' | 'specific'>('daily');
   const [weekday, setWeekday] = useState(1);
   const [questionStartDate, setQuestionStartDate] = useState(() => isoDate(new Date()));
+  const [answers, setAnswers] = useState<Record<number, string>>({});
 
   const byId = useMemo(() => new Map(rows.map(r => [r.question_id, r])), [rows]);
 
@@ -80,7 +81,13 @@ export default function Daily() {
       fetch(`/api/daily/checkins?date=${encodeURIComponent(date)}`),
     ]);
     if (qRes.ok) setQuestions(await qRes.json());
-    if (cRes.ok) setRows(await cRes.json());
+    if (cRes.ok) {
+      const data = await cRes.json() as DayRow[];
+      setRows(data);
+      const map: Record<number, string> = {};
+      for (const r of data) map[r.question_id] = r.answer || 'yes';
+      setAnswers(map);
+    }
   };
 
   useEffect(() => { load(); }, []);
@@ -144,7 +151,7 @@ export default function Daily() {
         date: selected,
         answers: questionsForSelectedDay.map(q => ({
           question_id: q.id,
-          answer: (document.querySelector(`input[name="q-${q.id}"]:checked`) as HTMLInputElement)?.value || 'yes',
+          answer: answers[q.id] || 'yes',
         })),
       }),
     });
@@ -246,8 +253,7 @@ export default function Daily() {
                   No questions scheduled for this day.
                 </div>
               ) : questionsForSelectedDay.map((q) => {
-                const row = byId.get(q.id);
-                const value = (row?.answer || 'yes').toLowerCase();
+                const cur = answers[q.id] || 'yes';
                 return (
                   <div key={q.id} className="rounded-2xl border border-border bg-secondary/30 p-3 sm:p-4">
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -259,13 +265,13 @@ export default function Daily() {
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${value === 'yes' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
-                        <input type="radio" name={`q-${q.id}`} value="yes" defaultChecked={value === 'yes'} className="sr-only" />
-                        <span className="text-lg">Γ£ô</span>
+                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${cur === 'yes' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
+                        <input type="radio" name={`q-${q.id}`} value="yes" checked={cur === 'yes'} onChange={() => setAnswers(p => ({ ...p, [q.id]: 'yes' }))} className="sr-only" />
+                        <span className="text-lg">✓</span>
                       </label>
-                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${value === 'no' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
-                        <input type="radio" name={`q-${q.id}`} value="no" defaultChecked={value === 'no'} className="sr-only" />
-                        <span className="text-lg">Γ£ò</span>
+                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${cur === 'no' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
+                        <input type="radio" name={`q-${q.id}`} value="no" checked={cur === 'no'} onChange={() => setAnswers(p => ({ ...p, [q.id]: 'no' }))} className="sr-only" />
+                        <span className="text-lg">✗</span>
                       </label>
                     </div>
                   </div>
