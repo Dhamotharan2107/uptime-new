@@ -144,7 +144,7 @@ export default function Daily() {
   };
 
   const saveDay = async () => {
-    await fetch('/api/daily/checkins', {
+    const res = await fetch('/api/daily/checkins', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -155,8 +155,10 @@ export default function Daily() {
         })),
       }),
     });
-    await load(selected);
-    setShowDayModal(false);
+    if (res.ok) {
+      await load(selected);
+      setShowDayModal(false);
+    }
   };
 
   const inputCls = 'w-full rounded-xl border border-border bg-secondary px-3.5 py-3 text-sm text-foreground outline-none focus:border-primary/40 transition-colors';
@@ -265,14 +267,18 @@ export default function Daily() {
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${cur === 'yes' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
-                        <input type="radio" name={`q-${q.id}`} value="yes" checked={cur === 'yes'} onChange={() => setAnswers(p => ({ ...p, [q.id]: 'yes' }))} className="sr-only" />
+                      <button
+                        className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${cur === 'yes' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}
+                        onClick={() => setAnswers(p => ({ ...p, [q.id]: 'yes' }))}
+                      >
                         <span className="text-lg">✓</span>
-                      </label>
-                      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${cur === 'no' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}>
-                        <input type="radio" name={`q-${q.id}`} value="no" checked={cur === 'no'} onChange={() => setAnswers(p => ({ ...p, [q.id]: 'no' }))} className="sr-only" />
+                      </button>
+                      <button
+                        className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${cur === 'no' ? 'border-border bg-secondary text-foreground' : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}`}
+                        onClick={() => setAnswers(p => ({ ...p, [q.id]: 'no' }))}
+                      >
                         <span className="text-lg">✗</span>
-                      </label>
+                      </button>
                     </div>
                   </div>
                 );
