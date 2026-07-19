@@ -1,3 +1,11 @@
+FROM node:20-slim as frontend-builder
+
+WORKDIR /app/frontend
+COPY ["Design System Overview/package.json", "Design System Overview/package-lock.json", "./"]
+RUN npm ci
+COPY ["Design System Overview/", "./"]
+RUN npm run build
+
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -18,6 +26,10 @@ COPY bot.py .
 COPY backup.py .
 COPY captcha.py .
 COPY static ./static
+
+# Copy built frontend from builder stage
+COPY --from=frontend-builder /app/frontend/dist /frontend-dist
+RUN mkdir -p "Design System Overview" && cp -r /frontend-dist "Design System Overview/dist" && rm -rf /frontend-dist
 
 # Set proper permissions
 RUN mkdir -p static && chmod -R 755 static
