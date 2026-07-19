@@ -23,4 +23,4 @@ COPY static ./static
 RUN mkdir -p static && chmod -R 755 static
 
 EXPOSE 7860
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port \${PORT:-7860}"]
+CMD uvicorn main:app --host 0.0.0.0 --port ${PORT:-7860}
