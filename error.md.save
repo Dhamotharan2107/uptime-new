@@ -1,3 +1,49 @@
+
+ERROR:    Application startup failed. Exiting.
+INFO:     Started server process [7]
+INFO:     Waiting for application startup.
+[DB] Initializing database with driver: postgres
 [DB] postgres connection error: Your account or project has exceeded the compute time quota. Upgrade your plan to increase limits.
-[DB] postgres connection error: Your account or project has exceeded the compute time quota. Upgrade your plan to increase limits.
-Worker error: Your account or project has exceeded the compute time quota. Upgrade your plan to increase limits.
+ERROR:    Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 638, in lifespan
+    async with self.lifespan_context(app) as maybe_state:
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 258, in __aenter__
+    await self._router._startup()
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 6326, in _startup
+    await handler()
+  File "/app/main.py", line 41, in startup
+    await init_db()
+  File "/app/database.py", line 8, in init_db
+    async with _DB() as db:
+  File "/app/db.py", line 119, in __aenter__
+    await self.connect()
+  File "/app/db.py", line 96, in connect
+    pool = await get_pool()
+           ^^^^^^^^^^^^^^^^
+  File "/app/db.py", line 46, in get_pool
+    _pool = await asyncpg.create_pool(_url, ssl=_ssl_ctx)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/pool.py", line 439, in _async__init__
+    await self._initialize()
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/pool.py", line 466, in _initialize
+    await first_ch.connect()
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/pool.py", line 153, in connect
+    self._con = await self._pool._get_new_connection()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/pool.py", line 538, in _get_new_connection
+    con = await self._connect(
+          ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 2443, in connect
+    return await connect_utils._connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/connect_utils.py", line 1218, in _connect
+    conn = await _connect_addr(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/connect_utils.py", line 1050, in _connect_addr
+    return await __connect_addr(params, False, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/asyncpg/connect_utils.py", line 1102, in __connect_addr
+    await connected
+asyncpg.exceptions.InsufficientResourcesError: Your account or project has exceeded the compute time quota. Upgrade your plan to increase limits.
+
+ERROR:    Application startup failed. Exiting.
