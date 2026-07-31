@@ -1,49 +1,123 @@
 
-ERROR:    Application startup failed. Exiting.
-INFO:     Started server process [7]
 INFO:     Waiting for application startup.
-[DB] Initializing database with driver: postgres
-[DB] postgres connection error: Your account or project has exceeded the compute time quota. Upgrade your plan to increase limits.
-ERROR:    Traceback (most recent call last):
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 638, in lifespan
-    async with self.lifespan_context(app) as maybe_state:
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 258, in __aenter__
-    await self._router._startup()
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 6326, in _startup
-    await handler()
-  File "/app/main.py", line 41, in startup
-    await init_db()
-  File "/app/database.py", line 8, in init_db
-    async with _DB() as db:
-  File "/app/db.py", line 119, in __aenter__
-    await self.connect()
-  File "/app/db.py", line 96, in connect
-    pool = await get_pool()
-           ^^^^^^^^^^^^^^^^
-  File "/app/db.py", line 46, in get_pool
-    _pool = await asyncpg.create_pool(_url, ssl=_ssl_ctx)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/pool.py", line 439, in _async__init__
-    await self._initialize()
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/pool.py", line 466, in _initialize
-    await first_ch.connect()
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/pool.py", line 153, in connect
-    self._con = await self._pool._get_new_connection()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/pool.py", line 538, in _get_new_connection
-    con = await self._connect(
-          ^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connection.py", line 2443, in connect
-    return await connect_utils._connect(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connect_utils.py", line 1218, in _connect
-    conn = await _connect_addr(
-           ^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connect_utils.py", line 1050, in _connect_addr
-    return await __connect_addr(params, False, *args)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/asyncpg/connect_utils.py", line 1102, in __connect_addr
-    await connected
-asyncpg.exceptions.InsufficientResourcesError: Your account or project has exceeded the compute time quota. Upgrade your plan to increase limits.
-
-ERROR:    Application startup failed. Exiting.
+[DB] Initializing database with driver: sqlite
+[DB] Users table created or already exists
+[DB] Execute error: duplicate column name: ip
+SQL: ALTER TABLE servers ADD COLUMN ip TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: uptime
+SQL: ALTER TABLE servers ADD COLUMN uptime TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: load_avg
+SQL: ALTER TABLE servers ADD COLUMN load_avg TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: os_info
+SQL: ALTER TABLE servers ADD COLUMN os_info TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: docker_count
+SQL: ALTER TABLE servers ADD COLUMN docker_count INTEGER DEFAULT 0
+Params: []
+[DB] Execute error: duplicate column name: nginx_status
+SQL: ALTER TABLE servers ADD COLUMN nginx_status TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: db_mysql
+SQL: ALTER TABLE servers ADD COLUMN db_mysql TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: db_postgres
+SQL: ALTER TABLE servers ADD COLUMN db_postgres TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: db_redis
+SQL: ALTER TABLE servers ADD COLUMN db_redis TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: bw_rx
+SQL: ALTER TABLE servers ADD COLUMN bw_rx REAL DEFAULT 0
+Params: []
+[DB] Execute error: duplicate column name: bw_tx
+SQL: ALTER TABLE servers ADD COLUMN bw_tx REAL DEFAULT 0
+Params: []
+[DB] Execute error: duplicate column name: latency
+SQL: ALTER TABLE servers ADD COLUMN latency REAL DEFAULT 0
+Params: []
+[DB] Execute error: duplicate column name: disk_growth
+SQL: ALTER TABLE servers ADD COLUMN disk_growth REAL DEFAULT 0
+Params: []
+[DB] Execute error: duplicate column name: svc_count
+SQL: ALTER TABLE servers ADD COLUMN svc_count INTEGER DEFAULT 0
+Params: []
+[DB] Execute error: duplicate column name: proj_count
+SQL: ALTER TABLE servers ADD COLUMN proj_count INTEGER DEFAULT 0
+Params: []
+[DB] Execute error: duplicate column name: done
+SQL: ALTER TABLE notes ADD COLUMN done INTEGER DEFAULT 0
+Params: []
+Migration warning: Could not add column done to notes table: duplicate column name: done
+[DB] Execute error: duplicate column name: done_at
+SQL: ALTER TABLE notes ADD COLUMN done_at TIMESTAMP
+Params: []
+Migration warning: Could not add column done_at to notes table: duplicate column name: done_at
+[DB] Execute error: duplicate column name: active
+SQL: ALTER TABLE daily_questions ADD COLUMN active INTEGER DEFAULT 1
+Params: []
+Migration warning: Could not add column active to daily_questions table: duplicate column name: active
+[DB] Execute error: duplicate column name: start_date
+SQL: ALTER TABLE daily_questions ADD COLUMN start_date TEXT DEFAULT ''
+Params: []
+Migration warning: Could not add column start_date to daily_questions table: duplicate column name: start_date
+[DB] Execute error: duplicate column name: updated_at
+SQL: ALTER TABLE daily_questions ADD COLUMN updated_at TIMESTAMP
+Params: []
+Migration warning: Could not add column updated_at to daily_questions table: duplicate column name: updated_at
+[DB] Execute error: duplicate column name: answer
+SQL: ALTER TABLE daily_checkins ADD COLUMN answer TEXT DEFAULT 'yes'
+Params: []
+Migration warning: Could not add column answer to daily_checkins table: duplicate column name: answer
+[DB] Execute error: duplicate column name: updated_at
+SQL: ALTER TABLE daily_checkins ADD COLUMN updated_at TIMESTAMP
+Params: []
+Migration warning: Could not add column updated_at to daily_checkins table: duplicate column name: updated_at
+[DB] Execute error: duplicate column name: vault_key
+SQL: ALTER TABLE users ADD COLUMN vault_key TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: master_pin_hash
+SQL: ALTER TABLE users ADD COLUMN master_pin_hash TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: master_pin_salt
+SQL: ALTER TABLE users ADD COLUMN master_pin_salt TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: pin_enabled
+SQL: ALTER TABLE users ADD COLUMN pin_enabled INTEGER DEFAULT 0
+Params: []
+[DB] Execute error: duplicate column name: pin_timeout_minutes
+SQL: ALTER TABLE users ADD COLUMN pin_timeout_minutes INTEGER DEFAULT 5
+Params: []
+[DB] Execute error: duplicate column name: response_history
+SQL: ALTER TABLE monitors ADD COLUMN response_history TEXT DEFAULT '[]'
+Params: []
+[DB] Execute error: duplicate column name: tags
+SQL: ALTER TABLE monitors ADD COLUMN tags TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: category
+SQL: ALTER TABLE vault ADD COLUMN category TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: password_changed_at
+SQL: ALTER TABLE vault ADD COLUMN password_changed_at TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: favorite
+SQL: ALTER TABLE vault ADD COLUMN favorite INTEGER DEFAULT 0
+Params: []
+[DB] Execute error: duplicate column name: api_token
+SQL: ALTER TABLE vault ADD COLUMN api_token TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: secret_key
+SQL: ALTER TABLE vault ADD COLUMN secret_key TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: folder
+SQL: ALTER TABLE vault ADD COLUMN folder TEXT DEFAULT ''
+Params: []
+[DB] Execute error: duplicate column name: disabled
+SQL: ALTER TABLE users ADD COLUMN disabled INTEGER DEFAULT 0
+Params: []
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
+[backup] error: name 'backup_to_b2' is not defined
+Telegram bot @ running
