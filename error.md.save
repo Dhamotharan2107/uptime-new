@@ -1,4 +1,5 @@
 
+INFO:     Started server process [7]
 INFO:     Waiting for application startup.
 [DB] Initializing database with driver: sqlite
 [DB] Users table created or already exists
@@ -121,3 +122,8 @@ INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
 [backup] error: name 'backup_to_b2' is not defined
 Telegram bot @ running
+INFO:     10.16.17.73:15446 - "GET /?logs=container HTTP/1.1" 200 OK
+INFO:     10.16.21.144:15859 - "GET /?logs=container HTTP/1.1" 200 OK
+INFO:     10.16.33.111:15887 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     10.16.21.144:8607 - "GET /workbox-e4022e15.js HTTP/1.1" 200 OK
+ 
