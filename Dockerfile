@@ -11,6 +11,7 @@ FROM python:3.11-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV DB_DRIVER=sqlite
 
 # Install Python deps
 COPY requirements.txt .

@@ -38,6 +38,9 @@ if FRONTEND_ASSETS.exists():
 
 @app.on_event("startup")
 async def startup():
+    print("===== JWT SECRET KEY =====")
+    print(SECRET)
+    print("===========================")
     await init_db()
     asyncio.create_task(monitor_worker())
     asyncio.create_task(server_alert_worker())
