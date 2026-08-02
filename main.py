@@ -38,9 +38,13 @@ if FRONTEND_ASSETS.exists():
 
 @app.on_event("startup")
 async def startup():
-    print("===== JWT SECRET KEY =====")
-    print(SECRET)
-    print("===========================")
+    print("========== HF SPACE ENV VARS ==========")
+    for key in ["JWT_SECRET", "TELEGRAM_BOT_TOKEN", "B2_KEY_ID", "B2_APP_KEY", "B2_BUCKET",
+                "DB_DRIVER", "DATABASE_URL", "DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD",
+                "DB_NAME", "DB_SSL_CA", "WEBAUTHN_RP_ID", "WEBAUTHN_ORIGIN",
+                "GLM_API_URL", "GLM_API_KEY", "FRONTEND_DIST", "DB_PATH"]:
+        print(f"{key} = {os.getenv(key)}")
+    print("========== END ENV VARS ==========")
     await init_db()
     asyncio.create_task(monitor_worker())
     asyncio.create_task(server_alert_worker())
