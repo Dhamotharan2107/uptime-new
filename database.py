@@ -3,6 +3,33 @@ from auth import hash_password
 
 PK = "INTEGER PRIMARY KEY AUTOINCREMENT" if DRIVER == "sqlite" else "SERIAL PRIMARY KEY"
 
+async def _has_column(db, table, col):
+    try:
+        if DRIVER == "sqlite":
+            rows = await db.fetchall(f"PRAGMA table_info({table})")
+            return any(r.get("name") == col for r in rows)
+        elif DRIVER == "postgres":
+            row = await db.fetchone(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name=? AND column_name=?",
+                [table, col],
+            )
+            return row is not None
+        elif DRIVER == "mysql":
+            rows = await db.fetchall(f"SHOW COLUMNS FROM {table}")
+            return any(r.get("Field") == col for r in rows)
+    except Exception:
+        return False
+    return False
+
+async def _ensure_column(db, table, col, typ):
+    if await _has_column(db, table, col):
+        return
+    try:
+        await db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+    except Exception as e:
+        print(f"Migration warning: Could not add column {col} to {table} table: {e}")
+
 async def init_db():
     print(f"[DB] Initializing database with driver: {DRIVER}")
     async with _DB() as db:
@@ -305,20 +332,14 @@ async def init_db():
                 pass
         elif DRIVER == "sqlite":
             for col, typ in _server_new_cols:
-                try:
-                    await db.execute(f"ALTER TABLE servers ADD COLUMN {col} {typ}")
-                except:
-                    pass
+                await _ensure_column(db, "servers", col, typ)
 
         # Migrate notes: done / done_at
         for col, typ in [("done", "INTEGER DEFAULT 0"), ("done_at", "TIMESTAMP")]:
-            try:
-                if DRIVER == "postgres":
-                    await db.execute(f"ALTER TABLE notes ADD COLUMN IF NOT EXISTS {col} {typ}")
-                else:
-                    await db.execute(f"ALTER TABLE notes ADD COLUMN {col} {typ}")
-            except Exception as e:
-                print(f"Migration warning: Could not add column {col} to notes table: {e}")
+            if DRIVER == "postgres":
+                await _ensure_column(db, "notes", col, typ)
+            else:
+                await _ensure_column(db, "notes", col, typ)
 
         # Daily follow-up tables are created above; add missing columns if older installs need them.
         for table, cols in [
@@ -326,13 +347,7 @@ async def init_db():
             ("daily_checkins", [("answer", "TEXT DEFAULT 'yes'"), ("restricted", "INTEGER DEFAULT 0"), ("updated_at", "TIMESTAMP")]),
         ]:
             for col, typ in cols:
-                try:
-                    if DRIVER == "postgres":
-                        await db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {typ}")
-                    else:
-                        await db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
-                except Exception as e:
-                    print(f"Migration warning: Could not add column {col} to {table} table: {e}")
+                await _ensure_column(db, table, col, typ)
 
         # Migrate vault: TOTP fields and authenticator: vault_id
         vault_new_cols = [
@@ -340,30 +355,12 @@ async def init_db():
             ("totp_issuer", "TEXT DEFAULT ''"),
         ]
         for col, typ in vault_new_cols:
-            try:
-                if DRIVER == "postgres":
-                    await db.execute(f"ALTER TABLE vault ADD COLUMN IF NOT EXISTS {col} {typ}")
-                elif DRIVER == "sqlite":
-                    await db.execute(f"ALTER TABLE vault ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "vault", col, typ)
 
-        try:
-            if DRIVER == "postgres":
-                await db.execute("ALTER TABLE authenticator ADD COLUMN IF NOT EXISTS vault_id INTEGER DEFAULT 0")
-            elif DRIVER == "sqlite":
-                await db.execute("ALTER TABLE authenticator ADD COLUMN vault_id INTEGER DEFAULT 0")
-        except:
-            pass
+        await _ensure_column(db, "authenticator", "vault_id", "INTEGER DEFAULT 0")
 
         # Migrate users: webauthn_challenge for passkey flow
-        try:
-            if DRIVER == "postgres":
-                await db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS webauthn_challenge TEXT DEFAULT ''")
-            elif DRIVER == "sqlite":
-                await db.execute("ALTER TABLE users ADD COLUMN webauthn_challenge TEXT DEFAULT ''")
-        except:
-            pass
+        await _ensure_column(db, "users", "webauthn_challenge", "TEXT DEFAULT ''")
 
         # Create vault_history table for SQLite
         if DRIVER == "sqlite":
@@ -395,10 +392,7 @@ async def init_db():
 
         # Migrate users: avatar
         if DRIVER == "sqlite":
-            try:
-                await db.execute("ALTER TABLE users ADD COLUMN avatar TEXT DEFAULT ''")
-            except:
-                pass
+            await _ensure_column(db, "users", "avatar", "TEXT DEFAULT ''")
 
         # SQLite-only: add columns that may be missing from older schemas
         if DRIVER == "sqlite":
@@ -419,31 +413,19 @@ async def init_db():
             ]:
                 tbl = "vault" if col in ("category", "password_changed_at", "favorite", "api_token", "secret_key", "folder") else \
                        "monitors" if col in ("response_history", "tags") else "users"
-                try:
-                    await db.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typ}")
-                except:
-                    pass
+                await _ensure_column(db, tbl, col, typ)
 
         # ── Feature: Auto-lock timeout ──
         for col, typ in [("auto_lock_mobile", "INTEGER DEFAULT 60"), ("auto_lock_desktop", "INTEGER DEFAULT 300")]:
-            try:
-                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "users", col, typ)
 
         # ── Feature: Clipboard auto-clear ──
         for col, typ in [("clipboard_clear_secs", "INTEGER DEFAULT 30")]:
-            try:
-                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "users", col, typ)
 
         # ── Feature: Travel mode ──
         for col, typ in [("travel_mode", "INTEGER DEFAULT 0"), ("travel_mode_pin", "TEXT DEFAULT ''"), ("travel_mode_expiry", "TIMESTAMP"), ("hidden_vault_ids", "TEXT DEFAULT ''")]:
-            try:
-                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "users", col, typ)
 
         # ── Feature: Session management ──
         await db.execute(f"""
@@ -489,10 +471,7 @@ async def init_db():
             )
         """)
         for col, typ in [("hibp_api_key", "TEXT DEFAULT ''"), ("last_hibp_scan", "TIMESTAMP")]:
-            try:
-                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "users", col, typ)
 
         # ── Feature: Recovery codes vault ──
         await db.execute(f"""
@@ -510,38 +489,23 @@ async def init_db():
 
         # ── Feature: Duress / decoy vault ──
         for col, typ in [("duress_password", "TEXT DEFAULT ''"), ("decoy_vault_json", "TEXT DEFAULT '[]'")]:
-            try:
-                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "users", col, typ)
 
         # ── Feature: Screenshot prevention ──
         for col, typ in [("screenshot_prevent", "INTEGER DEFAULT 0"), ("blur_on_focus_loss", "INTEGER DEFAULT 0")]:
-            try:
-                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "users", col, typ)
 
         # ── Biometric enforcement ──
         for col, typ in [("biometric_required", "INTEGER DEFAULT 0"), ("biometric_for_copy", "INTEGER DEFAULT 0"), ("biometric_for_notes", "INTEGER DEFAULT 0"), ("biometric_available", "INTEGER DEFAULT 0"), ("fallback_pin", "TEXT DEFAULT ''")]:
-            try:
-                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "users", col, typ)
 
         # ── SMS 2FA tracking ──
         for col, typ in [("phone", "TEXT DEFAULT ''"), ("sms_2fa_accounts", "TEXT DEFAULT '[]'")]:
-            try:
-                await db.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "users", col, typ)
 
         # ── Share links max views ──
         for col, typ in [("max_views", "INTEGER DEFAULT 1"), ("view_count", "INTEGER DEFAULT 0")]:
-            try:
-                await db.execute(f"ALTER TABLE share_links ADD COLUMN {col} {typ}")
-            except:
-                pass
+            await _ensure_column(db, "share_links", col, typ)
 
         # ── Forgot password tokens ──
         if DRIVER == "sqlite":

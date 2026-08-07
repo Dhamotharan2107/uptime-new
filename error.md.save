@@ -1,6 +1,28 @@
+===== Application Startup at 2026-08-07 12:08:47 =====
 
-INFO:     Started server process [8]
+INFO:     Started server process [7]
 INFO:     Waiting for application startup.
+========== HF SPACE ENV VARS ==========
+JWT_SECRET = CHANGE_THIS_SECRET_KEY_2024
+TELEGRAM_BOT_TOKEN = 8615967875:AAHlQOjOX-RElvN2wwVfYYah-FQ6ALe-5EA
+B2_KEY_ID = 005dbb938abd9530000000002
+B2_APP_KEY = K005/kJ80tue1MVc0C3rFVN31T8bz/s
+B2_BUCKET = opentrack
+DB_DRIVER = postgres
+DATABASE_URL = postgresql://neondb_owner:npg_y4PIWp2gmluk@ep-quiet-king-aq2oo0qw.c-8.us-east-1.aws.neon.tech/neondb?sslmode=require
+DB_HOST = None
+DB_PORT = None
+DB_USER = None
+DB_PASSWORD = None
+DB_NAME = None
+DB_SSL_CA = None
+WEBAUTHN_RP_ID = None
+WEBAUTHN_ORIGIN = None
+GLM_API_URL = None
+GLM_API_KEY = None
+FRONTEND_DIST = None
+DB_PATH = None
+========== END ENV VARS ==========
 [DB] Initializing database with driver: sqlite
 [DB] Users table created or already exists
 [DB] Execute error: duplicate column name: ip
@@ -122,10 +144,9 @@ INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
 [backup] error: name 'backup_to_b2' is not defined
 Telegram bot @ running
-INFO:     10.16.15.52:37493 - "GET /?logs=build HTTP/1.1" 200 OK
-INFO:     10.16.16.45:1194 - "GET /sw.js HTTP/1.1" 200 OK
-INFO:     10.16.17.73:4652 - "GET /sw.js HTTP/1.1" 200 OK
-INFO:     10.16.15.52:61133 - "GET /?logs=container HTTP/1.1" 200 OK
-INFO:     10.16.6.96:62701 - "GET /?logs=container HTTP/1.1" 200 OK
-INFO:     10.16.6.96:62701 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     10.16.0.211:17445 - "GET / HTTP/1.1" 200 OK
+INFO:     10.16.45.25:25834 - "GET / HTTP/1.1" 200 OK
+INFO:     10.16.9.229:46402 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     10.16.9.229:22004 - "GET /workbox-e4022e15.js HTTP/1.1" 200 OK
+INFO:     10.16.9.229:46402 - "GET /sw.js HTTP/1.1" 200 OK
  

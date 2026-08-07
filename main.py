@@ -46,6 +46,9 @@ async def startup():
         print(f"{key} = {os.getenv(key)}")
     print("========== END ENV VARS ==========")
     await init_db()
+    if os.getenv("LOADDATA_ON_START", "1") == "1":
+        from loaddata import run_loaddata
+        asyncio.create_task(asyncio.to_thread(run_loaddata))
     asyncio.create_task(monitor_worker())
     asyncio.create_task(server_alert_worker())
     from bot import poll_bot
