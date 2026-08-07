@@ -5,6 +5,7 @@ from pathlib import Path
 from b2sdk.v2 import InMemoryAccountInfo, B2Api
 
 BUCKET_FILE = Path(__file__).resolve().parent / "bucket.txt"
+LOCAL_JSON = Path(__file__).resolve().parent / "dbjson" / "opentrack" / "august" / "07-08-2026" / "db.json"
 
 # Target backup. Default to the exact date requested. Override with B2_PATH env var
 # or a CLI positional/--b= argument, e.g.:
@@ -61,13 +62,12 @@ def get_bucket():
 
 
 def download_json():
-    print(f"[loaddata] Downloading {B2_PATH} ...")
-    bucket = get_bucket()
-    if bucket is None:
-        raise RuntimeError("No B2 bucket found")
-    bucket.download_file_by_name(B2_PATH).save_to(TMP_JSON)
-    print(f"[loaddata] Saved to {TMP_JSON}")
-    return TMP_JSON
+    # The deployed Space carries the approved restore snapshot in the repo.
+    # Restore locally so startup does not depend on B2 availability or config.
+    if not LOCAL_JSON.is_file():
+        raise FileNotFoundError(f"Local restore snapshot missing: {LOCAL_JSON}")
+    print(f"[loaddata] Loading local snapshot {LOCAL_JSON}")
+    return str(LOCAL_JSON)
 
 
 # ---------------------------------------------------------------------------
