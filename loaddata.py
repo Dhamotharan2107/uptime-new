@@ -5,7 +5,6 @@ from pathlib import Path
 from b2sdk.v2 import InMemoryAccountInfo, B2Api
 
 BUCKET_FILE = Path(__file__).resolve().parent / "bucket.txt"
-DB_PATH = os.getenv("DB_PATH", str(Path(__file__).resolve().parent / "uptime.db"))
 
 # Target backup. Default to the exact date requested. Override with B2_PATH env var
 # or a CLI positional/--b= argument, e.g.:
@@ -16,9 +15,12 @@ B2_PATH = os.getenv(
 )
 TMP_JSON = os.getenv("LOAD_TMP", str(Path(__file__).resolve().parent / "_load_tmp.json"))
 
-# Mirror the app's driver detection from db.py (HF Space uses PostgreSQL).
-DRIVER = os.getenv("DB_DRIVER", "sqlite").lower()
-DATABASE_URL = os.getenv("DATABASE_URL", "")
+# Keep the restore target aligned with the application's database adapter.
+# db.py intentionally uses local SQLite in the deployed Space, even when stale
+# PostgreSQL environment variables are present.
+from db import DRIVER, DATABASE_URL, SQLITE_PATH
+
+DB_PATH = SQLITE_PATH
 
 
 def read_bucket_config(path):

@@ -19,7 +19,8 @@ from database import init_db
 from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw
 from monitors import monitor_worker, send_telegram, server_alert_worker
 from captcha import generate as gen_captcha
-from db import _DB
+from db import _DB, DRIVER
+from backup import backup_to_b2
 import pyotp, qrcode, io
 from urllib.parse import quote
 
@@ -38,13 +39,8 @@ if FRONTEND_ASSETS.exists():
 
 @app.on_event("startup")
 async def startup():
-    print("========== HF SPACE ENV VARS ==========")
-    for key in ["JWT_SECRET", "TELEGRAM_BOT_TOKEN", "B2_KEY_ID", "B2_APP_KEY", "B2_BUCKET",
-                "DB_DRIVER", "DATABASE_URL", "DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD",
-                "DB_NAME", "DB_SSL_CA", "WEBAUTHN_RP_ID", "WEBAUTHN_ORIGIN",
-                "GLM_API_URL", "GLM_API_KEY", "FRONTEND_DIST", "DB_PATH"]:
-        print(f"{key} = {os.getenv(key)}")
-    print("========== END ENV VARS ==========")
+    print(f"[startup] database driver: {DRIVER}")
+    print(f"[startup] database path: {os.getenv('DB_PATH', 'uptime.db') if DRIVER == 'sqlite' else 'configured remote database'}")
     await init_db()
     if os.getenv("LOADDATA_ON_START", "1") == "1":
         from loaddata import run_loaddata
