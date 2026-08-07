@@ -1,5 +1,5 @@
 import json, os, sys, sqlite3
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 BUCKET_FILE = Path(__file__).resolve().parent / "bucket.txt"
@@ -75,7 +75,7 @@ def backup_to_b2():
             return {"ok": False, "error": "No buckets found"}
         bucket = buckets[0]
         print(f"Using bucket: {bucket.name}")
-    now = datetime.now()
+    now = datetime.now(UTC)
     month_name = MONTH_NAMES[now.month - 1]
     date_str = now.strftime("%d-%m-%Y")
     prefix = os.getenv("B2_PATH_PREFIX", "opentrack").strip("/")

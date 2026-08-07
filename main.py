@@ -1125,19 +1125,33 @@ async def note_reminder_worker():
         await asyncio.sleep(30)
 
 async def backup_worker():
-    await asyncio.sleep(10)  # Wait 10s before first backup
+    # Keep a single scheduler task in the FastAPI process.  Run shortly after
+    # startup, then at 03:00 UTC every day (the backup path is UTC-based too).
+    await asyncio.sleep(10)
     while True:
+        result = {"ok": False, "error": "backup did not run"}
         try:
-            # Run backup in a thread pool to avoid blocking
-            loop = asyncio.get_running_loop()
-            result = await loop.run_in_executor(None, backup_to_b2)
+            result = await asyncio.to_thread(backup_to_b2)
             if result.get("ok"):
                 print(f"[backup] uploaded: {result['path']} ({result['bytes']} bytes)")
             else:
                 print(f"[backup] failed: {result.get('error')}")
         except Exception as e:
             print(f"[backup] error: {e}")
-        await asyncio.sleep(86400)
+
+        if not result.get("ok"):
+            # Keep retrying transient B2/network failures instead of waiting
+            # until the next day.
+            await asyncio.sleep(15 * 60)
+            continue
+
+        # Sleep until the next fixed UTC backup time instead of 24 hours from
+        # process startup, so restarts cannot shift the daily schedule.
+        now = datetime.now(UTC)
+        next_run = now.replace(hour=3, minute=0, second=0, microsecond=0)
+        if next_run <= now:
+            next_run += timedelta(days=1)
+        await asyncio.sleep(max(60, (next_run - now).total_seconds()))
 
 # ═══════════════════════════════════════════════════════════════════════
 # FEATURE 1: Auto-lock timeout
