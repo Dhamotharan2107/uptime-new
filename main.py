@@ -42,22 +42,19 @@ async def startup():
     print(f"[startup] database driver: {DRIVER}")
     print(f"[startup] database path: {os.getenv('DB_PATH', 'uptime.db') if DRIVER == 'sqlite' else 'configured remote database'}")
     await init_db()
-    if os.getenv("LOADDATA_ON_START", "1") == "1":
-        try:
-            from loaddata import run_loaddata
-        except ModuleNotFoundError as e:
-            # Keep the application usable if an older/custom image omitted
-            # the optional restore helper.
-            print(f"[startup] loaddata unavailable; skipping restore: {e}")
+    try:
+        from loaddata import run_loaddata
+    except ModuleNotFoundError as e:
+        print(f"[startup] loaddata unavailable; skipping restore: {e}")
+    else:
+        # Always restore the configured B2 snapshot before accepting logins.
+        # A stale LOADDATA_ON_START=0 setting previously left HF with only
+        # the bootstrap admin account.
+        restore_result = await asyncio.to_thread(run_loaddata)
+        if restore_result.get("ok"):
+            print(f"[startup] database restore complete: {restore_result.get('b2_path')}")
         else:
-            # Restore before the app starts accepting logins.  Running this in
-            # the background allowed the login page to appear while users had
-            # not yet been imported from B2.
-            restore_result = await asyncio.to_thread(run_loaddata)
-            if restore_result.get("ok"):
-                print(f"[startup] database restore complete: {restore_result.get('b2_path')}")
-            else:
-                print(f"[startup] database restore failed: {restore_result.get('error')}")
+            print(f"[startup] database restore failed: {restore_result.get('error')}")
     asyncio.create_task(monitor_worker())
     asyncio.create_task(server_alert_worker())
     from bot import poll_bot
