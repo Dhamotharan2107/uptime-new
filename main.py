@@ -50,7 +50,14 @@ async def startup():
             # the optional restore helper.
             print(f"[startup] loaddata unavailable; skipping restore: {e}")
         else:
-            asyncio.create_task(asyncio.to_thread(run_loaddata))
+            # Restore before the app starts accepting logins.  Running this in
+            # the background allowed the login page to appear while users had
+            # not yet been imported from B2.
+            restore_result = await asyncio.to_thread(run_loaddata)
+            if restore_result.get("ok"):
+                print(f"[startup] database restore complete: {restore_result.get('b2_path')}")
+            else:
+                print(f"[startup] database restore failed: {restore_result.get('error')}")
     asyncio.create_task(monitor_worker())
     asyncio.create_task(server_alert_worker())
     from bot import poll_bot
