@@ -43,8 +43,14 @@ async def startup():
     print(f"[startup] database path: {os.getenv('DB_PATH', 'uptime.db') if DRIVER == 'sqlite' else 'configured remote database'}")
     await init_db()
     if os.getenv("LOADDATA_ON_START", "1") == "1":
-        from loaddata import run_loaddata
-        asyncio.create_task(asyncio.to_thread(run_loaddata))
+        try:
+            from loaddata import run_loaddata
+        except ModuleNotFoundError as e:
+            # Keep the application usable if an older/custom image omitted
+            # the optional restore helper.
+            print(f"[startup] loaddata unavailable; skipping restore: {e}")
+        else:
+            asyncio.create_task(asyncio.to_thread(run_loaddata))
     asyncio.create_task(monitor_worker())
     asyncio.create_task(server_alert_worker())
     from bot import poll_bot

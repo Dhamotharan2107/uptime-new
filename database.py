@@ -545,10 +545,8 @@ async def init_db():
         except Exception as e:
             print(f"[init_db] Failed to create admin user: {e}")
 
-        # ── Add disabled column for existing databases ──
-        try:
-            await db.execute("ALTER TABLE users ADD COLUMN disabled INTEGER DEFAULT 0")
-        except:
-            pass
+        # Add columns only when they are missing.  This avoids emitting a
+        # duplicate-column error on every startup for already-migrated DBs.
+        await _ensure_column(db, "users", "disabled", "INTEGER DEFAULT 0")
 
         await db.commit()

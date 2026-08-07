@@ -26,6 +26,7 @@ COPY monitors.py .
 COPY bot.py .
 COPY backup.py .
 COPY captcha.py .
+COPY loaddata.py .
 COPY static ./static
 
 # Copy built frontend from builder stage
