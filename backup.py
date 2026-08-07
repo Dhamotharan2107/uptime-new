@@ -50,7 +50,7 @@ def backup_to_b2():
     bucket_name = os.getenv("B2_BUCKET") or ""
 
     if not key_id or not app_key:
-        config = read_bucket_config(BUCKET_FILE)
+        config = read_bucket_config(BUCKET_FILE) if BUCKET_FILE.is_file() else {}
         key_id = config.get("keyID", "")
         app_key = config.get("applicationKey", "")
         bucket_name = config.get("bucket_is", "")

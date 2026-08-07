@@ -42,7 +42,9 @@ def read_bucket_config(path):
 
 
 def get_bucket():
-    cfg = read_bucket_config(BUCKET_FILE)
+    # HF Spaces normally provides these as environment variables; bucket.txt
+    # is optional and is not present in the container image.
+    cfg = read_bucket_config(BUCKET_FILE) if BUCKET_FILE.is_file() else {}
     key_id = os.getenv("B2_KEY_ID") or cfg.get("keyID", "")
     app_key = os.getenv("B2_APP_KEY") or cfg.get("applicationKey", "")
     if not key_id or not app_key:
