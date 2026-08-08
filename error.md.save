@@ -1,152 +1,168 @@
-===== Application Startup at 2026-08-07 12:08:47 =====
 
-INFO:     Started server process [7]
-INFO:     Waiting for application startup.
-========== HF SPACE ENV VARS ==========
-JWT_SECRET = CHANGE_THIS_SECRET_KEY_2024
-TELEGRAM_BOT_TOKEN = 8615967875:AAHlQOjOX-RElvN2wwVfYYah-FQ6ALe-5EA
-B2_KEY_ID = 005dbb938abd9530000000002
-B2_APP_KEY = K005/kJ80tue1MVc0C3rFVN31T8bz/s
-B2_BUCKET = opentrack
-DB_DRIVER = postgres
-DATABASE_URL = postgresql://neondb_owner:npg_y4PIWp2gmluk@ep-quiet-king-aq2oo0qw.c-8.us-east-1.aws.neon.tech/neondb?sslmode=require
-DB_HOST = None
-DB_PORT = None
-DB_USER = None
-DB_PASSWORD = None
-DB_NAME = None
-DB_SSL_CA = None
-WEBAUTHN_RP_ID = None
-WEBAUTHN_ORIGIN = None
-GLM_API_URL = None
-GLM_API_KEY = None
-FRONTEND_DIST = None
-DB_PATH = None
-========== END ENV VARS ==========
-[DB] Initializing database with driver: sqlite
-[DB] Users table created or already exists
-[DB] Execute error: duplicate column name: ip
-SQL: ALTER TABLE servers ADD COLUMN ip TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: uptime
-SQL: ALTER TABLE servers ADD COLUMN uptime TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: load_avg
-SQL: ALTER TABLE servers ADD COLUMN load_avg TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: os_info
-SQL: ALTER TABLE servers ADD COLUMN os_info TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: docker_count
-SQL: ALTER TABLE servers ADD COLUMN docker_count INTEGER DEFAULT 0
-Params: []
-[DB] Execute error: duplicate column name: nginx_status
-SQL: ALTER TABLE servers ADD COLUMN nginx_status TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: db_mysql
-SQL: ALTER TABLE servers ADD COLUMN db_mysql TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: db_postgres
-SQL: ALTER TABLE servers ADD COLUMN db_postgres TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: db_redis
-SQL: ALTER TABLE servers ADD COLUMN db_redis TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: bw_rx
-SQL: ALTER TABLE servers ADD COLUMN bw_rx REAL DEFAULT 0
-Params: []
-[DB] Execute error: duplicate column name: bw_tx
-SQL: ALTER TABLE servers ADD COLUMN bw_tx REAL DEFAULT 0
-Params: []
-[DB] Execute error: duplicate column name: latency
-SQL: ALTER TABLE servers ADD COLUMN latency REAL DEFAULT 0
-Params: []
-[DB] Execute error: duplicate column name: disk_growth
-SQL: ALTER TABLE servers ADD COLUMN disk_growth REAL DEFAULT 0
-Params: []
-[DB] Execute error: duplicate column name: svc_count
-SQL: ALTER TABLE servers ADD COLUMN svc_count INTEGER DEFAULT 0
-Params: []
-[DB] Execute error: duplicate column name: proj_count
-SQL: ALTER TABLE servers ADD COLUMN proj_count INTEGER DEFAULT 0
-Params: []
-[DB] Execute error: duplicate column name: done
-SQL: ALTER TABLE notes ADD COLUMN done INTEGER DEFAULT 0
-Params: []
-Migration warning: Could not add column done to notes table: duplicate column name: done
-[DB] Execute error: duplicate column name: done_at
-SQL: ALTER TABLE notes ADD COLUMN done_at TIMESTAMP
-Params: []
-Migration warning: Could not add column done_at to notes table: duplicate column name: done_at
-[DB] Execute error: duplicate column name: active
-SQL: ALTER TABLE daily_questions ADD COLUMN active INTEGER DEFAULT 1
-Params: []
-Migration warning: Could not add column active to daily_questions table: duplicate column name: active
-[DB] Execute error: duplicate column name: start_date
-SQL: ALTER TABLE daily_questions ADD COLUMN start_date TEXT DEFAULT ''
-Params: []
-Migration warning: Could not add column start_date to daily_questions table: duplicate column name: start_date
-[DB] Execute error: duplicate column name: updated_at
-SQL: ALTER TABLE daily_questions ADD COLUMN updated_at TIMESTAMP
-Params: []
-Migration warning: Could not add column updated_at to daily_questions table: duplicate column name: updated_at
-[DB] Execute error: duplicate column name: answer
-SQL: ALTER TABLE daily_checkins ADD COLUMN answer TEXT DEFAULT 'yes'
-Params: []
-Migration warning: Could not add column answer to daily_checkins table: duplicate column name: answer
-[DB] Execute error: duplicate column name: updated_at
-SQL: ALTER TABLE daily_checkins ADD COLUMN updated_at TIMESTAMP
-Params: []
-Migration warning: Could not add column updated_at to daily_checkins table: duplicate column name: updated_at
-[DB] Execute error: duplicate column name: vault_key
-SQL: ALTER TABLE users ADD COLUMN vault_key TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: master_pin_hash
-SQL: ALTER TABLE users ADD COLUMN master_pin_hash TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: master_pin_salt
-SQL: ALTER TABLE users ADD COLUMN master_pin_salt TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: pin_enabled
-SQL: ALTER TABLE users ADD COLUMN pin_enabled INTEGER DEFAULT 0
-Params: []
-[DB] Execute error: duplicate column name: pin_timeout_minutes
-SQL: ALTER TABLE users ADD COLUMN pin_timeout_minutes INTEGER DEFAULT 5
-Params: []
-[DB] Execute error: duplicate column name: response_history
-SQL: ALTER TABLE monitors ADD COLUMN response_history TEXT DEFAULT '[]'
-Params: []
-[DB] Execute error: duplicate column name: tags
-SQL: ALTER TABLE monitors ADD COLUMN tags TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: category
-SQL: ALTER TABLE vault ADD COLUMN category TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: password_changed_at
-SQL: ALTER TABLE vault ADD COLUMN password_changed_at TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: favorite
-SQL: ALTER TABLE vault ADD COLUMN favorite INTEGER DEFAULT 0
-Params: []
-[DB] Execute error: duplicate column name: api_token
-SQL: ALTER TABLE vault ADD COLUMN api_token TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: secret_key
-SQL: ALTER TABLE vault ADD COLUMN secret_key TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: folder
-SQL: ALTER TABLE vault ADD COLUMN folder TEXT DEFAULT ''
-Params: []
-[DB] Execute error: duplicate column name: disabled
-SQL: ALTER TABLE users ADD COLUMN disabled INTEGER DEFAULT 0
-Params: []
-INFO:     Application startup complete.
-INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
-[backup] error: name 'backup_to_b2' is not defined
-Telegram bot @ running
-INFO:     10.16.0.211:17445 - "GET / HTTP/1.1" 200 OK
-INFO:     10.16.45.25:25834 - "GET / HTTP/1.1" 200 OK
-INFO:     10.16.9.229:46402 - "GET /sw.js HTTP/1.1" 200 OK
-INFO:     10.16.9.229:22004 - "GET /workbox-e4022e15.js HTTP/1.1" 200 OK
-INFO:     10.16.9.229:46402 - "GET /sw.js HTTP/1.1" 200 OK
- 
+INFO:     10.16.45.25:21756 - "GET /api/monitors HTTP/1.1" 200 OK
+INFO:     10.16.45.25:48181 - "GET /api/security/summary HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 416, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1163, in __call__
+    await super().__call__(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 2734, in app
+    await route.handle(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 1281, in handle
+    await super().handle(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 158, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 144, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 706, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 352, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/main.py", line 393, in security_summary
+    score = calc_security_score(user, monitors, vault, auths)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/main.py", line 175, in calc_security_score
+    if dt and (_now() - dt).days >= 180:
+               ~~~~~~~^~~~
+TypeError: can't subtract offset-naive and offset-aware datetimes
+INFO:     10.16.9.229:5524 - "GET /api/servers HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 416, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1163, in __call__
+    await super().__call__(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 2734, in app
+    await route.handle(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 1281, in handle
+    await super().handle(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 158, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 144, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 706, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 352, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/main.py", line 2230, in list_servers
+    r["is_online"] = bool(dt and (_now() - dt).total_seconds() < 120)
+                                  ~~~~~~~^~~~
+TypeError: can't subtract offset-naive and offset-aware datetimes
+INFO:     10.16.15.58:33180 - "GET /api/security/alerts HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 416, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1163, in __call__
+    await super().__call__(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 2734, in app
+    await route.handle(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 1281, in handle
+    await super().handle(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 158, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 144, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 706, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 352, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/main.py", line 413, in security_alerts
+    s = await security_summary(user)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/main.py", line 393, in security_summary
+    score = calc_security_score(user, monitors, vault, auths)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/main.py", line 175, in calc_security_score
+    if dt and (_now() - dt).days >= 180:
+               ~~~~~~~^~~~
+TypeError: can't subtract offset-naive and offset-aware datetimes
+INFO:     10.16.45.25:25236 - "GET /favicon.ico HTTP/1.1" 200 OK

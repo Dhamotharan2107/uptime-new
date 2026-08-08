@@ -143,9 +143,10 @@ def _parse_dt(value):
         except:
             pass
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except:
         return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 def calc_security_score(user: dict, monitors=None, vault=None, auths=None):
     monitors = monitors or []
