@@ -58,7 +58,7 @@ export default function Login() {
                 </div>
                 <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Welcome back.</h1>
                 <p className="max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
-                  Open your monitors, vault, notes, daily questions, and alerts from one place. No pricing tiers, no client counts, and no external SaaS lock-in.
+                  Open your vault, notes, daily questions, and alerts from one place. No pricing tiers, no client counts, and no external SaaS lock-in.
                 </p>
               </div>
             </div>

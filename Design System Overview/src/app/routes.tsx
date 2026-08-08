@@ -1,8 +1,10 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import {
+  createBrowserRouter,
+  Navigate,
+} from "react-router";
 import Login from "./screens/Login";
 import Register from "./screens/Register";
 import Dashboard from "./screens/Dashboard";
-import Monitors from "./screens/Monitors";
 import Vault from "./screens/Vault";
 import Authenticator from "./screens/Authenticator";
 import Activity from "./screens/Activity";
@@ -10,9 +12,7 @@ import Settings from "./screens/Settings";
 import Profile from "./screens/Profile";
 import Notes from "./screens/Notes";
 import Daily from "./screens/Daily";
-import Status from "./screens/Status";
 import LockScreen from "./screens/LockScreen";
-import Servers from "./screens/Servers";
 import Landing from "./screens/Landing";
 
 const isAuthenticated = () => {
@@ -37,24 +37,12 @@ export const router = createBrowserRouter([
     Component: Register,
   },
   {
-    path: "/status/:username",
-    Component: Status,
-  },
-  {
     path: "/lock",
     Component: LockScreen,
   },
   {
     path: "/dashboard",
     element: <ProtectedRoute><Dashboard /></ProtectedRoute>,
-  },
-  {
-    path: "/monitors",
-    element: <ProtectedRoute><Monitors /></ProtectedRoute>,
-  },
-  {
-    path: "/servers",
-    element: <ProtectedRoute><Servers /></ProtectedRoute>,
   },
   {
     path: "/vault",

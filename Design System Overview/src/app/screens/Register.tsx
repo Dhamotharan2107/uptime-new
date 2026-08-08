@@ -63,7 +63,7 @@ export default function Register() {
                 </div>
                 <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Start your workspace.</h1>
                 <p className="max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
-                  Create an account to keep your monitors, vault, notes, daily questions, and server alerts in one place.
+                  Create an account to keep your vault, notes, daily questions, and alerts in one place.
                 </p>
               </div>
             </div>

@@ -82,10 +82,6 @@ async def handle(upd: dict, c: httpx.AsyncClient):
         await send(c, chat_id,
             f"✅ Linked to *@{user['username']}*!\n\n"
             f"You'll now receive:\n"
-            f"🔴 Monitor down \& recovery alerts\n"
-            f"🐢 Slow response warnings\n"
-            f"🖥 Server offline \& back online\n"
-            f"⚠️ High RAM / CPU / Disk alerts\n"
             f"📝 Note reminders\n"
             f"📨 Scheduled messages"
         )

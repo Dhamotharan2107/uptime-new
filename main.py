@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from database import init_db
 from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw
-from monitors import monitor_worker, send_telegram, server_alert_worker
+from monitors import send_telegram
 from captcha import generate as gen_captcha
 from db import _DB, DRIVER
 from backup import backup_to_b2
@@ -55,8 +55,6 @@ async def startup():
             print(f"[startup] database restore complete: {restore_result.get('b2_path')}")
         else:
             print(f"[startup] database restore failed: {restore_result.get('error')}")
-    asyncio.create_task(monitor_worker())
-    asyncio.create_task(server_alert_worker())
     from bot import poll_bot
     asyncio.create_task(poll_bot())
     asyncio.create_task(note_reminder_worker())
@@ -153,13 +151,6 @@ def calc_security_score(user: dict, monitors=None, vault=None, auths=None):
     vault = vault or []
     auths = auths or []
     score = 100
-    if not monitors:
-        score -= 20
-    else:
-        down = sum(1 for m in monitors if m.get("status") == "down")
-        score -= min(25, down * 8)
-        if any(not m.get("is_public") for m in monitors):
-            score -= 2
     weak_pw = 0
     old_pw = 0
     dup_pw = 0
@@ -316,18 +307,6 @@ async def logout(request: Request):
 async def dashboard():
     return _frontend_response()
 
-@app.get("/status/{username}")
-async def status_page(username: str):
-    return _frontend_response()
-
-@app.get("/servers")
-async def servers_page():
-    return _frontend_response()
-
-@app.get("/incidents")
-async def incidents_page():
-    return _frontend_response()
-
 @app.get("/vault")
 async def vault_page():
     return _frontend_response()
@@ -352,10 +331,6 @@ async def daily_page():
 async def lock_page():
     return _frontend_response()
 
-@app.get("/monitors")
-async def monitors_page():
-    return _frontend_response()
-
 @app.get("/activity")
 async def activity_page():
     return _frontend_response()
@@ -368,21 +343,9 @@ async def settings_page():
 async def profile_page():
     return _frontend_response()
 
-@app.get("/api/status/{username}")
-async def public_status(username: str):
-    async with _DB() as db:
-        u = await db.fetchone("SELECT id FROM users WHERE username=?", [username])
-        if not u:
-            raise HTTPException(404)
-        monitors = await db.fetchall(
-            "SELECT * FROM monitors WHERE user_id=? AND is_public=1", [u["id"]]
-        )
-    return {"username": username, "monitors": monitors}
-
 @app.get("/api/security/summary")
 async def security_summary(user=Depends(get_current_user)):
     async with _DB() as db:
-        monitors = await db.fetchall("SELECT * FROM monitors WHERE user_id=?", [user["id"]])
         vault = await db.fetchall("SELECT * FROM vault WHERE user_id=?", [user["id"]])
         auths = await db.fetchall("SELECT * FROM authenticator WHERE user_id=?", [user["id"]])
     f = get_vault_key(user)
@@ -391,7 +354,7 @@ async def security_summary(user=Depends(get_current_user)):
         r["api_key"] = decrypt_val(f, r.get("api_key",""))
         r["api_token"] = decrypt_val(f, r.get("api_token",""))
         r["secret_key"] = decrypt_val(f, r.get("secret_key",""))
-    score = calc_security_score(user, monitors, vault, auths)
+    score = calc_security_score(user, None, vault, auths)
     weak = sum(1 for r in vault if r.get("password") and len(r["password"]) < 8)
     old = sum(1 for r in vault if _parse_dt(r.get("password_changed_at")) and (_now() - _parse_dt(r.get("password_changed_at"))).days >= 180)
     dup = len(vault) - len({r.get("password") for r in vault if r.get("password")}) if vault else 0
@@ -399,8 +362,8 @@ async def security_summary(user=Depends(get_current_user)):
     return {
         "score": score,
         "label": security_label(score),
-        "monitors": len(monitors),
-        "down_monitors": sum(1 for m in monitors if m.get("status") == "down"),
+        "monitors": 0,
+        "down_monitors": 0,
         "vault_entries": len(vault),
         "weak_passwords": weak,
         "old_passwords": old,
@@ -413,8 +376,6 @@ async def security_summary(user=Depends(get_current_user)):
 async def security_alerts(user=Depends(get_current_user)):
     s = await security_summary(user)
     alerts = []
-    if s["down_monitors"]:
-        alerts.append({"type": "danger", "title": "Downtime detected", "detail": f"{s['down_monitors']} monitor(s) are down"})
     if s["weak_passwords"]:
         alerts.append({"type": "warning", "title": "Weak passwords", "detail": f"{s['weak_passwords']} password(s) are shorter than 8 characters"})
     if s["missing_2fa"]:
@@ -430,18 +391,7 @@ async def activity_feed(user=Depends(get_current_user)):
             "SELECT action, detail, created_at FROM audit_log WHERE user_id=? ORDER BY id DESC LIMIT 100",
             [user["id"]]
         )
-        incidents = await db.fetchall(
-            """SELECT 'incident' AS action,
-                      COALESCE(m.name, m.url, 'Monitor') || ' incident' AS detail,
-                      COALESCE(i.ended_at, i.started_at) AS created_at
-               FROM incidents i JOIN monitors m ON i.monitor_id=m.id
-               WHERE m.user_id=?
-               ORDER BY i.id DESC LIMIT 100""",
-            [user["id"]]
-        )
-    items = audits + incidents
-    items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
-    return items[:100]
+    return audits[:100]
 
 @app.get("/api/security/health")
 async def health_score(user=Depends(get_current_user)):
@@ -2123,360 +2073,6 @@ function decrypt(){{
 }}
 </script></body></html>""")
 
-@app.get("/api/monitors")
-async def get_monitors(user=Depends(get_current_user)):
-    async with _DB() as db:
-        return await db.fetchall("SELECT * FROM monitors WHERE user_id=? ORDER BY id DESC", [user["id"]])
-
-@app.post("/api/monitors")
-async def add_monitor(request: Request, user=Depends(get_current_user)):
-    data = await request.json()
-    url = data.get("url","").strip()
-    if not url:
-        return {"ok": False, "error": "URL required"}
-    if not url.startswith("http") and data.get("type","http") in ("http","ssl"):
-        url = "https://" + url
-    headers = data.get("custom_headers", {})
-    tags = data.get("tags", "")
-    if isinstance(tags, list):
-        tags = ",".join(tags)
-    async with _DB() as db:
-        await db.execute("""
-            INSERT INTO monitors (user_id, name, url, type, keyword, port, interval, is_public,
-                custom_headers, method, expected_status, maintenance_from, maintenance_to, tags)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        """, [
-            user["id"], data.get("name", url), url, data.get("type","http"),
-            data.get("keyword",""), data.get("port", 0), data.get("interval", 60),
-            1 if data.get("is_public") else 0,
-            json.dumps(headers), data.get("method","GET"), data.get("expected_status", 0),
-            data.get("maintenance_from",""), data.get("maintenance_to",""),
-            tags,
-        ])
-        await db.commit()
-    await audit_log(user["id"], "monitor_add", url)
-    return {"ok": True}
-
-@app.put("/api/monitors/{monitor_id}")
-async def update_monitor(monitor_id: int, request: Request, user=Depends(get_current_user)):
-    data = await request.json()
-    headers = data.get("custom_headers", {})
-    tags = data.get("tags", "")
-    if isinstance(tags, list):
-        tags = ",".join(tags)
-    async with _DB() as db:
-        await db.execute("""
-            UPDATE monitors SET name=?, url=?, type=?, keyword=?, port=?, interval=?,
-            is_public=?, custom_headers=?, method=?, expected_status=?,
-            maintenance_from=?, maintenance_to=?, tags=?
-            WHERE id=? AND user_id=?
-        """, [
-            data.get("name",""), data.get("url",""), data.get("type","http"),
-            data.get("keyword",""), data.get("port",0), data.get("interval",60),
-            1 if data.get("is_public") else 0, json.dumps(headers),
-            data.get("method","GET"), data.get("expected_status",0),
-            data.get("maintenance_from",""), data.get("maintenance_to",""),
-            tags, monitor_id, user["id"],
-        ])
-        await db.commit()
-    await audit_log(user["id"], "monitor_update", f"id={monitor_id}")
-    return {"ok": True}
-
-@app.delete("/api/monitors/{monitor_id}")
-async def delete_monitor(monitor_id: int, user=Depends(get_current_user)):
-    async with _DB() as db:
-        await db.execute("DELETE FROM incidents WHERE monitor_id=?", [monitor_id])
-        await db.execute("DELETE FROM monitors WHERE id=? AND user_id=?", [monitor_id, user["id"]])
-        await db.commit()
-    await audit_log(user["id"], "monitor_delete", f"id={monitor_id}")
-    return {"ok": True}
-
-@app.post("/api/check-now/{monitor_id}")
-async def check_now(monitor_id: int, user=Depends(get_current_user)):
-    from monitors import process_monitor
-    async with _DB() as db:
-        m = await db.fetchone("""
-            SELECT m.*, u.telegram_chat_id
-            FROM monitors m JOIN users u ON m.user_id=u.id WHERE m.id=? AND m.user_id=?
-        """, [monitor_id, user["id"]])
-    if m:
-        asyncio.create_task(process_monitor(dict(m)))
-        await audit_log(user["id"], "monitor_check_now", f"id={monitor_id}")
-    return {"ok": True}
-
-@app.post("/api/servers")
-async def add_server(request: Request, user=Depends(get_current_user)):
-    data = await request.json()
-    hostname = (data.get("hostname") or "").strip()
-    if not hostname:
-        return {"ok": False, "error": "Hostname required"}
-    token = "sk_live_" + secrets.token_hex(24)
-    async with _DB() as db:
-        await db.execute(
-            "INSERT INTO servers (user_id, hostname, token) VALUES (?,?,?)",
-            [user["id"], hostname, token]
-        )
-        await db.commit()
-        row = await db.fetchone("SELECT id, token FROM servers WHERE user_id=? ORDER BY id DESC", [user["id"]])
-    await audit_log(user["id"], "server_add", hostname)
-    return {"ok": True, "id": row["id"], "token": row["token"]}
-
-
-@app.get("/api/servers")
-async def list_servers(user=Depends(get_current_user)):
-    async with _DB() as db:
-        rows = await db.fetchall("SELECT * FROM servers WHERE user_id=? ORDER BY id DESC", [user["id"]])
-    for r in rows:
-        dt = _parse_dt(r["last_heartbeat"])
-        r["is_online"] = bool(dt and (_now() - dt).total_seconds() < 120)
-    return _serialize(rows)
-
-
-@app.get("/api/servers/{server_id}/projects")
-async def get_server_projects(server_id: int, user=Depends(get_current_user)):
-    async with _DB() as db:
-        row = await db.fetchone("SELECT projects FROM servers WHERE id=? AND user_id=?", [server_id, user["id"]])
-    if not row:
-        raise HTTPException(404, "Not found")
-    return _safe_json(row.get("projects", "[]"), [])
-
-
-@app.delete("/api/servers/{server_id}")
-async def delete_server(server_id: int, user=Depends(get_current_user)):
-    async with _DB() as db:
-        await db.execute("DELETE FROM servers WHERE id=? AND user_id=?", [server_id, user["id"]])
-        await db.commit()
-    await audit_log(user["id"], "server_delete", f"id={server_id}")
-    return {"ok": True}
-
-
-@app.post("/api/servers/{server_id}/token")
-async def regenerate_token(server_id: int, user=Depends(get_current_user)):
-    token = "sk_live_" + secrets.token_hex(24)
-    async with _DB() as db:
-        await db.execute("UPDATE servers SET token=? WHERE id=? AND user_id=?", [token, server_id, user["id"]])
-        await db.commit()
-    await audit_log(user["id"], "server_token_regenerate", f"id={server_id}")
-    return {"ok": True, "token": token}
-
-
-@app.post("/api/metrics")
-async def receive_metrics(request: Request):
-    auth = request.headers.get("Authorization", "").replace("Bearer ", "").strip()
-    if not auth:
-        raise HTTPException(401, detail="Missing token")
-    async with _DB() as db:
-        server = await db.fetchone("SELECT id FROM servers WHERE token=?", [auth])
-        if not server:
-            raise HTTPException(401, detail="Invalid token")
-        data = await request.json()
-        hostname = (data.get("hostname") or "").strip()
-        cpu = float(data.get("cpu", 0))
-        ram = float(data.get("ram", 0))
-        disk = float(data.get("disk", 0))
-        ip = (data.get("ip") or "").strip()
-        uptime = (data.get("uptime") or "").strip()
-        load_avg = (data.get("load_avg") or "").strip()
-        os_info = (data.get("os_info") or "").strip()
-        docker_count = int(data.get("docker_count", 0))
-        nginx_status = (data.get("nginx_status") or "").strip()
-        db_mysql = (data.get("db_mysql") or "").strip()
-        db_postgres = (data.get("db_postgres") or "").strip()
-        db_redis = (data.get("db_redis") or "").strip()
-        bw_rx = float(data.get("bw_rx", 0))
-        bw_tx = float(data.get("bw_tx", 0))
-        latency = float(data.get("latency", 0))
-        disk_growth = float(data.get("disk_growth", 0))
-        svc_count = int(data.get("svc_count", 0))
-        proj_count = int(data.get("proj_count", 0))
-        projects = json.dumps(data.get("projects", [])[:20])
-        now = _ts()
-        await db.execute(
-            """UPDATE servers SET hostname=?, cpu=?, ram=?, disk=?, last_heartbeat=?,
-               ip=?, uptime=?, load_avg=?, os_info=?, docker_count=?,
-               nginx_status=?, db_mysql=?, db_postgres=?, db_redis=?,
-               bw_rx=?, bw_tx=?, latency=?, disk_growth=?, svc_count=?, proj_count=?, projects=?
-               WHERE id=?""",
-            [hostname, cpu, ram, disk, now,
-             ip, uptime, load_avg, os_info, docker_count,
-             nginx_status, db_mysql, db_postgres, db_redis,
-             bw_rx, bw_tx, latency, disk_growth, svc_count, proj_count, projects,
-             server["id"]]
-        )
-        await db.commit()
-    return {"ok": True}
-
-
-INSTALL_SH = r'''#!/bin/bash
-TOKEN=$1
-if [ -z "$TOKEN" ]; then
-  echo "Usage: curl -sSL https://opentrack-manager.hf.space/install.sh | bash -s YOUR_TOKEN"
-  exit 1
-fi
-mkdir -p ~/.monitor_agent
-curl -sSL -o ~/.monitor_agent/monitor.sh https://opentrack-manager.hf.space/monitor.sh
-chmod +x ~/.monitor_agent/monitor.sh
-echo "$TOKEN" > ~/.monitor_agent/token.txt
-nohup ~/.monitor_agent/monitor.sh > /dev/null 2>&1 &
-echo "UptimeWatch agent installed and running."
-'''
-
-MONITOR_SH = r'''#!/bin/bash
-TOKEN=$(cat ~/.monitor_agent/token.txt 2>/dev/null)
-[ -z "$TOKEN" ] && exit 1
-
-BASE_URL="https://opentrack-manager.hf.space"
-LAST_DISK_FILE="/tmp/.uw_last_disk"
-SCRIPT_PATH="$(realpath "$0" 2>/dev/null || echo "$0")"
-
-esc_json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\r\n\t'; }
-
-get_cpu() {
-  c=$(top -bn1 2>/dev/null | awk '/^(%Cpu|Cpu\(s\))/{gsub(/,/," "); for(i=1;i<=NF;i++) if($i~/^[0-9]/ && $(i+1)~/us/) {printf "%d", $i; exit}}')
-  [ -z "$c" ] && c=$(vmstat 1 2 2>/dev/null | awk 'NR==4{print 100-$15}')
-  printf '%d' "${c:-0}"
-}
-
-svc_check() {
-  systemctl is-active --quiet "$1" 2>/dev/null && echo "active" && return
-  pgrep -x "$1" >/dev/null 2>&1 && echo "active" && return
-  echo "inactive"
-}
-
-while true; do
-  CPU=$(get_cpu)
-  RAM=$(free 2>/dev/null | awk '/Mem:/{printf "%.0f", $3/$2*100}'); RAM="${RAM:-0}"
-  DISK=$(df / 2>/dev/null | awk 'END{gsub(/%/,""); print $5}'); DISK="${DISK:-0}"
-  HOST=$(hostname 2>/dev/null || echo "unknown")
-
-  # IP
-  IP=$(hostname -I 2>/dev/null | awk '{print $1}')
-  [ -z "$IP" ] && IP=$(ip route get 1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
-  IP="${IP:-unknown}"
-
-  # Uptime
-  UPTIME=$(uptime -p 2>/dev/null)
-  [ -z "$UPTIME" ] && UPTIME=$(awk '{d=int($1/86400);h=int(($1%86400)/3600);m=int(($1%3600)/60); printf "%dd %dh %dm",d,h,m}' /proc/uptime 2>/dev/null)
-  UPTIME="${UPTIME:-unknown}"
-
-  # Load average
-  LOAD=$(awk '{print $1" "$2" "$3}' /proc/loadavg 2>/dev/null); LOAD="${LOAD:-0 0 0}"
-
-  # OS info
-  OS=$(grep PRETTY_NAME /etc/os-release 2>/dev/null | cut -d= -f2 | tr -d '"')
-  [ -z "$OS" ] && OS=$(uname -s -r 2>/dev/null); OS="${OS:-unknown}"
-
-  # Docker
-  DOCKER=0
-  command -v docker &>/dev/null && DOCKER=$(docker ps -q 2>/dev/null | wc -l | tr -d ' ')
-  DOCKER="${DOCKER:-0}"
-
-  # Services
-  NGINX=$(svc_check nginx)
-  MYSQL="inactive"
-  for s in mysql mysqld mariadb; do [ "$(svc_check $s)" = "active" ] && MYSQL="active" && break; done
-  PGRES="inactive"
-  for s in postgresql postgres; do [ "$(svc_check $s)" = "active" ] && PGRES="active" && break; done
-  REDIS="inactive"
-  for s in redis redis-server; do [ "$(svc_check $s)" = "active" ] && REDIS="active" && break; done
-
-  SVC_COUNT=0
-  command -v systemctl &>/dev/null && SVC_COUNT=$(systemctl list-units --type=service --state=running 2>/dev/null | grep -c "active running")
-  SVC_COUNT="${SVC_COUNT:-0}"
-
-  PROJ=0
-  PROJ_JSON="[]"
-  _pj=""
-  for _d in /var/www/*/ /home/*/*/ /opt/*/ /srv/*/; do
-    [ -d "$_d" ] || continue
-    _n=$(basename "$_d")
-    _t="unknown"
-    [ -f "$_d/manage.py" ] && _t="django"
-    if [ "$_t" = "unknown" ]; then
-      { [ -f "$_d/Dockerfile" ] || [ -f "$_d/docker-compose.yml" ] || [ -f "$_d/docker-compose.yaml" ]; } && _t="docker"
-    fi
-    [ "$_t" = "unknown" ] && [ -f "$_d/requirements.txt" ] && _t="python"
-    [ "$_t" = "unknown" ] && [ -f "$_d/package.json" ] && _t="node"
-    [ "$_t" = "unknown" ] && [ -f "$_d/composer.json" ] && _t="php"
-    [ "$_t" = "unknown" ] && [ -f "$_d/go.mod" ] && _t="go"
-    [ "$_t" = "unknown" ] && [ -f "$_d/Gemfile" ] && _t="ruby"
-    [ -n "$_pj" ] && _pj="$_pj,"
-    _pj="$_pj{\"name\":\"$(esc_json "$_n")\",\"type\":\"$_t\"}"
-    PROJ=$((PROJ+1))
-  done
-  PROJ_JSON="[$_pj]"
-  PROJ="${PROJ:-0}"
-
-  # Bandwidth (1-second sample)
-  IFACE=$(ip route 2>/dev/null | awk '/default/{print $5; exit}')
-  if [ -n "$IFACE" ] && [ -f /proc/net/dev ]; then
-    RX1=$(awk -v i=" $IFACE:" '$0~i{print $2}' /proc/net/dev)
-    TX1=$(awk -v i=" $IFACE:" '$0~i{print $10}' /proc/net/dev)
-    sleep 1
-    RX2=$(awk -v i=" $IFACE:" '$0~i{print $2}' /proc/net/dev)
-    TX2=$(awk -v i=" $IFACE:" '$0~i{print $10}' /proc/net/dev)
-    BW_RX=$(( ${RX2:-0} - ${RX1:-0} )); [ $BW_RX -lt 0 ] && BW_RX=0
-    BW_TX=$(( ${TX2:-0} - ${TX1:-0} )); [ $BW_TX -lt 0 ] && BW_TX=0
-  else
-    sleep 1; BW_RX=0; BW_TX=0
-  fi
-
-  # Latency
-  LATENCY=$(ping -c 1 -W 2 8.8.8.8 2>/dev/null | awk -F'time=' '/time=/{print $2}' | awk '{print $1}')
-  LATENCY="${LATENCY:-0}"
-
-  # Disk growth (KB since last run)
-  DISK_KB=$(df / 2>/dev/null | awk 'END{print $3}'); DISK_KB="${DISK_KB:-0}"
-  LAST_KB=$(cat "$LAST_DISK_FILE" 2>/dev/null || echo "$DISK_KB")
-  DISK_GROWTH=$(( DISK_KB - LAST_KB )); [ $DISK_GROWTH -lt 0 ] && DISK_GROWTH=0
-  echo "$DISK_KB" > "$LAST_DISK_FILE"
-
-  PAYLOAD="{\"hostname\":\"$(esc_json "$HOST")\",\"cpu\":$CPU,\"ram\":$RAM,\"disk\":$DISK,\"ip\":\"$(esc_json "$IP")\",\"uptime\":\"$(esc_json "$UPTIME")\",\"load_avg\":\"$(esc_json "$LOAD")\",\"os_info\":\"$(esc_json "$OS")\",\"docker_count\":$DOCKER,\"nginx_status\":\"$NGINX\",\"db_mysql\":\"$MYSQL\",\"db_postgres\":\"$PGRES\",\"db_redis\":\"$REDIS\",\"bw_rx\":$BW_RX,\"bw_tx\":$BW_TX,\"latency\":$LATENCY,\"disk_growth\":$DISK_GROWTH,\"svc_count\":$SVC_COUNT,\"proj_count\":$PROJ,\"projects\":$PROJ_JSON}"
-
-  HTTP_CODE=$(curl -sSL -w "%{http_code}" -o /dev/null -X POST "$BASE_URL/api/metrics" \
-    -H "Authorization: Bearer $TOKEN" \
-    -H "Content-Type: application/json" \
-    -d "$PAYLOAD" 2>/dev/null)
-
-  if [ "$HTTP_CODE" = "401" ] || [ "$HTTP_CODE" = "410" ]; then
-    # Server was deleted from dashboard — self-uninstall
-    systemctl stop opentrack-agent 2>/dev/null || true
-    systemctl disable opentrack-agent 2>/dev/null || true
-    rm -f /etc/systemd/system/opentrack-agent.service
-    systemctl daemon-reload 2>/dev/null || true
-    (crontab -l 2>/dev/null | grep -v opentrack-agent) | crontab - 2>/dev/null || true
-    rm -f "$SCRIPT_PATH" 2>/dev/null || true
-    exit 0
-  fi
-
-  sleep 29
-done
-'''
-
-
-@app.get("/install.sh")
-async def install_script():
-    return Response(content=INSTALL_SH, media_type="text/x-shellscript", headers={"Content-Disposition": "attachment; filename=install.sh"})
-
-
-@app.get("/monitor.sh")
-async def monitor_script():
-    return Response(content=MONITOR_SH, media_type="text/x-shellscript", headers={"Content-Disposition": "attachment; filename=monitor.sh"})
-
-UNINSTALL_SH = r'''#!/bin/bash
-pkill -f monitor.sh
-rm -rf ~/.monitor_agent
-systemctl stop opentrack-agent 2>/dev/null || true
-systemctl disable opentrack-agent 2>/dev/null || true
-rm -f /etc/systemd/system/opentrack-agent.service
-systemctl daemon-reload 2>/dev/null || true
-echo "UptimeWatch agent uninstalled."
-'''
-
-@app.get("/uninstall.sh")
-async def uninstall_script():
-    return Response(content=UNINSTALL_SH, media_type="text/x-shellscript")
-
 def get_vault_key(user):
     key = user.get("vault_key") or ""
     if not key:
@@ -3201,27 +2797,6 @@ async def breach_check(request: Request):
     except:
         pass
     return {"breached": None, "count": 0, "error": "Could not check"}
-
-@app.get("/api/incidents")
-async def get_incidents(user=Depends(get_current_user)):
-    async with _DB() as db:
-        return await db.fetchall("""
-            SELECT i.*, m.name as monitor_name, m.url as monitor_url
-            FROM incidents i JOIN monitors m ON i.monitor_id=m.id
-            WHERE m.user_id=? ORDER BY i.id DESC LIMIT 100
-        """, [user["id"]])
-
-@app.post("/api/incidents/{incident_id}/resolve")
-async def resolve_incident(incident_id: int, request: Request, user=Depends(get_current_user)):
-    data = await request.json()
-    now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
-    async with _DB() as db:
-        await db.execute(
-            "UPDATE incidents SET ended_at=?, root_cause=? WHERE id=? AND monitor_id IN (SELECT id FROM monitors WHERE user_id=?)",
-            [now, data.get("root_cause",""), incident_id, user["id"]]
-        )
-        await db.commit()
-    return {"ok": True}
 
 
 @app.get("/{full_path:path}")

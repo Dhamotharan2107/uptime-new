@@ -26,8 +26,6 @@ const highlights = [
 ];
 
 const sections = [
-  'Uptime monitoring for services and servers',
-  'Heartbeat-based server alerts',
   'Credential vault for logins and API keys',
   '2FA authenticator support',
   'Telegram alerts and reminders',
@@ -89,7 +87,7 @@ export default function Landing() {
                   One app for monitoring, secrets, notes, and alerts.
                 </h1>
                 <p className="max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-                  UptimeWatch helps you track services, servers, credentials, reminders, and security tasks in one place.
+                  UptimeWatch helps you track credentials, reminders, and security tasks in one place.
                   It is free, open source, and meant to be hosted by you.
                 </p>
               </div>
@@ -179,7 +177,7 @@ export default function Landing() {
                 </div>
                 <div className="rounded-2xl border border-border bg-secondary/30 p-4">
                   <div className="text-sm font-bold">2. Add what matters</div>
-                  <p className="mt-1 text-sm text-muted-foreground">Add monitors, notes, credentials, daily questions, and servers.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Add notes, credentials, daily questions, and more.</p>
                 </div>
                 <div className="rounded-2xl border border-border bg-secondary/30 p-4">
                   <div className="text-sm font-bold">3. Get alerts</div>

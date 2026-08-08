@@ -6,8 +6,6 @@ import BottomNav from '../components/BottomNav';
 type Summary = {
   score: number;
   label: string;
-  monitors: number;
-  down_monitors: number;
   vault_entries: number;
   weak_passwords: number;
   old_passwords: number;
@@ -74,7 +72,6 @@ export default function Profile() {
 
   const stats = useMemo(() => {
     return [
-      { label: 'Total Monitors', value: `${summary?.monitors ?? 0}`, color: 'text-primary' },
       { label: 'Vault Items', value: `${summary?.vault_entries ?? 0}`, color: 'text-success' },
       { label: 'Authenticator', value: `${summary?.authenticator_accounts ?? 0}`, color: 'text-muted' },
     ];
@@ -243,7 +240,6 @@ export default function Profile() {
           {!loading && !error && summary && (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {[
-                ['Down monitors', summary.down_monitors],
                 ['Weak passwords', summary.weak_passwords],
                 ['Old passwords', summary.old_passwords],
                 ['Missing 2FA', summary.missing_2fa],

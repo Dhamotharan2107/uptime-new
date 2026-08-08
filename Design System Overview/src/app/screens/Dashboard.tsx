@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Activity, AlertTriangle, CheckCircle2, ChevronRight, Database, Globe, Key, RefreshCw, Server, ShieldCheck, XCircle } from 'lucide-react';
+import { Activity, AlertTriangle, ChevronRight, Database, Key, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import BottomNav from '../components/BottomNav';
 
 type Summary = {
@@ -10,7 +9,6 @@ type Summary = {
   vault_entries: number; weak_passwords: number;
   missing_2fa: number; authenticator_accounts: number;
 };
-type MonitorRow = { id: number; name: string; url: string; status: string; response_time?: number };
 type AlertItem = { type: string; title: string; detail: string };
 
 function greeting() {
@@ -20,35 +18,11 @@ function greeting() {
   return 'Good evening';
 }
 
-function ScoreRing({ score }: { score: number }) {
-  const r = 28;
-  const circ = 2 * Math.PI * r;
-  const offset = circ * (1 - score / 100);
-  const color = score >= 85 ? '#10b981' : score >= 65 ? '#f59e0b' : score >= 45 ? '#f97316' : '#ef4444';
-  return (
-    <div className="relative flex items-center justify-center" style={{ width: 72, height: 72 }}>
-      <svg width="72" height="72" className="absolute inset-0 -rotate-90">
-        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="5" className="stroke-border" />
-        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="5" stroke={color}
-          strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round"
-          style={{ transition: 'stroke-dashoffset 0.8s ease' }}
-        />
-      </svg>
-      <div className="relative text-center">
-        <div className="text-xl font-black" style={{ color }}>{score}</div>
-        <div className="text-[9px] font-bold text-muted-foreground -mt-0.5">SCORE</div>
-      </div>
-    </div>
-  );
-}
-
 export default function Dashboard() {
   const navigate = useNavigate();
   const [userName, setUserName] = useState('');
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [monitors, setMonitors] = useState<MonitorRow[]>([]);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
-  const [serverCount, setServerCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -58,16 +32,12 @@ export default function Dashboard() {
   const load = async (spin = true) => {
     if (spin) setLoading(true);
     try {
-      const [sRes, mRes, aRes, svRes] = await Promise.all([
+      const [sRes, aRes] = await Promise.all([
         fetch('/api/security/summary'),
-        fetch('/api/monitors'),
         fetch('/api/security/alerts'),
-        fetch('/api/servers'),
       ]);
       if (sRes.ok) setSummary(await sRes.json());
-      if (mRes.ok) setMonitors(await mRes.json());
       if (aRes.ok) setAlerts(await aRes.json());
-      if (svRes.ok) { const s = await svRes.json(); setServerCount(Array.isArray(s) ? s.length : 0); }
     } finally {
       if (spin) setLoading(false);
     }
@@ -75,14 +45,9 @@ export default function Dashboard() {
 
   useEffect(() => { load(); const t = setInterval(() => load(false), 30000); return () => clearInterval(t); }, []);
 
-  const upCount = monitors.filter(m => m.status === 'up').length;
-  const downCount = monitors.filter(m => m.status === 'down').length;
-  const allUp = monitors.length > 0 && downCount === 0;
   const firstName = userName.split(' ')[0] || 'there';
 
   const quickStats = [
-    { label: 'Monitors', value: monitors.length, sub: `${upCount} up`, icon: Globe, color: 'text-blue-400', bg: 'bg-blue-500/10', path: '/monitors' },
-    { label: 'Servers', value: serverCount, sub: 'tracked', icon: Server, color: 'text-indigo-400', bg: 'bg-indigo-500/10', path: '/servers' },
     { label: 'Vault', value: summary?.vault_entries ?? 0, sub: 'entries', icon: Database, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/vault' },
     { label: '2FA', value: summary?.authenticator_accounts ?? 0, sub: 'accounts', icon: ShieldCheck, color: 'text-green-400', bg: 'bg-green-500/10', path: '/authenticator' },
   ];
@@ -107,33 +72,6 @@ export default function Dashboard() {
 
         {/* ── Left column ── */}
         <div className="space-y-4">
-          {/* Status hero — card format */}
-          <div className={`rounded-[20px] p-5 flex items-start gap-4 ${allUp ? 'bg-green-500/8 border border-green-500/15' : downCount > 0 ? 'bg-red-500/8 border border-red-500/15' : 'bg-card border border-border'}`}>
-            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${allUp ? 'bg-green-500/15' : downCount > 0 ? 'bg-red-500/15' : 'bg-secondary'}`}>
-              {monitors.length === 0
-                ? <Globe size={22} className="text-muted-foreground" />
-                : allUp
-                ? <CheckCircle2 size={22} className="text-green-500" />
-                : <XCircle size={22} className="text-red-500" />
-              }
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-bold text-foreground text-[15px]">
-                {monitors.length === 0 ? 'No monitors yet' : allUp ? 'All systems operational' : `${downCount} service${downCount > 1 ? 's' : ''} down`}
-              </div>
-              <div className="text-xs text-muted-foreground mt-0.5">
-                {monitors.length > 0 ? `${upCount}/${monitors.length} monitors up` : 'Add your first monitor'}
-              </div>
-              {monitors.length > 0 && (
-                <div className="mt-3 h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
-                  <div className={`h-full rounded-full transition-all ${allUp ? 'bg-green-500' : 'bg-red-400'}`}
-                    style={{ width: `${monitors.length > 0 ? (upCount / monitors.length) * 100 : 0}%` }} />
-                </div>
-              )}
-            </div>
-            {summary && <ScoreRing score={summary.score} />}
-          </div>
-
           {/* Quick stats — card format */}
           <div className="grid grid-cols-2 gap-3">
             {quickStats.map((s, i) => (
@@ -151,41 +89,6 @@ export default function Dashboard() {
               </button>
             ))}
           </div>
-
-          {/* Recent monitors — card format */}
-          {monitors.length > 0 && (
-            <div className="rounded-[20px] bg-card border border-border overflow-hidden">
-              <div className="px-4 py-3.5 border-b border-border flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Activity size={14} className="text-primary" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Monitors</span>
-                </div>
-                <button onClick={() => navigate('/monitors')} className="text-[11px] text-primary font-semibold">View all</button>
-              </div>
-              <div className="divide-y divide-border/60">
-                {monitors.slice(0, 5).map(m => (
-                  <div key={m.id} className="flex items-center gap-3 px-4 py-3">
-                    <div className={`h-2.5 w-2.5 shrink-0 rounded-full ${m.status === 'up' ? 'bg-green-500' : m.status === 'down' ? 'bg-red-500' : 'bg-muted'}`} />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-foreground truncate">{m.name || m.url}</div>
-                      <div className="text-[11px] text-muted-foreground truncate">{m.url}</div>
-                    </div>
-                    {m.response_time != null && (
-                      <span className="text-xs text-muted-foreground font-mono tabular-nums flex-shrink-0">{m.response_time}ms</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {monitors.length === 0 && !loading && (
-            <button onClick={() => navigate('/monitors')} className="w-full rounded-[20px] border-2 border-dashed border-border bg-card p-6 text-center hover:border-primary/30 transition-colors">
-              <Globe size={28} className="mx-auto text-muted-foreground mb-2" />
-              <div className="text-sm font-semibold text-foreground">Add your first monitor</div>
-              <div className="text-xs text-muted-foreground mt-1">Track uptime for any URL or server</div>
-            </button>
-          )}
         </div>
 
         {/* ── Right column ── */}

@@ -60,47 +60,6 @@ async def init_db():
             print(f"[DB] Error creating users table: {e}")
             raise
         await db.execute(f"""
-            CREATE TABLE IF NOT EXISTS monitors (
-                id {PK},
-                user_id INTEGER NOT NULL,
-                name TEXT DEFAULT '',
-                url TEXT NOT NULL,
-                type TEXT DEFAULT 'http',
-                keyword TEXT DEFAULT '',
-                port INTEGER DEFAULT 0,
-                interval INTEGER DEFAULT 30,
-                status TEXT DEFAULT 'pending',
-                last_check TIMESTAMP,
-                response_time REAL,
-                down_since TIMESTAMP,
-                ssl_expiry TEXT DEFAULT '',
-                domain_expiry TEXT DEFAULT '',
-                uptime_count INTEGER DEFAULT 0,
-                down_count INTEGER DEFAULT 0,
-                notified INTEGER DEFAULT 0,
-                is_public INTEGER DEFAULT 0,
-                custom_headers TEXT DEFAULT '{{}}',
-                method TEXT DEFAULT 'GET',
-                expected_status INTEGER DEFAULT 0,
-                maintenance_from TEXT DEFAULT '',
-                maintenance_to TEXT DEFAULT '',
-                response_history TEXT DEFAULT '[]',
-                tags TEXT DEFAULT '',
-                FOREIGN KEY(user_id) REFERENCES users(id)
-            )
-        """)
-        await db.execute(f"""
-            CREATE TABLE IF NOT EXISTS incidents (
-                id {PK},
-                monitor_id INTEGER,
-                started_at TIMESTAMP,
-                ended_at TIMESTAMP,
-                duration INTEGER,
-                root_cause TEXT DEFAULT '',
-                FOREIGN KEY(monitor_id) REFERENCES monitors(id)
-            )
-        """)
-        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS vault (
                 id {PK},
                 user_id INTEGER NOT NULL,
@@ -183,35 +142,6 @@ async def init_db():
             )
         """)
         await db.execute(f"""
-            CREATE TABLE IF NOT EXISTS servers (
-                id {PK},
-                user_id INTEGER NOT NULL,
-                hostname TEXT DEFAULT '',
-                token TEXT UNIQUE NOT NULL,
-                cpu REAL DEFAULT 0,
-                ram REAL DEFAULT 0,
-                disk REAL DEFAULT 0,
-                last_heartbeat TIMESTAMP,
-                ip TEXT DEFAULT '',
-                uptime TEXT DEFAULT '',
-                load_avg TEXT DEFAULT '',
-                os_info TEXT DEFAULT '',
-                docker_count INTEGER DEFAULT 0,
-                nginx_status TEXT DEFAULT '',
-                db_mysql TEXT DEFAULT '',
-                db_postgres TEXT DEFAULT '',
-                db_redis TEXT DEFAULT '',
-                bw_rx REAL DEFAULT 0,
-                bw_tx REAL DEFAULT 0,
-                latency REAL DEFAULT 0,
-                disk_growth REAL DEFAULT 0,
-                svc_count INTEGER DEFAULT 0,
-                proj_count INTEGER DEFAULT 0,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY(user_id) REFERENCES users(id)
-            )
-        """)
-        await db.execute(f"""
             CREATE TABLE IF NOT EXISTS notes (
                 id {PK},
                 user_id INTEGER NOT NULL,
@@ -277,36 +207,8 @@ async def init_db():
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY(user_id) REFERENCES users(id)
                 )
-            """)
-        # Migrate servers table for new metric columns
-        _server_new_cols = [
-            ("ip", "TEXT DEFAULT ''"),
-            ("uptime", "TEXT DEFAULT ''"),
-            ("load_avg", "TEXT DEFAULT ''"),
-            ("os_info", "TEXT DEFAULT ''"),
-            ("docker_count", "INTEGER DEFAULT 0"),
-            ("nginx_status", "TEXT DEFAULT ''"),
-            ("db_mysql", "TEXT DEFAULT ''"),
-            ("db_postgres", "TEXT DEFAULT ''"),
-            ("db_redis", "TEXT DEFAULT ''"),
-            ("bw_rx", "REAL DEFAULT 0"),
-            ("bw_tx", "REAL DEFAULT 0"),
-            ("latency", "REAL DEFAULT 0"),
-            ("disk_growth", "REAL DEFAULT 0"),
-            ("svc_count", "INTEGER DEFAULT 0"),
-            ("proj_count", "INTEGER DEFAULT 0"),
-            ("projects", "TEXT DEFAULT '[]'"),
-            ("ram_alerted", "INTEGER DEFAULT 0"),
-            ("cpu_alerted", "INTEGER DEFAULT 0"),
-            ("disk_alerted", "INTEGER DEFAULT 0"),
-            ("offline_alerted", "INTEGER DEFAULT 0"),
-        ]
+""")
         if DRIVER == "postgres":
-            for col, typ in _server_new_cols:
-                try:
-                    await db.execute(f"ALTER TABLE servers ADD COLUMN IF NOT EXISTS {col} {typ}")
-                except:
-                    pass
             for col, typ in [
                 ("api_token", "TEXT DEFAULT ''"),
                 ("secret_key", "TEXT DEFAULT ''"),
@@ -331,8 +233,7 @@ async def init_db():
             except:
                 pass
         elif DRIVER == "sqlite":
-            for col, typ in _server_new_cols:
-                await _ensure_column(db, "servers", col, typ)
+            pass
 
         # Migrate notes: done / done_at
         for col, typ in [("done", "INTEGER DEFAULT 0"), ("done_at", "TIMESTAMP")]:
@@ -402,8 +303,6 @@ async def init_db():
                 ("master_pin_salt", "TEXT DEFAULT ''"),
                 ("pin_enabled", "INTEGER DEFAULT 0"),
                 ("pin_timeout_minutes", "INTEGER DEFAULT 5"),
-                ("response_history", "TEXT DEFAULT '[]'"),
-                ("tags", "TEXT DEFAULT ''"),
                 ("category", "TEXT DEFAULT ''"),
                 ("password_changed_at", "TEXT DEFAULT ''"),
                 ("favorite", "INTEGER DEFAULT 0"),
@@ -411,8 +310,7 @@ async def init_db():
                 ("secret_key", "TEXT DEFAULT ''"),
                 ("folder", "TEXT DEFAULT ''"),
             ]:
-                tbl = "vault" if col in ("category", "password_changed_at", "favorite", "api_token", "secret_key", "folder") else \
-                       "monitors" if col in ("response_history", "tags") else "users"
+                tbl = "vault" if col in ("category", "password_changed_at", "favorite", "api_token", "secret_key", "folder") else "users"
                 await _ensure_column(db, tbl, col, typ)
 
         # ── Feature: Auto-lock timeout ──
