@@ -16,8 +16,30 @@ def verify_password(plain: str, hashed: str) -> bool:
     return bcrypt.checkpw(plain.encode(), hashed.encode())
 
 def create_token(user_id: int, username: str) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(days=7)
-    return jwt.encode({"sub": str(user_id), "username": username, "exp": expire}, SECRET, algorithm=ALGO)
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(days=7)
+    return jwt.encode(
+        {"sub": str(user_id), "username": username, "iat": now, "exp": expire},
+        SECRET, algorithm=ALGO,
+    )
+
+MAX_SESSION_DAYS = 30
+
+def try_refresh_token(token: str):
+    """Issue a fresh token from an existing one, so users are never force-logged
+    out just because the 7-day expiry passed. Bounded by MAX_SESSION_DAYS."""
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, SECRET, algorithms=[ALGO], options={"verify_exp": False})
+        user_id = int(payload.get("sub"))
+        username = payload.get("username") or ""
+        iat = payload.get("iat") or payload.get("exp") or datetime.now(timezone.utc).timestamp()
+        if datetime.now(timezone.utc).timestamp() - iat > timedelta(days=MAX_SESSION_DAYS).total_seconds():
+            return None
+        return {"user_id": user_id, "token": create_token(user_id, username)}
+    except Exception:
+        return None
 
 def create_pin_unlock(user_id: int, minutes: int = 5) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=minutes)

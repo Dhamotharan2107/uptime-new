@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from database import init_db
-from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw
+from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw, try_refresh_token
 from monitors import send_telegram
 from captcha import generate as gen_captcha
 from db import _DB, DRIVER
@@ -302,6 +302,22 @@ async def logout(request: Request):
     except:
         pass
     return response
+
+@app.post("/api/refresh")
+async def refresh_session(request: Request):
+    """Renews the auth token without forcing a re-login. Called automatically by
+    the web app when a request returns 401 (e.g. near token expiry)."""
+    token = request.cookies.get("token")
+    result = try_refresh_token(token)
+    if not result:
+        raise HTTPException(status_code=401, detail="Session expired")
+    async with _DB() as db:
+        user = await db.fetchone("SELECT id, disabled FROM users WHERE id=?", [result["user_id"]])
+    if not user or user.get("disabled"):
+        raise HTTPException(status_code=401, detail="Account unavailable")
+    resp = JSONResponse({"ok": True})
+    resp.set_cookie("token", result["token"], httponly=True, max_age=604800)
+    return resp
 
 @app.get("/dashboard")
 async def dashboard():

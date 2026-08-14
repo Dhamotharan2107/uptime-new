@@ -93,6 +93,70 @@ export default function Dashboard() {
 
         {/* ── Right column ── */}
         <div className="space-y-4 mt-4 md:mt-0">
+          {/* Security score — ring gauge */}
+          {summary && (
+            <div className="flex items-center gap-5 rounded-[20px] bg-card border border-border p-5 animate-[slideUp_0.35s_ease-out]">
+              <div className="relative h-24 w-24 shrink-0">
+                <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+                  <circle cx="60" cy="60" r="50" fill="none" strokeWidth="11" className="stroke-secondary" />
+                  <circle
+                    cx="60" cy="60" r="50" fill="none" strokeWidth="11" strokeLinecap="round"
+                    stroke="url(#scoreGradient)"
+                    strokeDasharray={`${2 * Math.PI * 50}`}
+                    strokeDashoffset={`${2 * Math.PI * 50 * (1 - Math.max(0, Math.min(100, summary.score)) / 100)}`}
+                    className="transition-all duration-700"
+                  />
+                  <defs>
+                    <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#6d4aff" />
+                      <stop offset="100%" stopColor="#22d3ee" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <div className="text-2xl font-black tabular-nums leading-none">{summary.score}</div>
+                  <div className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Score</div>
+                </div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">{summary.label}</div>
+                <h2 className="mt-1 text-lg font-black leading-tight">Your security posture</h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {summary.weak_passwords > 0
+                    ? `${summary.weak_passwords} weak password${summary.weak_passwords === 1 ? '' : 's'} · ${summary.missing_2fa} account${summary.missing_2fa === 1 ? '' : 's'} missing 2FA`
+                    : 'No critical issues found in the latest scan.'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Empty state — brand new workspace */}
+          {summary && summary.vault_entries === 0 && summary.authenticator_accounts === 0 && (
+            <div className="rounded-[20px] border border-dashed border-border bg-card/50 p-6 text-center animate-[fadeIn_0.4s_ease-out]">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <ShieldCheck size={22} />
+              </div>
+              <h3 className="mt-3 text-base font-black">Welcome to UptimeWatch</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                Add your first credential to the vault or an authenticator account to start building your security score.
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <button
+                  onClick={() => navigate('/vault')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:opacity-95"
+                >
+                  <Database size={14} /> Add to vault
+                </button>
+                <button
+                  onClick={() => navigate('/authenticator')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-secondary"
+                >
+                  <ShieldCheck size={14} /> Set up 2FA
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Alerts — card format */}
           {alerts.filter(a => a.type !== 'success').length > 0 && (
             <div className="space-y-2.5">
