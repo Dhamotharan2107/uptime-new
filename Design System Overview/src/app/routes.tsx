@@ -23,10 +23,14 @@ const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   return isAuthenticated() ? children : <Navigate to="/login" replace />;
 };
 
+const Home = () => {
+  return isAuthenticated() ? <Navigate to="/dashboard" replace /> : <Landing />;
+};
+
 export const router = createBrowserRouter([
   {
     path: "/",
-    Component: Landing,
+    Component: Home,
   },
   {
     path: "/login",
