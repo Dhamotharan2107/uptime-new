@@ -12,9 +12,6 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV DB_DRIVER=sqlite
-# Restore the bundled dbjson snapshot once, and only into an empty database.
-# Safe on every boot because the startup gate skips any DB that has real data.
-ENV LOADDATA_ON_START=1
 
 # Install Python deps
 COPY requirements.txt .
