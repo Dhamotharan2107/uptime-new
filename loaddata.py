@@ -1,20 +1,13 @@
 import json, os, sys, sqlite3
-from datetime import datetime
 from pathlib import Path
 
 from b2sdk.v2 import InMemoryAccountInfo, B2Api
 
 BUCKET_FILE = Path(__file__).resolve().parent / "bucket.txt"
-LOCAL_JSON = Path(__file__).resolve().parent / "dbjson" / "opentrack" / "august" / "07-08-2026" / "db.json"
-
-# Target backup. Default to the exact date requested. Override with B2_PATH env var
-# or a CLI positional/--b= argument, e.g.:
-#   python loaddata.py --b=opentrack/august/07-08-2026/db.json
-B2_PATH = os.getenv(
-    "B2_PATH",
-    "opentrack/august/07-08-2026/db.json",
-)
+DEFAULT_LOCAL_JSON = Path(__file__).resolve().parent / "dbjson" / "opentrack" / "august" / "07-08-2026" / "14-aug-db.json"
+LOCAL_JSON = Path(os.getenv("LOADDATA_FILE", str(DEFAULT_LOCAL_JSON)))
 TMP_JSON = os.getenv("LOAD_TMP", str(Path(__file__).resolve().parent / "_load_tmp.json"))
+OVERWRITE = os.getenv("LOADDATA_OVERWRITE", "").strip().lower() in ("1", "true", "yes", "on")
 
 # Keep the restore target aligned with the application's database adapter.
 # db.py intentionally uses local SQLite in the deployed Space, even when stale
@@ -77,12 +70,41 @@ def download_json():
 def _load_sqlite(data):
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys=OFF")
+    if OVERWRITE:
+        tables = [
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+        ]
+        for table in tables:
+            conn.execute(f"DELETE FROM {table}")
+        try:
+            conn.execute("DELETE FROM sqlite_sequence")
+        except Exception:
+            pass
+        conn.commit()
+        print(f"[loaddata] overwrite mode enabled; cleared {len(tables)} tables")
     total, skipped = 0, 0
     for table, rows in data.items():
         if not isinstance(rows, list) or not rows:
             print(f"[loaddata] {table}: empty, skipped")
             continue
         try:
+            exists = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                (table,),
+            ).fetchone()
+            if not exists:
+                cols = list(rows[0].keys())
+                coldefs = []
+                for c in cols:
+                    if c == "id":
+                        coldefs.append("id INTEGER PRIMARY KEY")
+                    else:
+                        coldefs.append(f'"{c}" TEXT')
+                conn.execute(f"CREATE TABLE [{table}] ({', '.join(coldefs)})")
+                print(f"[loaddata] {table}: table missing, created from snapshot")
             existing = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
         except Exception as e:
             print(f"[loaddata] {table}: table missing -> {e}")
@@ -133,6 +155,18 @@ async def _load_postgres(data):
 
     total, skipped = 0, 0
     try:
+        if OVERWRITE:
+            tables = [
+                row["table_name"]
+                for row in await conn.fetch(
+                    "SELECT table_name FROM information_schema.tables "
+                    "WHERE table_schema='public' AND table_type='BASE TABLE'"
+                )
+            ]
+            if tables:
+                quoted = ", ".join(f'"{t}"' for t in tables)
+                await conn.execute(f"TRUNCATE TABLE {quoted} RESTART IDENTITY CASCADE")
+                print(f"[loaddata] overwrite mode enabled; cleared {len(tables)} tables")
         for table, rows in data.items():
             if not isinstance(rows, list) or not rows:
                 print(f"[loaddata] {table}: empty, skipped")
@@ -199,9 +233,6 @@ def run_loaddata(b2_path=None):
     Infers the target from the app config: PostgreSQL when DB_DRIVER is postgres
     and DATABASE_URL is set, otherwise the SQLite file DB_PATH. Returns a dict.
     """
-    global B2_PATH
-    if b2_path:
-        B2_PATH = b2_path
     try:
         path = download_json()
         with open(path, "r", encoding="utf-8") as f:
@@ -219,7 +250,7 @@ def run_loaddata(b2_path=None):
             os.remove(TMP_JSON)
         except Exception:
             pass
-        return {"ok": True, "b2_path": B2_PATH, "driver": DRIVER}
+        return {"ok": True, "source_json": str(LOCAL_JSON), "driver": DRIVER, "overwrite": OVERWRITE}
     except Exception as e:
         print(f"[loaddata] FAILED: {e}")
         return {"ok": False, "error": str(e)}
@@ -227,15 +258,15 @@ def run_loaddata(b2_path=None):
 
 def main():
     argv = [a for a in sys.argv[1:]]
-    global B2_PATH
+    global LOCAL_JSON
     if argv:
         for a in argv:
-            if a.startswith("--b2="):
-                B2_PATH = a[5:]
-            elif a.startswith("--b="):
-                B2_PATH = a[4:]
+            if a.startswith("--file="):
+                LOCAL_JSON = Path(a[7:])
+            elif a in ("--overwrite", "--force"):
+                os.environ["LOADDATA_OVERWRITE"] = "1"
             elif not a.startswith("-"):
-                B2_PATH = a
+                LOCAL_JSON = Path(a)
     result = run_loaddata()
     if not result.get("ok"):
         sys.exit(1)

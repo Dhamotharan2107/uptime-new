@@ -42,10 +42,11 @@ async def startup():
     print(f"[startup] database driver: {DRIVER}")
     print(f"[startup] database path: {os.getenv('DB_PATH', 'uptime.db') if DRIVER == 'sqlite' else 'configured remote database'}")
     await init_db()
-    # Data restore is now a MANUAL, opt-in operation. It must NOT run on every
-    # boot: restoring an old snapshot over a live database silently deletes the
-    # newest rows (this caused data loss on 14-08-2026). Set LOADDATA_ON_START=1
-    # to restore once, and only into an EMPTY database.
+    # Data restore is opt-in via LOADDATA_ON_START=1 and only ever runs into an
+    # EMPTY/fresh database. It must NOT overwrite a live database with real data
+    # (that silently deletes the newest rows — caused data loss on 14-08-2026).
+    # init_db() inserts the bootstrap "opentrack" admin user, so gate on real
+    # data (non-admin users or rows in key tables) rather than "any user".
     if os.getenv("LOADDATA_ON_START", "").strip().lower() in ("1", "true", "yes"):
         try:
             from loaddata import run_loaddata
@@ -53,14 +54,20 @@ async def startup():
             print(f"[startup] loaddata unavailable; skipping restore: {e}")
         else:
             async with _DB() as db:
-                row = await db.fetchone("SELECT COUNT(*) as count FROM users")
-                has_users = bool(row and row.get("count"))
-            if has_users:
+                row = await db.fetchone(
+                    "SELECT (SELECT COUNT(*) FROM users WHERE username <> 'opentrack')"
+                    " + (SELECT COUNT(*) FROM vault)"
+                    " + (SELECT COUNT(*) FROM notes)"
+                    " + (SELECT COUNT(*) FROM authenticator)"
+                    " + (SELECT COUNT(*) FROM daily_checkins) AS has_data"
+                )
+                has_data = bool(row and row.get("has_data"))
+            if has_data:
                 print("[startup] existing data detected — skipping auto-restore")
             else:
                 restore_result = await asyncio.to_thread(run_loaddata)
                 if restore_result.get("ok"):
-                    print(f"[startup] database restore complete: {restore_result.get('b2_path')}")
+                    print(f"[startup] database restore complete: {restore_result.get('source_json')}")
                 else:
                     print(f"[startup] database restore failed: {restore_result.get('error')}")
     else:
