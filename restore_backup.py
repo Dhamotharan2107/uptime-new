@@ -9,10 +9,11 @@ Usage:
     DB_PATH=/path/to/uptime.db python restore_backup.py ...
 
 Safety:
-    - Vault rows are only INSERTED when their id is missing (existing encrypted
-      values are never overwritten). New vault rows are encrypted with the
-      user's stored vault key before being written.
-    - Authenticator rows are upserted (INSERT OR REPLACE), so re-running is safe.
+    - As this is an explicit manual restore, vault rows are UPSERTED from the
+      exported file and sensitive fields (password, api_key, api_token,
+      secret_key) are re-encrypted with the user's stored vault key so the app
+      can still decrypt them. Authenticator rows are upserted as-is.
+      Re-running is safe.
 """
 import json
 import os
@@ -52,32 +53,30 @@ def load_db(data, path):
     for r in conn.execute("SELECT id, vault_key FROM users"):
         keys[r["id"]] = r["vault_key"] or ""
 
-    stats = {"vault_added": 0, "vault_skipped": 0, "authenticator_upserted": 0}
+    stats = {"vault_upserted": 0, "authenticator_upserted": 0}
 
     # ── Vault ─────────────────────────────────────────────────────────────
-    existing_vault_ids = {r["id"] for r in conn.execute("SELECT id FROM vault")}
     for row in data.get("vault", []) or []:
         if not isinstance(row, dict):
             continue
-        if row.get("id") in existing_vault_ids:
-            stats["vault_skipped"] += 1
-            continue
         key = keys.get(row.get("user_id", "")) or keys.get(1, "")
         cols = [c for c in vault_cols if c in row]
+        if not cols:
+            continue
         vals = []
         for c in cols:
             v = row[c] if c in row else None
             if c in ("password", "api_key", "api_token", "secret_key"):
                 v = encrypt_val(key, v)
             vals.append(v)
-        if not cols:
-            continue
         ph = ",".join(["?"] * len(cols))
+        update_cols = ",".join(f'"{c}"=excluded."{c}"' for c in cols if c != "id")
         conn.execute(
-            f"INSERT OR IGNORE INTO vault ({','.join(cols)}) VALUES ({ph})",
+            f"INSERT INTO vault ({','.join(cols)}) VALUES ({ph}) "
+            f"ON CONFLICT(id) DO UPDATE SET {update_cols}",
             vals,
         )
-        stats["vault_added"] += 1
+        stats["vault_upserted"] += 1
 
     # ── Authenticator ─────────────────────────────────────────────────────
     for row in data.get("authenticator", []) or []:
