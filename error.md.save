@@ -1,168 +1,104 @@
 
-INFO:     10.16.45.25:21756 - "GET /api/monitors HTTP/1.1" 200 OK
-INFO:     10.16.45.25:48181 - "GET /api/security/summary HTTP/1.1" 500 Internal Server Error
-ERROR:    Exception in ASGI application
-Traceback (most recent call last):
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 416, in run_asgi
-    result = await app(  # type: ignore[func-returns-value]
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
-    return await self.app(scope, receive, send)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1163, in __call__
-    await super().__call__(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
-    await self.app(scope, receive, _send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
-    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 2734, in app
-    await route.handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 1281, in handle
-    await super().handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 158, in app
-    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 144, in app
-    response = await f(request)
-               ^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 706, in app
-    raw_response = await run_endpoint_function(
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 352, in run_endpoint_function
-    return await dependant.call(**values)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 393, in security_summary
-    score = calc_security_score(user, monitors, vault, auths)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 175, in calc_security_score
-    if dt and (_now() - dt).days >= 180:
-               ~~~~~~~^~~~
-TypeError: can't subtract offset-naive and offset-aware datetimes
-INFO:     10.16.9.229:5524 - "GET /api/servers HTTP/1.1" 500 Internal Server Error
-ERROR:    Exception in ASGI application
-Traceback (most recent call last):
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 416, in run_asgi
-    result = await app(  # type: ignore[func-returns-value]
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
-    return await self.app(scope, receive, send)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1163, in __call__
-    await super().__call__(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
-    await self.app(scope, receive, _send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
-    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 2734, in app
-    await route.handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 1281, in handle
-    await super().handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 158, in app
-    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 144, in app
-    response = await f(request)
-               ^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 706, in app
-    raw_response = await run_endpoint_function(
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 352, in run_endpoint_function
-    return await dependant.call(**values)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 2230, in list_servers
-    r["is_online"] = bool(dt and (_now() - dt).total_seconds() < 120)
-                                  ~~~~~~~^~~~
-TypeError: can't subtract offset-naive and offset-aware datetimes
-INFO:     10.16.15.58:33180 - "GET /api/security/alerts HTTP/1.1" 500 Internal Server Error
-ERROR:    Exception in ASGI application
-Traceback (most recent call last):
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 416, in run_asgi
-    result = await app(  # type: ignore[func-returns-value]
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
-    return await self.app(scope, receive, send)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/applications.py", line 1163, in __call__
-    await super().__call__(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/applications.py", line 90, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
-    await self.app(scope, receive, _send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
-    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 660, in __call__
-    await self.middleware_stack(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 2734, in app
-    await route.handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 1281, in handle
-    await super().handle(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/routing.py", line 276, in handle
-    await self.app(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 158, in app
-    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
-    raise exc
-  File "/usr/local/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
-    await app(scope, receive, sender)
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 144, in app
-    response = await f(request)
-               ^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 706, in app
-    raw_response = await run_endpoint_function(
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/site-packages/fastapi/routing.py", line 352, in run_endpoint_function
-    return await dependant.call(**values)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 413, in security_alerts
-    s = await security_summary(user)
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 393, in security_summary
-    score = calc_security_score(user, monitors, vault, auths)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/app/main.py", line 175, in calc_security_score
-    if dt and (_now() - dt).days >= 180:
-               ~~~~~~~^~~~
-TypeError: can't subtract offset-naive and offset-aware datetimes
-INFO:     10.16.45.25:25236 - "GET /favicon.ico HTTP/1.1" 200 OK
+
+
+
+
+Copy
+===== Application Startup at 2026-08-14 11:11:04 =====
+
+INFO:     Started server process [7]
+INFO:     Waiting for application startup.
+[startup] database driver: sqlite
+[startup] database path: uptime.db
+[DB] Initializing database with driver: sqlite
+[DB] Users table created or already exists
+[loaddata] Loading local snapshot /app/dbjson/opentrack/august/07-08-2026/db.json
+[loaddata] audit_log: inserted 150
+[loaddata] authenticator: inserted 4
+[loaddata] backup_codes: empty, skipped
+[loaddata] daily_checkins: inserted 10
+[loaddata] daily_questions: inserted 2
+[loaddata] emergency_requests: empty, skipped
+[loaddata] forgot_password_tokens: empty, skipped
+[loaddata] hibp_scans: empty, skipped
+[loaddata] incidents: empty, skipped
+[loaddata] monitors: empty, skipped
+[loaddata] notes: inserted 4
+[loaddata] recovery_codes: empty, skipped
+[loaddata] servers row id=6: near ")": syntax error
+[loaddata] servers row id=8: near ")": syntax error
+[loaddata] servers: inserted 0
+[loaddata] session_actions: empty, skipped
+[loaddata] sessions: inserted 1
+[loaddata] share_links: empty, skipped
+[loaddata] test row id=1: near ")": syntax error
+[loaddata] test: inserted 0
+[loaddata] users: inserted 3
+[loaddata] vault: inserted 19
+[loaddata] vault_history: inserted 7
+[loaddata] webauthn_credentials: empty, skipped
+[loaddata] Done. Loaded 200 rows, skipped 0 tables.
+[startup] database restore complete: opentrack/august/07-08-2026/db.json
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
+INFO:     10.16.17.34:40730 - "GET /?logs=container HTTP/1.1" 200 OK
+INFO:     10.16.30.15:16847 - "GET /?logs=container HTTP/1.1" 200 OK
+INFO:     10.16.6.235:35456 - "GET /assets/index-BdW3dMIJ.js HTTP/1.1" 200 OK
+INFO:     10.16.6.235:29984 - "GET /assets/index-BBY7XQaP.css HTTP/1.1" 200 OK
+INFO:     10.16.6.11:49869 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     10.16.6.235:35456 - "GET /assets/index-BdW3dMIJ.js HTTP/1.1" 304 Not Modified
+INFO:     10.16.6.11:49869 - "GET /assets/index-BBY7XQaP.css HTTP/1.1" 304 Not Modified
+INFO:     10.16.17.34:35248 - "GET /api/security/summary HTTP/1.1" 200 OK
+INFO:     10.16.30.15:28287 - "GET /api/security/alerts HTTP/1.1" 200 OK
+INFO:     10.16.6.235:59111 - "GET /dashboard HTTP/1.1" 200 OK
+Telegram bot @ running
+INFO:     10.16.6.11:49869 - "GET /assets/index-BdW3dMIJ.js HTTP/1.1" 200 OK
+INFO:     10.16.6.11:59168 - "GET /assets/index-BBY7XQaP.css HTTP/1.1" 200 OK
+INFO:     10.16.32.103:59770 - "GET /registerSW.js HTTP/1.1" 200 OK
+INFO:     10.16.6.11:49869 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+Backup uploaded: opentrack/august/14-08-2026/db.json (50092 bytes)
+[backup] uploaded: opentrack/august/14-08-2026/db.json (50092 bytes)
+INFO:     10.16.6.235:7722 - "POST /api/refresh HTTP/1.1" 200 OK
+INFO:     10.16.7.21:41571 - "GET /api/me HTTP/1.1" 200 OK
+INFO:     10.16.6.11:41903 - "GET /api/security/summary HTTP/1.1" 200 OK
+INFO:     10.16.6.11:59805 - "GET /api/security/alerts HTTP/1.1" 200 OK
+INFO:     10.16.32.103:61306 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     10.16.17.34:62130 - "GET /pwa-192.png HTTP/1.1" 200 OK
+INFO:     10.16.6.11:2582 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     10.16.6.11:27933 - "GET /api/authenticator HTTP/1.1" 200 OK
+INFO:     10.16.6.235:7140 - "GET /authenticator HTTP/1.1" 200 OK
+INFO:     10.16.7.21:46789 - "GET /assets/index-BdW3dMIJ.js HTTP/1.1" 200 OK
+INFO:     10.16.17.34:61685 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+INFO:     10.16.6.11:6990 - "GET /registerSW.js HTTP/1.1" 200 OK
+INFO:     10.16.6.235:1038 - "GET /assets/index-BBY7XQaP.css HTTP/1.1" 200 OK
+INFO:     10.16.6.11:2459 - "POST /api/refresh HTTP/1.1" 200 OK
+INFO:     10.16.32.103:59398 - "GET /api/authenticator HTTP/1.1" 200 OK
+INFO:     10.16.17.34:61685 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     10.16.30.15:45903 - "GET /pwa-192.png HTTP/1.1" 200 OK
+INFO:     10.16.6.11:53883 - "GET /api/authenticator HTTP/1.1" 200 OK
+INFO:     10.16.6.235:49129 - "GET /api/authenticator HTTP/1.1" 200 OK
+INFO:     10.16.6.235:21346 - "GET /api/authenticator HTTP/1.1" 200 OK
+INFO:     10.16.6.11:19995 - "GET /api/authenticator HTTP/1.1" 200 OK
+INFO:     10.16.6.235:32742 - "GET /api/authenticator HTTP/1.1" 200 OK
+INFO:     10.16.7.21:17698 - "GET /api/authenticator HTTP/1.1" 200 OK
+INFO:     10.16.6.235:41578 - "GET /api/authenticator HTTP/1.1" 200 OK
+INFO:     10.16.6.235:57336 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     10.16.6.235:41578 - "GET /api/vault HTTP/1.1" 200 OK
+INFO:     10.16.6.11:54293 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.32.103:26276 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.30.15:6719 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.17.34:2040 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.235:41578 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.235:57336 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.11:54293 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.30.15:6719 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.17.34:2040 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.32.103:26276 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.235:33049 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.7.21:60726 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.11:57279 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.235:5881 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.235:41849 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.235:13024 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.11:58242 - "POST /api/password/strength HTTP/1.1" 200 OK
+INFO:     10.16.6.11:51542 - "POST /api/password/strength HTTP/1.1" 200 OK
