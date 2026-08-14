@@ -4,32 +4,37 @@ import {
   Settings as SettingsIcon,
   StickyNote,
   ShieldCheck,
-  X,
-  LayoutGrid,
+  LogOut,
   CalendarDays,
+  LayoutGrid,
 } from 'lucide-react';
 import logoUrl from '../../assets/logoData';
 import { useNavigate, useLocation } from 'react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const navItems = [
-  { path: '/dashboard', icon: Home, label: 'Dashboard' },
+  { path: '/dashboard', icon: Home, label: 'Home' },
+  { path: '/vault', icon: Lock, label: 'Vault' },
+  { path: '/authenticator', icon: ShieldCheck, label: '2FA' },
   { path: '/notes', icon: StickyNote, label: 'Notes' },
   { path: '/daily', icon: CalendarDays, label: 'Daily' },
-  { path: '/vault', icon: Lock, label: 'Vault' },
-  { path: '/authenticator', icon: ShieldCheck, label: 'Authenticator' },
   { path: '/settings', icon: SettingsIcon, label: 'Settings' },
 ];
 
-const N = navItems.length;
-const R = 112;
-
 export default function BottomNav() {
-  const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const [userName, setUserName] = useState('');
 
-  const go = (path: string) => { navigate(path); setOpen(false); };
+  useEffect(() => {
+    fetch('/api/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.username) setUserName(d.username); })
+      .catch(() => {});
+  }, []);
+
+  const activePath = location.pathname;
+  const initial = (userName || 'U')[0].toUpperCase();
 
   return (
     <>
@@ -47,21 +52,23 @@ export default function BottomNav() {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
+        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = location.pathname === item.path;
+            const active = activePath === item.path;
             return (
               <button
                 key={item.path}
-                onClick={() => go(item.path)}
+                onClick={() => navigate(item.path)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all group ${
                   active
                     ? 'bg-primary/10 text-primary'
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
                 }`}
               >
-                <Icon size={20} strokeWidth={active ? 2.5 : 1.8} className="flex-shrink-0" />
+                <span className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${active ? 'bg-primary text-white shadow-md shadow-primary/30' : 'bg-secondary text-muted-foreground group-hover:text-foreground'}`}>
+                  <Icon size={16} strokeWidth={2.2} className="flex-shrink-0" />
+                </span>
                 <span className={`text-sm flex-1 ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
                 {active && <div className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />}
               </button>
@@ -69,71 +76,57 @@ export default function BottomNav() {
           })}
         </nav>
 
-        {/* Footer */}
-        <div className="px-5 py-4 border-t border-border flex-shrink-0">
-          <a href="https://opendrap.website" target="_blank" rel="noopener noreferrer" className="block text-[10px] text-muted-foreground font-medium text-center hover:text-primary transition-colors">opendrap.website</a>
+        {/* Footer — user card */}
+        <div className="px-4 py-4 border-t border-border flex-shrink-0 space-y-3">
+          <div className="flex items-center gap-3 rounded-2xl bg-secondary/60 border border-border p-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6D4AFF] to-[#22D3EE] text-sm font-bold text-white shadow-md shadow-primary/20">
+              {initial}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-foreground">{userName || 'User'}</div>
+              <div className="text-[10px] text-muted-foreground">Signed in</div>
+            </div>
+            <a
+              href="/logout"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              title="Log out"
+            >
+              <LogOut size={15} />
+            </a>
+          </div>
+          <a href="https://opendrap.website" target="_blank" rel="noopener noreferrer" className="block text-[10px] text-muted-foreground font-medium text-center hover:text-primary transition-colors">
+            opendrap.website
+          </a>
         </div>
       </aside>
 
-      {/* ── Mobile Arc FAB ── */}
-      {open && (
-        <div
-          className="fixed inset-0 z-[90] bg-black/30 backdrop-blur-sm md:hidden"
-          onClick={() => setOpen(false)}
-        />
-      )}
-
-      <div
-        className="fixed bottom-7 left-1/2 z-[100] -translate-x-1/2 md:hidden"
-        style={{ width: 56, height: 56 }}
-      >
-        {navItems.map((item, i) => {
-          const Icon = item.icon;
-          const deg = 180 - (i / (N - 1)) * 180;
-          const rad = (deg * Math.PI) / 180;
-          const tx = Math.cos(rad) * R;
-          const ty = -Math.sin(rad) * R;
-          const active = location.pathname === item.path;
-
-          return (
-            <button
-              key={item.path}
-              onClick={() => go(item.path)}
-              style={{
-                position: 'absolute',
-                left: '50%',
-                top: '50%',
-                width: 44,
-                height: 44,
-                opacity: open ? 1 : 0,
-                pointerEvents: open ? 'auto' : 'none',
-                transform: open
-                  ? `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(1)`
-                  : 'translate(-50%, -50%) scale(0.4)',
-                transition: open
-                  ? `transform 0.42s cubic-bezier(0.34,1.56,0.64,1) ${i * 0.045}s, opacity 0.2s ease ${i * 0.045}s`
-                  : `transform 0.22s ease, opacity 0.15s ease`,
-              }}
-              className={`flex items-center justify-center rounded-full border-2 shadow-lg ${
-                active
-                  ? 'bg-primary text-white border-primary/40 shadow-[0_4px_20px_rgba(139,92,246,0.5)]'
-                  : 'bg-card/95 text-muted-foreground border-white/20'
-              }`}
-            >
-              <Icon size={22} strokeWidth={active ? 2.5 : 1.8} />
-            </button>
-          );
-        })}
-
-        <button
-          onClick={() => setOpen(v => !v)}
-          className={`absolute inset-0 z-[1] flex items-center justify-center rounded-full border border-white/20 shadow-[0_8px_32px_rgba(0,0,0,0.35)] transition-all duration-300 ${
-            open ? 'bg-card text-foreground scale-95' : 'bg-primary text-white scale-100'
-          }`}
-        >
-          {open ? <X size={22} /> : <LayoutGrid size={22} />}
-        </button>
-      </div>
+      {/* ── Mobile bottom tab bar ── */}
+      <nav className="fixed bottom-0 left-0 right-0 z-[100] md:hidden">
+        <div className="mx-auto flex max-w-md items-stretch justify-between gap-1 border-t border-border bg-card/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl shadow-[0_-8px_30px_rgba(0,0,0,0.2)]">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activePath === item.path;
+            return (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className={`flex flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 transition-all active:scale-95 ${
+                  active ? 'text-primary' : 'text-muted-foreground'
+                }`}
+              >
+                <span
+                  className={`flex h-8 w-14 items-center justify-center rounded-full transition-all ${
+                    active ? 'bg-primary/15 shadow-inner' : ''
+                  }`}
+                >
+                  <Icon size={19} strokeWidth={active ? 2.4 : 1.9} />
+                </span>
+                <span className={`text-[10px] font-semibold ${active ? '' : 'font-medium'}`}>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 }

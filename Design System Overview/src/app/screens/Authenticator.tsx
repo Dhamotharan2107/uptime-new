@@ -373,7 +373,7 @@ export default function Authenticator() {
         {/* ─── Header ─── */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Authenticator</h1>
+            <h1 className="text-xl font-black tracking-tight">Authenticator</h1>
             {!loading && accounts.length > 0 && (
               <p className="text-xs text-[#A0A4B8] mt-0.5">{accounts.length} account{accounts.length !== 1 ? 's' : ''}</p>
             )}

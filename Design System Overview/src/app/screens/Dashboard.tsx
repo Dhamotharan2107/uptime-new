@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Activity, AlertTriangle, ChevronRight, Database, Key, RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  Activity, AlertTriangle, Bell, ChevronRight, Database, Key, Plus, RefreshCw,
+  ShieldCheck, StickyNote, Zap, CalendarDays, ServerCrash,
+} from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BottomNav from '../components/BottomNav';
 
@@ -16,6 +19,10 @@ function greeting() {
   if (h < 12) return 'Good morning';
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
+}
+
+function todayLabel() {
+  return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
 export default function Dashboard() {
@@ -46,33 +53,46 @@ export default function Dashboard() {
   useEffect(() => { load(); const t = setInterval(() => load(false), 30000); return () => clearInterval(t); }, []);
 
   const firstName = userName.split(' ')[0] || 'there';
+  const initial = (userName || 'U')[0].toUpperCase();
+  const activeAlerts = alerts.filter(a => a.type !== 'success');
 
   const quickStats = [
-    { label: 'Vault', value: summary?.vault_entries ?? 0, sub: 'entries', icon: Database, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/vault' },
-    { label: '2FA', value: summary?.authenticator_accounts ?? 0, sub: 'accounts', icon: ShieldCheck, color: 'text-green-400', bg: 'bg-green-500/10', path: '/authenticator' },
+    { label: 'Vault entries', value: summary?.vault_entries ?? 0, sub: 'credentials', icon: Database, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/vault' },
+    { label: '2FA accounts', value: summary?.authenticator_accounts ?? 0, sub: 'authenticators', icon: ShieldCheck, color: 'text-green-400', bg: 'bg-green-500/10', path: '/authenticator' },
+    { label: 'Monitors', value: summary?.monitors ?? 0, sub: `${summary?.down_monitors ?? 0} down`, icon: ServerCrash, color: 'text-cyan-400', bg: 'bg-cyan-500/10', path: '/dashboard' },
+    { label: 'Security score', value: summary?.score ?? 0, sub: 'overall', icon: Zap, color: 'text-amber-400', bg: 'bg-amber-500/10', path: '/dashboard' },
+  ];
+
+  const quickActions = [
+    { label: 'Add password', desc: 'New vault entry', icon: Plus, color: 'from-violet-500 to-purple-700', path: '/vault' },
+    { label: 'Add 2FA', desc: 'Scan a QR code', icon: ShieldCheck, color: 'from-emerald-500 to-green-700', path: '/authenticator' },
+    { label: 'New note', desc: 'Write & remind', icon: StickyNote, color: 'from-amber-500 to-orange-600', path: '/notes' },
+    { label: 'Daily check-in', desc: 'Mark your day', icon: CalendarDays, color: 'from-cyan-500 to-blue-600', path: '/daily' },
   ];
 
   return (
     <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground animate-[fadeIn_0.4s_ease-out]">
-        {/* Header — small logo + minimal actions */}
-        <div className="px-5 pt-12 md:pt-8 pb-3 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-medium text-muted-foreground tracking-wide">{greeting()}</p>
-            <h1 className="text-xl font-black tracking-tight">{userName ? `Hello, ${firstName}` : 'Dashboard'}</h1>
+      {/* Header */}
+      <div className="px-5 pt-12 md:pt-8 pb-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#6D4AFF] to-[#22D3EE] text-lg font-black text-white shadow-lg shadow-primary/25">
+            {initial}
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => load()} className="flex h-9 w-9 items-center justify-center rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all">
-              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-            </button>
+          <div>
+            <p className="text-[11px] font-medium text-muted-foreground tracking-wide">{todayLabel()}</p>
+            <h1 className="text-xl font-black tracking-tight">{userName ? `Good ${greeting().split(' ')[1]}, ${firstName}` : 'Dashboard'}</h1>
           </div>
         </div>
+        <button onClick={() => load()} className="flex h-9 w-9 items-center justify-center rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all" title="Refresh">
+          <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+        </button>
+      </div>
 
-      {/* Desktop: 2-col layout | Mobile: single col */}
       <div className="px-4 md:px-6 py-4 md:grid md:grid-cols-2 md:gap-6 md:items-start">
 
         {/* ── Left column ── */}
         <div className="space-y-4">
-          {/* Quick stats — card format */}
+          {/* Quick stats */}
           <div className="grid grid-cols-2 gap-3">
             {quickStats.map((s, i) => (
               <button key={s.label} onClick={() => navigate(s.path)}
@@ -83,11 +103,39 @@ export default function Dashboard() {
                 </div>
                 <div className="min-w-0">
                   <div className="text-2xl font-black text-foreground leading-none tabular-nums">{s.value}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5 font-medium">{s.label}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5 font-medium truncate">{s.label}</div>
                   <div className="text-[10px] text-muted-foreground/60">{s.sub}</div>
                 </div>
               </button>
             ))}
+          </div>
+
+          {/* Quick actions */}
+          <div className="rounded-[20px] bg-card border border-border p-4">
+            <div className="flex items-center gap-2 px-1 mb-3">
+              <Zap size={13} className="text-primary" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quick actions</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {quickActions.map((a) => {
+                const Icon = a.icon;
+                return (
+                  <button
+                    key={a.label}
+                    onClick={() => navigate(a.path)}
+                    className="group flex items-center gap-3 rounded-2xl border border-border bg-secondary/40 p-3 text-left transition-all hover:border-primary/25 active:scale-[0.98]"
+                  >
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${a.color} text-white shadow-md transition-transform group-hover:scale-105`}>
+                      <Icon size={17} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-foreground">{a.label}</span>
+                      <span className="block truncate text-[10px] text-muted-foreground">{a.desc}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -158,14 +206,14 @@ export default function Dashboard() {
           )}
 
           {/* Alerts — card format */}
-          {alerts.filter(a => a.type !== 'success').length > 0 && (
+          {activeAlerts.length > 0 && (
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 px-1">
                 <AlertTriangle size={13} className="text-amber-500" />
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Alerts</span>
               </div>
-              {alerts.filter(a => a.type !== 'success').map((alert, i) => (
-                <div key={i} className={`rounded-[18px] border p-4 ${alert.type === 'danger' ? 'bg-red-500/8 border-red-500/15' : 'bg-amber-500/8 border-amber-500/15'}`}>
+              {activeAlerts.map((alert, i) => (
+                <div key={i} className={`rounded-[18px] border p-4 ${alert.type === 'danger' ? 'bg-red-500/10 border-red-500/20' : 'bg-amber-500/10 border-amber-500/20'}`}>
                   <div className="text-sm font-semibold text-foreground">{alert.title}</div>
                   <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{alert.detail}</div>
                 </div>
