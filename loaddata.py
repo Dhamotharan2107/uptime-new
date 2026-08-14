@@ -93,6 +93,11 @@ def _load_sqlite(data):
             if not isinstance(row, dict):
                 continue
             keys = [k for k in row.keys() if k in existing]
+            if not keys:
+                # No matching columns (e.g. table doesn't exist in this schema);
+                # skip instead of generating invalid SQL like `INSERT () VALUES ()`.
+                print(f"[loaddata] {table} row id={row.get('id')}: skipped (no matching columns)")
+                continue
             vals = [row[k] for k in keys]
             ph = ",".join(["?"] * len(keys))
             colsql = ",".join(keys)
