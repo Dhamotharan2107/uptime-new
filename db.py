@@ -19,11 +19,11 @@ def _pg_params(params):
             result.append(p)
     return result
 
-# UptimeWatch is currently deployed with the local database.  Do not let a
-# stale DB_DRIVER/DATABASE_URL secret in the hosting environment redirect the
-# app to an exhausted PostgreSQL project.  Remote database support remains in
-# the adapter below for future use, but local SQLite is the live default.
-DRIVER = "sqlite"
+# UptimeWatch is currently deployed with PostgreSQL via DATABASE_URL.
+# DB_DRIVER can be used to force a specific driver, but DATABASE_URL
+# (postgres:// or postgresql://) will auto-detect the postgres driver.
+# SQLite is only supported via explicit DRIVER=sqlite.
+DRIVER = os.getenv("DB_DRIVER", "postgres")
 SQLITE_PATH = os.getenv("DB_PATH", "uptime.db")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 DB_SSL_CA = os.getenv("DB_SSL_CA", "")
