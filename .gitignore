@@ -29,3 +29,6 @@ browser-extension/safari/content.js
 browser-extension/safari/popup.html
 browser-extension/safari/popup.js
 browser-extension/safari/icons/
+
+b2_july_backups/
+dbjson/
