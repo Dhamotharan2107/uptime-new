@@ -47,7 +47,13 @@ async def get_pool():
         _ssl_ctx.verify_mode = _ssl.CERT_NONE
         # Strip sslmode from URL — asyncpg uses the ssl kwarg instead
         _url = DATABASE_URL.split("?")[0]
-        _pool = await asyncpg.create_pool(_url, ssl=_ssl_ctx)
+        _pool = await asyncpg.create_pool(
+            _url,
+            ssl=_ssl_ctx,
+            min_size=2,
+            max_size=20,
+            max_inactive_connection_lifetime=300,  # seconds
+        )
     elif DRIVER == "mysql":
         import aiomysql
         import ssl as ssl_module
