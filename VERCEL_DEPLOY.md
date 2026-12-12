@@ -184,3 +184,4 @@ no longer polls, so without the webhook the bot will not answer.
 | Avatars 404 after upload | S3 env vars missing → `storage` fell back to local disk, which is read-only. Check `/api/health → storage.backend`. |
 | Cron returns 401 | `CRON_SECRET` mismatch; Vercel only sends the header when the variable exists in the project. |
 | Everything 500s on import | Check the build log for a missing `requirements.txt` dependency (root directory must be `manager`). |
+| `cannot import name 'vc_handler' from 'vercel_runtime.vc_init'` / `Application startup failed. Exiting.` | The app's startup hook raised, so Vercel's Python runtime never defined the handler. Since the startup hook is now non-fatal, redeploy and read `GET /api/health` → `startup_error` for the real exception (usually a bad/missing `DATABASE_URL`, exhausted Postgres connections, or a missing dependency). |
