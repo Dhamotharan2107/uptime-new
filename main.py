@@ -17,10 +17,11 @@ from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from database import init_db
 from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw, try_refresh_token
-from monitors import send_telegram
+from monitors import send_telegram, notify_all
 from captcha import generate as gen_captcha
 from db import _DB, DRIVER
 from backup import backup_to_b2
+from portfolio import init_portfolio, ensure_api_key, rotate_api_key, user_for_key, rate_limited, client_meta
 import pyotp, qrcode, io
 from urllib.parse import quote
 
@@ -37,11 +38,31 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 if FRONTEND_ASSETS.exists():
     app.mount("/assets", StaticFiles(directory=str(FRONTEND_ASSETS)), name="frontend-assets")
 
+@app.middleware("http")
+async def portfolio_cors(request: Request, call_next):
+    """Allow the external portfolio site to POST to the public ingest routes.
+
+    Only these two public paths get CORS headers; the rest of the API stays
+    same-origin.
+    """
+    if not request.url.path.startswith("/api/portfolio/p/"):
+        return await call_next(request)
+    if request.method == "OPTIONS":
+        resp = Response(status_code=204)
+    else:
+        resp = await call_next(request)
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Api-Key"
+    resp.headers["Access-Control-Max-Age"] = "86400"
+    return resp
+
 @app.on_event("startup")
 async def startup():
     print(f"[startup] database driver: {DRIVER}")
     print(f"[startup] database path: {os.getenv('DB_PATH', 'uptime.db') if DRIVER == 'sqlite' else 'configured remote database'}")
     await init_db()
+    await init_portfolio()
     # Data restore is opt-in via LOADDATA_ON_START=1 and only ever runs into an
     # EMPTY/fresh database. It must NOT overwrite a live database with real data
     # (that silently deletes the newest rows — caused data loss on 14-08-2026).
@@ -375,6 +396,10 @@ async def settings_page():
 @app.get("/profile")
 async def profile_page():
     return _frontend_response()
+
+@app.get("/portfolio")
+async def portfolio_page():
+    return HTMLResponse(content=open("static/portfolio.html", encoding="utf-8").read())
 
 @app.get("/api/security/summary")
 async def security_summary(user=Depends(get_current_user)):
@@ -2830,6 +2855,258 @@ async def breach_check(request: Request):
     except:
         pass
     return {"breached": None, "count": 0, "error": "Could not check"}
+
+
+# ---------------------------------------------------------------------------
+# Portfolio: ingest + dashboard API
+# ---------------------------------------------------------------------------
+# Public routes live under /api/portfolio/p/ (CORS enabled, API-key auth).
+# Everything else here requires the normal logged-in session cookie.
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _clip(value, limit: int) -> str:
+    return str(value or "").strip()[:limit]
+
+
+async def _portfolio_user(request: Request):
+    user = await user_for_key(request.headers.get("x-api-key") or "")
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid API key")
+    return user
+
+
+@app.post("/api/portfolio/p/visit")
+async def portfolio_track_visit(request: Request):
+    meta = client_meta(request)
+    # High ceiling: a real visitor fires one request per page view.
+    if rate_limited(f"pv:{meta['ip']}", 120, 60):
+        return {"ok": True, "skipped": "rate_limited"}
+    user = await _portfolio_user(request)
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+
+    async with _DB() as db:
+        await db.execute(
+            "INSERT INTO portfolio_visits "
+            "(user_id, path, url, referrer, title, screen, language, timezone, "
+            " user_agent, ip, country, city, session_id, duration) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                user["id"],
+                _clip(data.get("path"), 300) or "/",
+                _clip(data.get("url"), 1000),
+                _clip(data.get("referrer"), 1000),
+                _clip(data.get("title"), 300),
+                _clip(data.get("screen"), 40),
+                _clip(data.get("language"), 40),
+                _clip(data.get("timezone"), 80),
+                meta["user_agent"],
+                meta["ip"],
+                meta["country"],
+                meta["city"],
+                _clip(data.get("session_id"), 100),
+                int(data.get("duration") or 0),
+            ],
+        )
+        await db.commit()
+    return {"ok": True}
+
+
+@app.post("/api/portfolio/p/contact")
+async def portfolio_submit_contact(request: Request):
+    meta = client_meta(request)
+    if rate_limited(f"pc:{meta['ip']}", 5, 600):
+        raise HTTPException(status_code=429, detail="Too many messages, try later")
+    user = await _portfolio_user(request)
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+
+    # Hidden honeypot field: bots fill it, humans never see it.
+    if data.get("website"):
+        return {"ok": True}
+
+    name = _clip(data.get("name"), 120)
+    email = _clip(data.get("email"), 200)
+    message = _clip(data.get("message"), 5000)
+    if not name or not email or not message:
+        raise HTTPException(status_code=400, detail="name, email and message are required")
+    if not _EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Invalid email address")
+
+    async with _DB() as db:
+        await db.execute(
+            "INSERT INTO portfolio_contacts "
+            "(user_id, name, email, phone, subject, message, page, user_agent, ip, country) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            [
+                user["id"],
+                name,
+                email,
+                _clip(data.get("phone"), 40),
+                _clip(data.get("subject"), 200),
+                message,
+                _clip(data.get("page"), 300),
+                meta["user_agent"],
+                meta["ip"],
+                meta["country"],
+            ],
+        )
+        await db.commit()
+
+    await notify_all(user, f"*New portfolio message*\nFrom: {name} ({email})\n{_clip(data.get('subject'), 120)}".strip())
+    return {"ok": True}
+
+
+@app.get("/api/portfolio/key")
+async def portfolio_get_key(user=Depends(get_current_user)):
+    key = await ensure_api_key(user["id"])
+    return {"api_key": key, "header": "X-Api-Key"}
+
+
+@app.post("/api/portfolio/key/rotate")
+async def portfolio_rotate_key(user=Depends(get_current_user)):
+    key = await rotate_api_key(user["id"])
+    await audit_log(user["id"], "portfolio_key_rotate", "")
+    return {"ok": True, "api_key": key}
+
+
+@app.get("/api/portfolio/stats")
+async def portfolio_stats(user=Depends(get_current_user)):
+    now = _now()
+    day_ago = _ts(now - timedelta(days=1))
+    week_ago = _ts(now - timedelta(days=7))
+    month_ago = _ts(now - timedelta(days=30))
+    uid = user["id"]
+
+    async with _DB() as db:
+        visits = await db.fetchone(
+            "SELECT COUNT(*) AS total,"
+            " SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS today,"
+            " SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS week,"
+            " SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS month"
+            " FROM portfolio_visits WHERE user_id=?",
+            [day_ago, week_ago, month_ago, uid],
+        )
+        uniques = await db.fetchone(
+            "SELECT COUNT(DISTINCT session_id) AS n FROM portfolio_visits "
+            "WHERE user_id=? AND created_at >= ? AND session_id <> ''",
+            [uid, month_ago],
+        )
+        contacts = await db.fetchone(
+            "SELECT COUNT(*) AS total,"
+            " SUM(CASE WHEN is_read=0 OR is_read IS NULL THEN 1 ELSE 0 END) AS unread,"
+            " SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS month"
+            " FROM portfolio_contacts WHERE user_id=?",
+            [week_ago, uid],
+        )
+        days = await db.fetchall(
+            "SELECT DATE(created_at) AS day, COUNT(*) AS n"
+            " FROM portfolio_visits WHERE user_id=? AND created_at >= ?"
+            " GROUP BY DATE(created_at) ORDER BY day ASC",
+            [uid, month_ago],
+        )
+        pages = await db.fetchall(
+            "SELECT path, COUNT(*) AS views FROM portfolio_visits"
+            " WHERE user_id=? AND created_at >= ?"
+            " GROUP BY path ORDER BY views DESC",
+            [uid, month_ago],
+        )
+        referrers = await db.fetchall(
+            "SELECT referrer, COUNT(*) AS views FROM portfolio_visits"
+            " WHERE user_id=? AND created_at >= ? AND referrer <> ''"
+            " GROUP BY referrer ORDER BY views DESC",
+            [uid, month_ago],
+        )
+
+    return _serialize({
+        "visits": visits or {},
+        "unique_visitors_30d": (uniques or {}).get("n", 0),
+        "contacts": contacts or {},
+        "daily": days,
+        "top_pages": pages[:10],
+        "top_referrers": referrers[:10],
+    })
+
+
+@app.get("/api/portfolio/visits")
+async def portfolio_list_visits(
+    user=Depends(get_current_user), limit: int = 50, offset: int = 0
+):
+    limit = max(1, min(limit, 500))
+    async with _DB() as db:
+        total = await db.fetchone(
+            "SELECT COUNT(*) AS n FROM portfolio_visits WHERE user_id=?", [user["id"]]
+        )
+        rows = await db.fetchall(
+            "SELECT * FROM portfolio_visits WHERE user_id=?"
+            " ORDER BY id DESC LIMIT ? OFFSET ?",
+            [user["id"], limit, max(0, offset)],
+        )
+    return {"items": _serialize(rows), "total": (total or {}).get("n", 0)}
+
+
+@app.get("/api/portfolio/contacts")
+async def portfolio_list_contacts(
+    user=Depends(get_current_user), limit: int = 50, offset: int = 0, unread_only: int = 0
+):
+    limit = max(1, min(limit, 500))
+    where = "user_id=?"
+    params = [user["id"]]
+    if unread_only:
+        where += " AND (is_read=0 OR is_read IS NULL)"
+    async with _DB() as db:
+        total = await db.fetchone(
+            f"SELECT COUNT(*) AS n FROM portfolio_contacts WHERE {where}", params
+        )
+        rows = await db.fetchall(
+            f"SELECT * FROM portfolio_contacts WHERE {where}"
+            " ORDER BY id DESC LIMIT ? OFFSET ?",
+            params + [limit, max(0, offset)],
+        )
+    return {"items": _serialize(rows), "total": (total or {}).get("n", 0)}
+
+
+@app.patch("/api/portfolio/contacts/{contact_id}/read")
+async def portfolio_mark_contact_read(contact_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute(
+            "UPDATE portfolio_contacts SET is_read=1 WHERE id=? AND user_id=?",
+            [contact_id, user["id"]],
+        )
+        await db.commit()
+    return {"ok": True}
+
+
+@app.delete("/api/portfolio/contacts/{contact_id}")
+async def portfolio_delete_contact(contact_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute(
+            "DELETE FROM portfolio_contacts WHERE id=? AND user_id=?",
+            [contact_id, user["id"]],
+        )
+        await db.commit()
+    return {"ok": True}
+
+
+@app.delete("/api/portfolio/visits/{visit_id}")
+async def portfolio_delete_visit(visit_id: int, user=Depends(get_current_user)):
+    async with _DB() as db:
+        await db.execute(
+            "DELETE FROM portfolio_visits WHERE id=? AND user_id=?",
+            [visit_id, user["id"]],
+        )
+        await db.commit()
+    return {"ok": True}
 
 
 @app.get("/{full_path:path}")

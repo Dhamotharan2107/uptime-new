@@ -162,6 +162,21 @@ async with _DB() as db:
 - `emergency_requests`: Trusted contact access
 - `notes`: User notes with reminders
 - `daily_questions`: Daily security questions
+- `portfolio_visits`: Page views sent from an external portfolio site
+- `portfolio_contacts`: Contact-form submissions from that site
+
+## Portfolio Integration
+
+`portfolio.py` + `static/portfolio.html` collect activity from an external site
+(e.g. dhamotharan.in). Each user gets a `portfolio_api_key` (column on `users`),
+shown/copyable at `/portfolio`.
+
+- Public ingest (CORS, `X-Api-Key`): `POST /api/portfolio/p/visit`, `POST /api/portfolio/p/contact`
+- Dashboard (session cookie): `/api/portfolio/stats|visits|contacts`, `PATCH .../contacts/{id}/read`, `DELETE ...`
+- Keys: `GET /api/portfolio/key`, `POST /api/portfolio/key/rotate`
+
+If you change the ingest payload, update both `portfolio.py` (validation/storage)
+and the snippet generator in `static/portfolio.html`.
 
 ## Worker Patterns
 
