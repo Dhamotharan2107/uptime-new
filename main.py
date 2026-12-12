@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request, Depends, HTTPException, Response, UploadFi
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.responses import JSONResponse, HTMLResponse
-import asyncio, os, json, base64, secrets, string, hashlib, httpx, uuid, re, csv, io as csv_io
+import asyncio, os, json, base64, secrets, string, hashlib, httpx, uuid, re, csv, io as csv_io, traceback
 from pathlib import Path
 from datetime import datetime, UTC, timedelta
 from cryptography.fernet import Fernet
@@ -33,6 +33,7 @@ FRONTEND_INDEX = FRONTEND_DIST / "index.html"
 FRONTEND_ASSETS = FRONTEND_DIST / "assets"
 
 app = FastAPI(title="UptimeWatch")
+STARTUP_ERROR = ""
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 if FRONTEND_ASSETS.exists():
@@ -59,10 +60,24 @@ async def portfolio_cors(request: Request, call_next):
 
 @app.on_event("startup")
 async def startup():
+    global STARTUP_ERROR
     print(f"[startup] database driver: {DRIVER}")
     print(f"[startup] database path: {os.getenv('DB_PATH', 'uptime.db') if DRIVER == 'sqlite' else 'configured remote database'}")
-    await init_db()
-    await init_portfolio()
+    # A failed schema init must not kill the function: on Vercel the whole
+    # module is discarded and every request dies with a confusing
+    # "cannot import name 'vc_handler'" error. Keep serving and expose the
+    # real reason via /api/health instead.
+    if os.getenv("SKIP_INIT_DB", "").strip().lower() in ("1", "true", "yes"):
+        print("[startup] SKIP_INIT_DB set — skipping schema init")
+    else:
+        try:
+            await init_db()
+            await init_portfolio()
+            STARTUP_ERROR = ""
+        except Exception as e:
+            STARTUP_ERROR = f"{type(e).__name__}: {e}"
+            print(f"[startup] database init FAILED — {STARTUP_ERROR}")
+            print(traceback.format_exc())
     # Data restore is opt-in via LOADDATA_ON_START=1 and only ever runs into an
     # EMPTY/fresh database. It must NOT overwrite a live database with real data
     # (that silently deletes the newest rows — caused data loss on 14-08-2026).
@@ -93,11 +108,16 @@ async def startup():
                     print(f"[startup] database restore failed: {restore_result.get('error')}")
     else:
         print("[startup] auto-restore disabled — set LOADDATA_ON_START=1 to restore once into an empty DB")
-    from bot import poll_bot
-    asyncio.create_task(poll_bot())
-    asyncio.create_task(note_reminder_worker())
-    asyncio.create_task(backup_worker())
-    asyncio.create_task(dark_web_worker())
+    # Background loops only make sense on a long-lived process. Serverless
+    # invocations freeze between requests, so api/index.py sets RUN_WORKERS=0.
+    if os.getenv("RUN_WORKERS", "1").strip().lower() in ("0", "false", "no"):
+        print("[startup] RUN_WORKERS=0 — background workers disabled")
+    else:
+        from bot import poll_bot
+        asyncio.create_task(poll_bot())
+        asyncio.create_task(note_reminder_worker())
+        asyncio.create_task(backup_worker())
+        asyncio.create_task(dark_web_worker())
 
 @app.get("/api/health")
 async def health_check():
@@ -108,12 +128,14 @@ async def health_check():
             "status": "healthy",
             "driver": DRIVER,
             "database": "uptime.db" if DRIVER == "sqlite" else "postgresql",
+            "workers": "off" if os.getenv("RUN_WORKERS", "1").strip().lower() in ("0", "false", "no") else "on",
             "users_count": result["count"] if result else 0
         }
     except Exception as e:
         return {
             "status": "unhealthy",
             "error": str(e),
+            "startup_error": STARTUP_ERROR,
             "driver": DRIVER
         }
 
