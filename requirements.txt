@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-dotenv
+cryptography
+pyotp
+qrcode[pil]
+httpx
+dnspython
+aiofiles
+python-jose[cryptography]
