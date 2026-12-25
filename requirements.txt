@@ -8,3 +8,5 @@ httpx
 dnspython
 aiofiles
 python-jose[cryptography]
+python-multipart
+Pillow
