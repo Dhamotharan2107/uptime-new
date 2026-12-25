@@ -5,6 +5,5 @@
   ],
   "routes": [
     { "src": "/(.*)", "dest": "main.py" }
-  ],
-  "installCommand": "pip install -r requirements.txt"
+  ]
 }
