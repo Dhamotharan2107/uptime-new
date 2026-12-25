@@ -23,7 +23,10 @@ from db import _DB
 import pyotp, qrcode, io
 from urllib.parse import quote
 
-os.makedirs("static", exist_ok=True)
+try:
+    os.makedirs("static", exist_ok=True)
+except OSError:
+    pass
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR / "Design System Overview" / "dist"))
