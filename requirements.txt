@@ -10,3 +10,4 @@ aiofiles
 python-jose[cryptography]
 python-multipart
 Pillow
+mangum

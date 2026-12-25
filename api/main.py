@@ -21,14 +21,14 @@ from monitors import monitor_worker, send_telegram, server_alert_worker
 from captcha import generate as gen_captcha
 from db import _DB
 import pyotp, qrcode, io
-from urllib.parse import quote
+from mangum import Mangum
 
 try:
     os.makedirs("static", exist_ok=True)
 except OSError:
     pass
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR / "Design System Overview" / "dist"))
 FRONTEND_INDEX = FRONTEND_DIST / "index.html"
 FRONTEND_ASSETS = FRONTEND_DIST / "assets"
@@ -1221,3 +1221,6 @@ def decrypt_val(f, val):
         return f.decrypt(val.encode()).decode()
     except:
         return ""
+
+handler = Mangum(app)
+
