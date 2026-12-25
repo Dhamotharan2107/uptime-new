@@ -3,10 +3,7 @@ name = "uptimewatch"
 version = "2.0.0"
 requires-python = ">=3.10"
 
-[tool.vercel]
-entrypoint = "main:app"
-
-[dependency]
+[project.dependencies]
 fastapi = "*"
 uvicorn = "*"
 python-dotenv = "*"
