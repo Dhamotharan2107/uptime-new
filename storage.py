@@ -12,6 +12,10 @@ Two backends, selected automatically:
 Vercel's filesystem is read-only, so on Vercel the S3 backend is required.
 Nothing here is imported at module load time except ``boto3`` when the S3
 backend is actually used.
+
+Note: this module is touched whenever the frontend ``dist`` is rebuilt so
+Vercel repackages the function bundle — frontend-only deploys otherwise risk
+shipping the previously bundled (stale) ``dist`` assets.
 """
 
 from __future__ import annotations
