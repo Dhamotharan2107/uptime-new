@@ -1,17 +1,34 @@
 import { useEffect, useState } from 'react';
 import {
-  Activity, AlertTriangle, Bell, ChevronRight, Database, Key, Plus, RefreshCw,
-  ShieldCheck, StickyNote, Zap, CalendarDays, ServerCrash,
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  Bell,
+  ChevronRight,
+  Database,
+  KeyRound,
+  RefreshCw,
+  ServerCrash,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  ShieldPlus,
+  Sparkles,
+  Zap,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BottomNav from '../components/BottomNav';
 
 type Summary = {
-  score: number; label: string;
-  monitors: number; down_monitors: number;
-  vault_entries: number; weak_passwords: number;
-  missing_2fa: number; authenticator_accounts: number;
+  score: number;
+  label: string;
+  monitors: number;
+  down_monitors: number;
+  vault_entries: number;
+  weak_passwords: number;
+  missing_2fa: number;
+  authenticator_accounts: number;
 };
+
 type AlertItem = { type: string; title: string; detail: string };
 
 function greeting() {
@@ -25,6 +42,10 @@ function todayLabel() {
   return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
+function clampPct(n: number) {
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const [userName, setUserName] = useState('');
@@ -33,7 +54,10 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/me').then(r => r.ok && r.json()).then(d => { if (d?.username) setUserName(d.username); }).catch(() => {});
+    fetch('/api/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.username) setUserName(d.username); })
+      .catch(() => {});
   }, []);
 
   const load = async (spin = true) => {
@@ -50,231 +74,346 @@ export default function Dashboard() {
     }
   };
 
-  useEffect(() => { load(); const t = setInterval(() => load(false), 30000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    load();
+    const t = setInterval(() => load(false), 30000);
+    return () => clearInterval(t);
+  }, []);
 
   const firstName = userName.split(' ')[0] || 'there';
   const initial = (userName || 'U')[0].toUpperCase();
-  const activeAlerts = alerts.filter(a => a.type !== 'success');
+  const activeAlerts = alerts.filter((a) => a.type !== 'success');
+  const score = summary?.score ?? 0;
+  const ringCirc = 2 * Math.PI * 52;
 
   const quickStats = [
-    { label: 'Vault entries', value: summary?.vault_entries ?? 0, sub: 'credentials', icon: Database, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/vault' },
-    { label: '2FA accounts', value: summary?.authenticator_accounts ?? 0, sub: 'authenticators', icon: ShieldCheck, color: 'text-green-400', bg: 'bg-green-500/10', path: '/authenticator' },
-    { label: 'Monitors', value: summary?.monitors ?? 0, sub: `${summary?.down_monitors ?? 0} down`, icon: ServerCrash, color: 'text-cyan-400', bg: 'bg-cyan-500/10', path: '/dashboard' },
-    { label: 'Security score', value: summary?.score ?? 0, sub: 'overall', icon: Zap, color: 'text-amber-400', bg: 'bg-amber-500/10', path: '/dashboard' },
+    { label: 'Vault entries', value: summary?.vault_entries ?? 0, sub: 'credentials saved', icon: Database, tone: 'text-indigo-500', tile: 'bg-indigo-500/15', path: '/vault' },
+    { label: '2FA accounts', value: summary?.authenticator_accounts ?? 0, sub: 'authenticators', icon: ShieldCheck, tone: 'text-emerald-500', tile: 'bg-emerald-500/15', path: '/authenticator' },
+    { label: 'Monitors', value: summary?.monitors ?? 0, sub: `${summary?.down_monitors ?? 0} down right now`, icon: ServerCrash, tone: 'text-orange-500', tile: 'bg-orange-500/15', path: '/dashboard' },
+    { label: 'Weak passwords', value: summary?.weak_passwords ?? 0, sub: summary?.weak_passwords ? 'need attention' : 'all look strong', icon: KeyRound, tone: summary?.weak_passwords ? 'text-rose-500' : 'text-emerald-500', tile: summary?.weak_passwords ? 'bg-rose-500/15' : 'bg-emerald-500/15', path: '/vault' },
   ];
 
   const quickActions = [
-    { label: 'Add password', desc: 'New vault entry', icon: Plus, color: 'from-violet-500 to-purple-700', path: '/vault' },
-    { label: 'Add 2FA', desc: 'Scan a QR code', icon: ShieldCheck, color: 'from-emerald-500 to-green-700', path: '/authenticator' },
-    { label: 'New note', desc: 'Write & remind', icon: StickyNote, color: 'from-amber-500 to-orange-600', path: '/notes' },
-    { label: 'Daily check-in', desc: 'Mark your day', icon: CalendarDays, color: 'from-cyan-500 to-blue-600', path: '/daily' },
+    { label: 'Add password', desc: 'New vault entry', icon: KeyRound, color: 'from-[#ef4444] to-[#f97316]', path: '/vault' },
+    { label: 'Add 2FA', desc: 'Scan a QR code', icon: ShieldPlus, color: 'from-[#6366f1] to-[#8b5cf6]', path: '/authenticator' },
+    { label: 'View activity', desc: 'Recent events', icon: Activity, color: 'from-[#8b5cf6] to-[#ec4899]', path: '/activity' },
+    { label: 'Settings', desc: 'Theme & alerts', icon: SettingsIcon, color: 'from-[#f59e0b] to-[#f97316]', path: '/settings' },
+  ];
+
+  const vaultHealth = summary && summary.vault_entries > 0
+    ? clampPct((1 - summary.weak_passwords / summary.vault_entries) * 100)
+    : 100;
+  const twoFaCoverage = summary && (summary.authenticator_accounts + summary.missing_2fa) > 0
+    ? clampPct((summary.authenticator_accounts / (summary.authenticator_accounts + summary.missing_2fa)) * 100)
+    : 100;
+  const monitorUptime = summary && summary.monitors > 0
+    ? clampPct(((summary.monitors - summary.down_monitors) / summary.monitors) * 100)
+    : 100;
+
+  const healthBars = [
+    { label: 'Vault health', value: vaultHealth, color: 'from-[#ef4444] to-[#f97316]' },
+    { label: '2FA coverage', value: twoFaCoverage, color: 'from-[#6366f1] to-[#8b5cf6]' },
+    { label: 'Monitors online', value: monitorUptime, color: 'from-[#8b5cf6] to-[#ec4899]' },
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground animate-[fadeIn_0.4s_ease-out]">
-      {/* Header */}
-      <div className="px-5 pt-12 md:pt-8 pb-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#6D4AFF] to-[#22D3EE] text-lg font-black text-white shadow-lg shadow-primary/25">
-            {initial}
-          </div>
-          <div>
-            <p className="text-[11px] font-medium text-muted-foreground tracking-wide">{todayLabel()}</p>
-            <h1 className="text-xl font-black tracking-tight">{userName ? `Good ${greeting().split(' ')[1]}, ${firstName}` : 'Dashboard'}</h1>
-          </div>
-        </div>
-        <button onClick={() => load()} className="flex h-9 w-9 items-center justify-center rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all" title="Refresh">
-          <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-        </button>
+    <div className="relative min-h-screen overflow-hidden bg-background pb-32 text-foreground md:ml-72 md:pb-10">
+      {/* ambient glow */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/10 blur-[120px]" />
+        <div className="absolute right-0 top-1/4 h-80 w-80 rounded-full bg-indigo-500/10 blur-[130px]" />
       </div>
 
-      <div className="px-4 md:px-6 py-4 md:grid md:grid-cols-2 md:gap-6 md:items-start">
-
-        {/* ── Left column ── */}
-        <div className="space-y-4">
-          {/* Quick stats */}
-          <div className="grid grid-cols-2 gap-3">
-            {quickStats.map((s, i) => (
-              <button key={s.label} onClick={() => navigate(s.path)}
-                className="flex items-center gap-3 rounded-[18px] bg-card border border-border p-4 text-left transition-all active:scale-[0.98] hover:border-primary/25 hover:shadow-sm animate-[slideUp_0.35s_ease-out]"
-                style={{ animationDelay: `${i * 0.05}s` }}>
-                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.bg}`}>
-                  <s.icon size={18} className={s.color} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-2xl font-black text-foreground leading-none tabular-nums">{s.value}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5 font-medium truncate">{s.label}</div>
-                  <div className="text-[10px] text-muted-foreground/60">{s.sub}</div>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Quick actions */}
-          <div className="rounded-[20px] bg-card border border-border p-4">
-            <div className="flex items-center gap-2 px-1 mb-3">
-              <Zap size={13} className="text-primary" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quick actions</span>
+      <div className="relative mx-auto max-w-6xl px-4 pt-8 sm:px-6 md:pt-10">
+        {/* Header */}
+        <header className="mb-6 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl gradient-brand text-lg font-black text-white shadow-glow">
+              {initial}
+              <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-background bg-success" />
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              {quickActions.map((a) => {
-                const Icon = a.icon;
-                return (
-                  <button
-                    key={a.label}
-                    onClick={() => navigate(a.path)}
-                    className="group flex items-center gap-3 rounded-2xl border border-border bg-secondary/40 p-3 text-left transition-all hover:border-primary/25 active:scale-[0.98]"
-                  >
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${a.color} text-white shadow-md transition-transform group-hover:scale-105`}>
-                      <Icon size={17} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-foreground">{a.label}</span>
-                      <span className="block truncate text-[10px] text-muted-foreground">{a.desc}</span>
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{todayLabel()}</p>
+              <h1 className="truncate text-xl font-black tracking-tight sm:text-2xl">
+                {userName ? `${greeting()}, ${firstName}` : 'Your workspace'}
+              </h1>
             </div>
           </div>
-        </div>
+          <button
+            onClick={() => load()}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground shadow-sm transition-all hover:border-primary/30 hover:text-foreground"
+            title="Refresh"
+          >
+            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </header>
 
-        {/* ── Right column ── */}
-        <div className="space-y-4 mt-4 md:mt-0">
-          {/* Security score — ring gauge */}
-          {summary && (
-            <div className="flex items-center gap-5 rounded-[20px] bg-card border border-border p-5 animate-[slideUp_0.35s_ease-out]">
-              <div className="relative h-24 w-24 shrink-0">
+        {/* Hero bento */}
+        <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+          {/* Security score */}
+          <section className="relative overflow-hidden rounded-[28px] border border-border bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/15 blur-[70px]" />
+            <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-indigo-500/10 blur-[70px]" />
+            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
+              <div className="relative mx-auto h-36 w-36 shrink-0 sm:mx-0">
                 <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
-                  <circle cx="60" cy="60" r="50" fill="none" strokeWidth="11" className="stroke-secondary" />
+                  <circle cx="60" cy="60" r="52" fill="none" strokeWidth="9" className="stroke-secondary" />
                   <circle
-                    cx="60" cy="60" r="50" fill="none" strokeWidth="11" strokeLinecap="round"
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    fill="none"
+                    strokeWidth="9"
+                    strokeLinecap="round"
                     stroke="url(#scoreGradient)"
-                    strokeDasharray={`${2 * Math.PI * 50}`}
-                    strokeDashoffset={`${2 * Math.PI * 50 * (1 - Math.max(0, Math.min(100, summary.score)) / 100)}`}
+                    strokeDasharray={ringCirc}
+                    strokeDashoffset={ringCirc * (1 - Math.max(0, Math.min(100, score)) / 100)}
                     className="transition-all duration-700"
                   />
                   <defs>
                     <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#6d4aff" />
-                      <stop offset="100%" stopColor="#22d3ee" />
+                      <stop offset="0%" stopColor="#ef4444" />
+                      <stop offset="52%" stopColor="#f97316" />
+                      <stop offset="100%" stopColor="#f59e0b" />
                     </linearGradient>
                   </defs>
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-2xl font-black tabular-nums leading-none">{summary.score}</div>
-                  <div className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Score</div>
+                  <div className="text-4xl font-black leading-none tabular-nums">{score}</div>
+                  <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Score</div>
                 </div>
               </div>
-              <div className="min-w-0">
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">{summary.label}</div>
-                <h2 className="mt-1 text-lg font-black leading-tight">Your security posture</h2>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {summary.weak_passwords > 0
-                    ? `${summary.weak_passwords} weak password${summary.weak_passwords === 1 ? '' : 's'} · ${summary.missing_2fa} account${summary.missing_2fa === 1 ? '' : 's'} missing 2FA`
-                    : 'No critical issues found in the latest scan.'}
+
+              <div className="min-w-0 flex-1 text-center sm:text-left">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+                  <Sparkles size={11} />
+                  {summary?.label || 'Security posture'}
+                </div>
+                <h2 className="mt-3 text-xl font-black leading-tight sm:text-2xl">Your security at a glance</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {summary && summary.weak_passwords > 0
+                    ? `${summary.weak_passwords} weak password${summary.weak_passwords === 1 ? '' : 's'} and ${summary.missing_2fa} account${summary.missing_2fa === 1 ? '' : 's'} missing 2FA need attention.`
+                    : 'No critical issues found in the latest scan. Keep your vault and 2FA fresh.'}
                 </p>
-              </div>
-            </div>
-          )}
-
-          {/* Empty state — brand new workspace */}
-          {summary && summary.vault_entries === 0 && summary.authenticator_accounts === 0 && (
-            <div className="rounded-[20px] border border-dashed border-border bg-card/50 p-6 text-center animate-[fadeIn_0.4s_ease-out]">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <ShieldCheck size={22} />
-              </div>
-              <h3 className="mt-3 text-base font-black">Welcome to UptimeWatch</h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Add your first credential to the vault or an authenticator account to start building your security score.
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <button
-                  onClick={() => navigate('/vault')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:opacity-95"
-                >
-                  <Database size={14} /> Add to vault
-                </button>
-                <button
-                  onClick={() => navigate('/authenticator')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-secondary"
-                >
-                  <ShieldCheck size={14} /> Set up 2FA
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Alerts — card format */}
-          {activeAlerts.length > 0 && (
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2 px-1">
-                <AlertTriangle size={13} className="text-amber-500" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Alerts</span>
-              </div>
-              {activeAlerts.map((alert, i) => (
-                <div key={i} className={`rounded-[18px] border p-4 ${alert.type === 'danger' ? 'bg-red-500/10 border-red-500/20' : 'bg-amber-500/10 border-amber-500/20'}`}>
-                  <div className="text-sm font-semibold text-foreground">{alert.title}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{alert.detail}</div>
+                <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+                  <button
+                    onClick={() => navigate('/vault')}
+                    className="inline-flex items-center gap-1.5 rounded-xl gradient-brand px-3.5 py-2 text-xs font-bold text-white shadow-glow transition-all hover:-translate-y-0.5"
+                  >
+                    Open vault
+                    <ArrowUpRight size={13} />
+                  </button>
+                  <button
+                    onClick={() => navigate('/activity')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-bold text-foreground transition-colors hover:bg-secondary/70"
+                  >
+                    <Activity size={13} />
+                    Activity
+                  </button>
                 </div>
-              ))}
-            </div>
-          )}
-
-          {/* Security highlights — card format */}
-          {summary && (summary.weak_passwords > 0 || summary.missing_2fa > 0) && (
-            <div className="rounded-[20px] bg-card border border-border overflow-hidden">
-              <div className="px-4 py-3.5 border-b border-border flex items-center gap-2">
-                <Key size={14} className="text-primary" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Security tips</span>
-              </div>
-              <div className="divide-y divide-border/60">
-                {summary.weak_passwords > 0 && (
-                  <button onClick={() => navigate('/vault')} className="w-full flex items-center justify-between px-4 py-3.5 text-left hover:bg-secondary/40 transition-colors">
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">Weak passwords</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{summary.weak_passwords} password{summary.weak_passwords > 1 ? 's' : ''} need updating</div>
-                    </div>
-                    <ChevronRight size={15} className="text-muted-foreground shrink-0" />
-                  </button>
-                )}
-                {summary.missing_2fa > 0 && (
-                  <button onClick={() => navigate('/authenticator')} className="w-full flex items-center justify-between px-4 py-3.5 text-left hover:bg-secondary/40 transition-colors">
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">Enable 2FA</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{summary.missing_2fa} account{summary.missing_2fa > 1 ? 's' : ''} without authenticator</div>
-                    </div>
-                    <ChevronRight size={15} className="text-muted-foreground shrink-0" />
-                  </button>
-                )}
               </div>
             </div>
-          )}
+          </section>
 
-          {/* Score breakdown card */}
+          {/* Stat tiles */}
+          <section className="grid grid-cols-2 gap-3">
+            {quickStats.map((s) => {
+              const Icon = s.icon;
+              return (
+                <button
+                  key={s.label}
+                  onClick={() => navigate(s.path)}
+                  className="group flex flex-col justify-between rounded-[24px] border border-border bg-card p-4 text-left shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-primary/30"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${s.tile} ${s.tone}`}>
+                      <Icon size={17} />
+                    </span>
+                    <ChevronRight size={15} className="text-muted-foreground/60 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                  <div className="mt-3">
+                    <div className="text-2xl font-black leading-none tabular-nums">{s.value}</div>
+                    <div className="mt-1.5 text-xs font-bold text-foreground">{s.label}</div>
+                    <div className="mt-0.5 truncate text-[10px] font-medium text-muted-foreground">{s.sub}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </section>
+        </div>
+
+        {/* Quick actions */}
+        <section className="mt-4 rounded-[24px] border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:p-5">
+          <div className="mb-3 flex items-center gap-2 px-1">
+            <Zap size={13} className="text-primary" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Quick actions</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            {quickActions.map((a) => {
+              const Icon = a.icon;
+              return (
+                <button
+                  key={a.label}
+                  onClick={() => navigate(a.path)}
+                  className="group flex items-center gap-3 rounded-2xl border border-border bg-secondary/40 p-3 text-left transition-all hover:border-primary/25 hover:bg-secondary/70 active:scale-[0.98]"
+                >
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${a.color} text-white shadow-sm transition-transform group-hover:scale-105`}>
+                    <Icon size={17} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-bold text-foreground">{a.label}</span>
+                    <span className="block truncate text-[10px] font-medium text-muted-foreground">{a.desc}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Lower grid */}
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {/* Security overview */}
           {summary && (
-            <div className="rounded-[20px] bg-card border border-border p-5">
-              <div className="flex items-center gap-2 mb-4">
-                <Activity size={14} className="text-primary" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Security overview</span>
+            <section className="rounded-[24px] border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Activity size={14} className="text-primary" />
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Security overview</span>
+                </div>
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                  Live
+                </span>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { label: 'Vault entries', value: summary.vault_entries, color: 'text-purple-400', bg: 'bg-purple-500/10' },
-                  { label: 'Weak passwords', value: summary.weak_passwords, color: summary.weak_passwords > 0 ? 'text-red-400' : 'text-green-400', bg: summary.weak_passwords > 0 ? 'bg-red-500/10' : 'bg-green-500/10' },
-                  { label: '2FA accounts', value: summary.authenticator_accounts, color: 'text-green-400', bg: 'bg-green-500/10' },
-                  { label: 'Missing 2FA', value: summary.missing_2fa, color: summary.missing_2fa > 0 ? 'text-amber-400' : 'text-green-400', bg: summary.missing_2fa > 0 ? 'bg-amber-500/10' : 'bg-green-500/10' },
-                ].map(item => (
-                  <div key={item.label} className={`rounded-xl ${item.bg} p-3`}>
-                    <div className={`text-xl font-black tabular-nums ${item.color}`}>{item.value}</div>
-                    <div className="text-[10px] text-muted-foreground font-medium mt-0.5">{item.label}</div>
+              <div className="space-y-4">
+                {healthBars.map((bar) => (
+                  <div key={bar.label}>
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="font-semibold text-foreground">{bar.label}</span>
+                      <span className="font-bold tabular-nums text-muted-foreground">{bar.value}%</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className={`h-full rounded-full bg-gradient-to-r ${bar.color} transition-all duration-700`}
+                        style={{ width: `${bar.value}%` }}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
-        </div>
 
+          {/* Alerts / tips / onboarding */}
+          <div className="space-y-4">
+            {summary && summary.vault_entries === 0 && summary.authenticator_accounts === 0 && (
+              <section className="relative overflow-hidden rounded-[24px] border border-dashed border-primary/30 bg-card p-5 text-center shadow-[var(--shadow-card)]">
+                <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/15 blur-3xl" />
+                <div className="relative">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl gradient-brand text-white shadow-glow">
+                    <ShieldCheck size={22} />
+                  </div>
+                  <h3 className="mt-3 text-base font-black">Welcome to OpenTrack</h3>
+                  <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                    Add your first credential to the vault or pair an authenticator to start building your security score.
+                  </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    <button
+                      onClick={() => navigate('/vault')}
+                      className="inline-flex items-center gap-1.5 rounded-xl gradient-brand px-4 py-2 text-xs font-bold text-white shadow-glow"
+                    >
+                      <Database size={14} /> Add to vault
+                    </button>
+                    <button
+                      onClick={() => navigate('/authenticator')}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-4 py-2 text-xs font-bold text-foreground"
+                    >
+                      <ShieldCheck size={14} /> Set up 2FA
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {activeAlerts.length > 0 && (
+              <section className="rounded-[24px] border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+                <div className="mb-3 flex items-center gap-2">
+                  <AlertTriangle size={14} className="text-amber-500" />
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Alerts</span>
+                  <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500">
+                    {activeAlerts.length}
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {activeAlerts.map((alert, i) => (
+                    <div
+                      key={i}
+                      className={`flex items-start gap-3 rounded-2xl border p-3.5 ${
+                        alert.type === 'danger'
+                          ? 'border-rose-500/20 bg-rose-500/10'
+                          : 'border-amber-500/20 bg-amber-500/10'
+                      }`}
+                    >
+                      <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                        alert.type === 'danger' ? 'bg-rose-500/15 text-rose-500' : 'bg-amber-500/15 text-amber-500'
+                      }`}>
+                        <Bell size={15} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-foreground">{alert.title}</div>
+                        <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{alert.detail}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {summary && (summary.weak_passwords > 0 || summary.missing_2fa > 0) && (
+              <section className="overflow-hidden rounded-[24px] border border-border bg-card shadow-[var(--shadow-card)]">
+                <div className="flex items-center gap-2 border-b border-border px-5 py-3.5">
+                  <KeyRound size={14} className="text-primary" />
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Security tips</span>
+                </div>
+                <div className="divide-y divide-border/70">
+                  {summary.weak_passwords > 0 && (
+                    <button onClick={() => navigate('/vault')} className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-secondary/40">
+                      <div>
+                        <div className="text-sm font-bold text-foreground">Strengthen weak passwords</div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          {summary.weak_passwords} password{summary.weak_passwords > 1 ? 's' : ''} can be improved
+                        </div>
+                      </div>
+                      <ChevronRight size={15} className="shrink-0 text-muted-foreground" />
+                    </button>
+                  )}
+                  {summary.missing_2fa > 0 && (
+                    <button onClick={() => navigate('/authenticator')} className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-secondary/40">
+                      <div>
+                        <div className="text-sm font-bold text-foreground">Enable 2FA</div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          {summary.missing_2fa} account{summary.missing_2fa > 1 ? 's' : ''} still need an authenticator
+                        </div>
+                      </div>
+                      <ChevronRight size={15} className="shrink-0 text-muted-foreground" />
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {summary && summary.vault_entries > 0 && activeAlerts.length === 0 && (
+              <section className="flex items-center gap-3 rounded-[24px] border border-emerald-500/20 bg-emerald-500/10 p-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-500">
+                  <ShieldCheck size={18} />
+                </span>
+                <div>
+                  <div className="text-sm font-bold text-foreground">All clear</div>
+                  <div className="text-xs text-muted-foreground">No active alerts in your workspace right now.</div>
+                </div>
+              </section>
+            )}
+          </div>
+        </div>
       </div>
 
       <BottomNav />

@@ -2,11 +2,10 @@ import {
   Home,
   Lock,
   Settings as SettingsIcon,
-  StickyNote,
   ShieldCheck,
   LogOut,
-  CalendarDays,
-  LayoutGrid,
+  Activity,
+  Sparkles,
 } from 'lucide-react';
 import logoUrl from '../../assets/logoData';
 import { useNavigate, useLocation } from 'react-router';
@@ -16,8 +15,7 @@ const navItems = [
   { path: '/dashboard', icon: Home, label: 'Home' },
   { path: '/vault', icon: Lock, label: 'Vault' },
   { path: '/authenticator', icon: ShieldCheck, label: '2FA' },
-  { path: '/notes', icon: StickyNote, label: 'Notes' },
-  { path: '/daily', icon: CalendarDays, label: 'Daily' },
+  { path: '/activity', icon: Activity, label: 'Activity' },
   { path: '/settings', icon: SettingsIcon, label: 'Settings' },
 ];
 
@@ -39,89 +37,121 @@ export default function BottomNav() {
   return (
     <>
       {/* ── Desktop Sidebar ── */}
-      <aside className="hidden md:flex fixed left-0 top-0 h-full w-64 flex-col bg-card border-r border-border z-50 shadow-sm">
+      <aside className="hidden md:flex fixed left-0 top-0 h-full w-72 flex-col border-r border-border bg-card/80 backdrop-blur-2xl z-50">
         {/* Brand */}
-        <div className="px-5 py-4 border-b border-border flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <img src={logoUrl} alt="OpenTrack" className="h-10 w-10 rounded-xl object-cover flex-shrink-0" />
-            <div className="min-w-0">
-              <div className="text-sm font-bold tracking-tight text-foreground">OpenTrack</div>
-              <div className="text-[10px] text-muted-foreground font-medium leading-tight">by OpenDrap</div>
-            </div>
-          </div>
+        <div className="px-5 pt-6 pb-5">
+          <button onClick={() => navigate('/dashboard')} className="flex w-full items-center gap-3 rounded-2xl text-left">
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
+              <span className="absolute inset-0 rounded-2xl gradient-brand opacity-90 blur-[10px]" />
+              <img src={logoUrl} alt="OpenTrack" className="relative h-11 w-11 rounded-2xl object-cover ring-1 ring-white/15" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-extrabold tracking-tight text-foreground">OpenTrack</span>
+              <span className="block text-[11px] font-medium text-muted-foreground">Uptime &amp; security workspace</span>
+            </span>
+          </button>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activePath === item.path;
-            return (
-              <button
-                key={item.path}
-                onClick={() => navigate(item.path)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all group ${
-                  active
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
-                }`}
-              >
-                <span className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${active ? 'bg-primary text-white shadow-md shadow-primary/30' : 'bg-secondary text-muted-foreground group-hover:text-foreground'}`}>
-                  <Icon size={16} strokeWidth={2.2} className="flex-shrink-0" />
-                </span>
-                <span className={`text-sm flex-1 ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
-                {active && <div className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />}
-              </button>
-            );
-          })}
-        </nav>
+        <div className="px-3">
+          <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground/70">Workspace</div>
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activePath === item.path || (item.path !== '/dashboard' && activePath.startsWith(item.path));
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  className={`group relative flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-all ${
+                    active
+                      ? 'bg-primary/10 text-foreground'
+                      : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
+                  }`}
+                >
+                  {active && (
+                    <span className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full gradient-brand" />
+                  )}
+                  <span
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all ${
+                      active
+                        ? 'gradient-brand text-white shadow-glow'
+                        : 'bg-secondary text-muted-foreground group-hover:text-foreground'
+                    }`}
+                  >
+                    <Icon size={17} strokeWidth={2.2} />
+                  </span>
+                  <span className={`flex-1 text-sm ${active ? 'font-bold' : 'font-medium'}`}>{item.label}</span>
+                  {active && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
 
         {/* Footer — user card */}
-        <div className="px-4 py-4 border-t border-border flex-shrink-0 space-y-3">
-          <div className="flex items-center gap-3 rounded-2xl bg-secondary/60 border border-border p-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6D4AFF] to-[#22D3EE] text-sm font-bold text-white shadow-md shadow-primary/20">
+        <div className="mt-auto space-y-3 px-4 pb-5 pt-4">
+          <div className="rounded-2xl border border-border bg-secondary/50 p-3.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-success">
+              <Sparkles size={13} />
+              Self-hosted · private by default
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+              Your credentials and monitors stay on your own server.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-2.5 shadow-sm">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full gradient-brand text-sm font-extrabold text-white shadow-glow">
               {initial}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-foreground">{userName || 'User'}</div>
-              <div className="text-[10px] text-muted-foreground">Signed in</div>
+              <div className="truncate text-sm font-bold text-foreground">{userName || 'User'}</div>
+              <div className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
+                <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                Signed in
+              </div>
             </div>
             <a
               href="/logout"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
               title="Log out"
             >
               <LogOut size={15} />
             </a>
           </div>
-          <a href="https://opendrap.website" target="_blank" rel="noopener noreferrer" className="block text-[10px] text-muted-foreground font-medium text-center hover:text-primary transition-colors">
+          <a
+            href="https://opendrap.website"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block text-center text-[10px] font-semibold tracking-wide text-muted-foreground transition-colors hover:text-primary"
+          >
             opendrap.website
           </a>
         </div>
       </aside>
 
       {/* ── Mobile bottom tab bar ── */}
-      <nav className="fixed bottom-0 left-0 right-0 z-[100] md:hidden">
-        <div className="mx-auto flex max-w-md items-stretch justify-between gap-1 border-t border-border bg-card/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl shadow-[0_-8px_30px_rgba(0,0,0,0.2)]">
+      <nav className="fixed bottom-0 left-0 right-0 z-[100] px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] md:hidden">
+        <div className="mx-auto flex max-w-md items-stretch justify-between gap-0.5 rounded-[26px] border border-border bg-card/85 px-1.5 py-1.5 shadow-[0_-8px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = activePath === item.path;
+            const active = activePath === item.path || (item.path !== '/dashboard' && activePath.startsWith(item.path));
             return (
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`flex flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 transition-all active:scale-95 ${
-                  active ? 'text-primary' : 'text-muted-foreground'
+                className={`flex flex-1 flex-col items-center gap-0.5 rounded-[20px] px-1 py-1.5 transition-all active:scale-95 ${
+                  active ? 'text-foreground' : 'text-muted-foreground'
                 }`}
               >
                 <span
-                  className={`flex h-8 w-14 items-center justify-center rounded-full transition-all ${
-                    active ? 'bg-primary/15 shadow-inner' : ''
+                  className={`flex h-8 w-12 items-center justify-center rounded-full transition-all ${
+                    active ? 'gradient-brand text-white shadow-glow' : ''
                   }`}
                 >
-                  <Icon size={19} strokeWidth={active ? 2.4 : 1.9} />
+                  <Icon size={18} strokeWidth={active ? 2.4 : 1.9} />
                 </span>
-                <span className={`text-[10px] font-semibold ${active ? '' : 'font-medium'}`}>{item.label}</span>
+                <span className={`text-[10px] ${active ? 'font-bold' : 'font-medium'}`}>{item.label}</span>
               </button>
             );
           })}

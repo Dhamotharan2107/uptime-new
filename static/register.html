@@ -1,167 +1,457 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - UptimeWatch</title>
+    <meta name="theme-color" content="#0a0c11">
+    <title>Create account · OpenTrack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg: #f5f6fa;
+            --card: #ffffff;
+            --surface: #eceef5;
+            --ink: #0e1016;
+            --muted: #6a7185;
+            --line: #e5e8f0;
+            --brand-1: #ef4444;
+            --brand-2: #f97316;
+            --brand-3: #f59e0b;
+            --shadow: 0 30px 80px -24px rgba(16, 20, 34, .35);
         }
+        html.dark {
+            --bg: #0a0c11;
+            --card: #131720;
+            --surface: #1a2030;
+            --ink: #f2f4fa;
+            --muted: #8b93a8;
+            --line: #232a38;
+            --shadow: 0 30px 80px -24px rgba(0, 0, 0, .75);
+        }
+        html.amoled {
+            --bg: #000000;
+            --card: #0a0c11;
+            --surface: #12161f;
+            --ink: #f2f4fa;
+            --muted: #8b93a8;
+            --line: #1a2030;
+            --shadow: 0 30px 80px -24px rgba(0, 0, 0, .9);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { min-height: 100%; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            -webkit-font-smoothing: antialiased;
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 28px 20px;
+            position: relative;
+            overflow-x: hidden;
         }
-        .register-container {
-            background: white;
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(700px 460px at 6% 0%, rgba(249, 115, 22, .15), transparent 60%),
+                radial-gradient(700px 460px at 100% 10%, rgba(239, 68, 68, .12), transparent 58%),
+                radial-gradient(760px 520px at 90% 100%, rgba(99, 102, 241, .16), transparent 62%);
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(to right, rgba(128, 128, 150, .07) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(128, 128, 150, .07) 1px, transparent 1px);
+            background-size: 46px 46px;
+            -webkit-mask-image: radial-gradient(ellipse at center, black, transparent 78%);
+            mask-image: radial-gradient(ellipse at center, black, transparent 78%);
+        }
+        .shell {
+            position: relative;
+            z-index: 1;
             width: 100%;
-            max-width: 450px;
+            max-width: 1060px;
+            display: grid;
+            grid-template-columns: 1fr 1.02fr;
+            gap: 56px;
+            align-items: center;
         }
-        .register-container h1 {
-            color: #333;
-            margin-bottom: 8px;
-            font-size: 28px;
-        }
-        .register-container p {
-            color: #666;
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: inherit;
             margin-bottom: 30px;
         }
-        .form-group {
-            margin-bottom: 20px;
+        .brand-mark {
+            width: 46px; height: 46px;
+            border-radius: 15px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, var(--brand-1), var(--brand-2) 52%, var(--brand-3));
+            color: #fff;
+            font-weight: 900;
+            font-size: 19px;
+            box-shadow: 0 10px 24px -8px rgba(239, 68, 68, .55);
         }
-        .form-group label {
+        .brand-name { display: block; font-size: 14px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+        .brand-sub { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            border: 1px solid var(--line);
+            background: color-mix(in srgb, var(--card) 80%, transparent);
+            backdrop-filter: blur(10px);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+        .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); }
+        h1 {
+            margin-top: 18px;
+            font-size: clamp(34px, 4.6vw, 56px);
+            line-height: 1.04;
+            letter-spacing: -.045em;
+            font-weight: 900;
+        }
+        .grad {
+            background: linear-gradient(135deg, var(--brand-1), var(--brand-2) 52%, var(--brand-3));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .lede {
+            margin-top: 18px;
+            max-width: 480px;
+            font-size: 16px;
+            line-height: 1.7;
+            color: var(--muted);
+        }
+        .proof { margin-top: 28px; display: grid; gap: 12px; max-width: 440px; }
+        .proof span {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+        .proof svg { width: 15px; height: 15px; flex: none; color: #22c55e; }
+        .card-wrap { position: relative; }
+        .card-wrap::before {
+            content: '';
+            position: absolute;
+            inset: -16px;
+            border-radius: 40px;
+            background: linear-gradient(135deg, rgba(249, 115, 22, .16), transparent 45%, rgba(99, 102, 241, .18));
+            filter: blur(38px);
+            pointer-events: none;
+        }
+        .card {
+            position: relative;
+            border: 1px solid var(--line);
+            background: color-mix(in srgb, var(--card) 92%, transparent);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+        }
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, .12);
+            color: var(--brand-1);
+            padding: 5px 10px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .card h2 { font-size: 27px; font-weight: 900; letter-spacing: -.035em; }
+        .card .sub { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+        form { margin-top: 24px; display: grid; gap: 15px; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .field label {
             display: block;
-            margin-bottom: 8px;
-            color: #555;
-            font-weight: 500;
+            margin: 0 4px 7px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--muted);
         }
-        .form-group input {
+        .control { position: relative; }
+        .control > svg {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px; height: 18px;
+            color: var(--muted);
+            pointer-events: none;
+        }
+        .control input {
             width: 100%;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 16px;
-            transition: border-color 0.3s;
-        }
-        .form-group input:focus {
+            border: 1px solid var(--line);
+            background: color-mix(in srgb, var(--surface) 72%, transparent);
+            color: var(--ink);
+            border-radius: 15px;
+            padding: 14px 14px 14px 44px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
             outline: none;
-            border-color: #667eea;
+            transition: border-color .2s, box-shadow .2s, background .2s;
         }
-        .btn {
-            width: 100%;
-            padding: 12px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 16px;
-            font-weight: 500;
+        .control.has-eye input { padding-right: 42px; }
+        .control input::placeholder { color: color-mix(in srgb, var(--muted) 72%, transparent); }
+        .control input:focus {
+            border-color: rgba(239, 68, 68, .55);
+            background: var(--surface);
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, .1);
+        }
+        .eye {
+            position: absolute;
+            right: 9px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            color: var(--muted);
             cursor: pointer;
-            transition: opacity 0.3s;
+            padding: 6px;
+            display: grid;
+            place-items: center;
+            border-radius: 8px;
         }
-        .btn:hover {
-            opacity: 0.9;
-        }
-        .error {
-            color: #dc3545;
-            background: #f8d7da;
-            padding: 10px;
-            border-radius: 6px;
-            margin-bottom: 20px;
+        .eye:hover { color: var(--ink); }
+        .eye svg { width: 17px; height: 17px; }
+        .msg {
             display: none;
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.45;
         }
-        .success {
-            color: #28a745;
-            background: #d4edda;
-            padding: 10px;
-            border-radius: 6px;
-            margin-bottom: 20px;
-            display: none;
+        .msg.show { display: block; }
+        .msg.error { border: 1px solid rgba(225, 29, 72, .28); background: rgba(225, 29, 72, .1); color: #fb7185; }
+        html:not(.dark):not(.amoled) .msg.error { color: #be123c; }
+        .msg.success { border: 1px solid rgba(34, 197, 94, .28); background: rgba(34, 197, 94, .1); color: #22c55e; }
+        html:not(.dark):not(.amoled) .msg.success { color: #15803d; }
+        .submit {
+            width: 100%;
+            border: 0;
+            border-radius: 16px;
+            padding: 15px 18px;
+            margin-top: 4px;
+            background: linear-gradient(135deg, var(--brand-1), var(--brand-2) 52%, var(--brand-3));
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 10px 24px -8px rgba(239, 68, 68, .55);
+            transition: transform .18s, opacity .18s;
+        }
+        .submit:hover { transform: translateY(-1px); }
+        .submit:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+        .foot { margin-top: 18px; text-align: center; font-size: 13px; color: var(--muted); }
+        .foot a { color: var(--brand-1); font-weight: 700; text-decoration: none; }
+        .foot a:hover { text-decoration: underline; }
+        @media (max-width: 900px) {
+            .shell { grid-template-columns: 1fr; gap: 28px; max-width: 520px; }
+            .hero-copy .proof, .hero-copy .lede { display: none; }
+            .brand { margin-bottom: 16px; }
+            h1 { font-size: 34px; }
+            .card { padding: 24px; border-radius: 26px; }
+        }
+        @media (max-width: 430px) {
+            .row { grid-template-columns: 1fr; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; animation: none !important; }
         }
     </style>
 </head>
 <body>
-    <div class="register-container">
-        <h1>📝 Create Account</h1>
-        <p>Sign up for UptimeWatch to start monitoring</p>
-        <div id="error" class="error"></div>
-        <div id="success" class="success"></div>
-        <form id="registerForm">
-            <div class="form-group">
-                <label for="username">Username</label>
-                <input type="text" id="username" name="username" required autocomplete="username">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                if (t === 'light' || t === 'dark' || t === 'amoled') {
+                    document.documentElement.className = t;
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <main class="shell">
+        <section class="hero-copy">
+            <a class="brand" href="/">
+                <span class="brand-mark">O</span>
+                <span>
+                    <span class="brand-name">OpenTrack</span>
+                    <span class="brand-sub">by OpenDrap · free &amp; open source</span>
+                </span>
+            </a>
+            <span class="pill"><span class="dot"></span> Create your own self-hosted workspace</span>
+            <h1>Start your<br><span class="grad">workspace.</span></h1>
+            <p class="lede">Create an account to keep your credential vault, authenticator codes, uptime monitors and alerts in one private place.</p>
+            <div class="proof">
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Free forever — no pricing tiers or client limits</span>
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Your data stays on your own server</span>
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Open source and ready to self-host</span>
             </div>
-            <div class="form-group">
-                <label for="email">Email Address</label>
-                <input type="email" id="email" name="email" required autocomplete="email">
+        </section>
+
+        <section class="card-wrap">
+            <div class="card">
+                <span class="kicker">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+                    Takes seconds
+                </span>
+                <h2>Create account</h2>
+                <p class="sub">Set up access to your OpenTrack workspace.</p>
+
+                <div id="error" class="msg error" role="alert"></div>
+                <div id="success" class="msg success" role="status"></div>
+
+                <form id="registerForm">
+                    <div class="row">
+                        <div class="field">
+                            <label for="username">Username</label>
+                            <div class="control">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                <input type="text" id="username" name="username" placeholder="your_name" required autocomplete="username">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="email">Email</label>
+                            <div class="control">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <input type="email" id="email" name="email" placeholder="hello@example.com" required autocomplete="email">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="field">
+                            <label for="password">Password</label>
+                            <div class="control has-eye">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="new-password">
+                                <button type="button" class="eye" data-target="password" aria-label="Show password">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="confirmPassword">Confirm password</label>
+                            <div class="control has-eye">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="••••••••" required autocomplete="new-password">
+                                <button type="button" class="eye" data-target="confirmPassword" aria-label="Show password">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="submit" id="submitBtn">
+                        <span id="submitLabel">Create account</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </button>
+                </form>
+
+                <div class="foot">Already have an account? <a href="/login">Sign in</a></div>
             </div>
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" required autocomplete="new-password">
-            </div>
-            <div class="form-group">
-                <label for="confirmPassword">Confirm Password</label>
-                <input type="password" id="confirmPassword" name="confirmPassword" required autocomplete="new-password">
-            </div>
-            <button type="submit" class="btn">Create Account</button>
-        </form>
-        <div style="margin-top: 15px; text-align: center;">
-            <a href="/login" style="color: #667eea; text-decoration: none;">← Back to Login</a>
-        </div>
-    </div>
+        </section>
+    </main>
 
     <script>
         const registerForm = document.getElementById('registerForm');
         const errorDiv = document.getElementById('error');
         const successDiv = document.getElementById('success');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitLabel = document.getElementById('submitLabel');
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+            successDiv.classList.remove('show');
+        }
+
+        document.querySelectorAll('.eye').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const input = document.getElementById(this.dataset.target);
+                const showing = input.type === 'text';
+                input.type = showing ? 'password' : 'text';
+                this.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+            });
+        });
 
         registerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const username = document.getElementById('username').value;
-            const email = document.getElementById('email').value;
+            errorDiv.classList.remove('show');
+            successDiv.classList.remove('show');
+
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
 
             if (password !== confirmPassword) {
-                errorDiv.textContent = '❌ Passwords do not match';
-                errorDiv.style.display = 'block';
+                showError('Passwords do not match');
                 return;
             }
+
+            submitBtn.disabled = true;
+            submitLabel.textContent = 'Creating account…';
 
             try {
                 const response = await fetch('/api/register', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ username, email, password })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password, honeypot: '' })
                 });
-
                 const data = await response.json();
 
                 if (data.ok) {
-                    successDiv.textContent = '✅ Account created! Redirecting to login...';
-                    successDiv.style.display = 'block';
-                    setTimeout(() => {
-                        window.location.href = '/login';
-                    }, 1500);
+                    successDiv.textContent = 'Account created — taking you to sign in…';
+                    successDiv.classList.add('show');
+                    submitLabel.textContent = 'Account created';
+                    setTimeout(() => { window.location.href = '/login'; }, 900);
                 } else {
-                    errorDiv.textContent = '❌ ' + data.error;
-                    errorDiv.style.display = 'block';
+                    showError(data.error || 'Registration failed');
+                    submitBtn.disabled = false;
+                    submitLabel.textContent = 'Create account';
                 }
             } catch (error) {
-                errorDiv.textContent = '❌ Connection error: ' + error.message;
-                errorDiv.style.display = 'block';
+                showError('Connection error: ' + error.message);
+                submitBtn.disabled = false;
+                submitLabel.textContent = 'Create account';
             }
         });
     </script>
