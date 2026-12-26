@@ -590,6 +590,11 @@ export default function Storage() {
             <div className="min-h-0 flex-1 bg-secondary/30">
               {preview.content_type?.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(preview.name.split('.').pop()?.toLowerCase() || '') ? (
                 <img src={`/api/storage/download?inline=1&path=${encodeURIComponent(preview.path)}`} alt={preview.name} className="max-h-[74vh] w-full object-contain" />
+              ) : preview.name.toLowerCase().endsWith('.pdf') || preview.content_type === 'application/pdf' ? (
+                // Chrome refuses to render its PDF viewer inside a sandboxed
+                // (opaque-origin) iframe — "This page has been blocked by
+                // Chrome". PDFs get a plain same-origin frame instead.
+                <iframe title={preview.name} className="h-[74vh] w-full bg-white" src={`/api/storage/download?inline=1&path=${encodeURIComponent(preview.path)}`} />
               ) : (
                 <iframe title={preview.name} sandbox="allow-scripts" className="h-[74vh] w-full bg-white" src={`/api/storage/download?inline=1&path=${encodeURIComponent(preview.path)}`} />
               )}

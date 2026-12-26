@@ -3069,9 +3069,13 @@ async def storage_download(path: str = "", inline: str = "", user=Depends(get_cu
         return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
     filename = rel.rsplit("/", 1)[-1]
     disposition = "inline" if inline else "attachment"
+    media_type = meta.get("content_type") or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    guessed = mimetypes.guess_type(filename)[0]
+    if guessed and media_type in ("application/octet-stream", "binary/octet-stream"):
+        media_type = guessed
     return Response(
         data,
-        media_type=meta.get("content_type") or mimetypes.guess_type(filename)[0] or "application/octet-stream",
+        media_type=media_type,
         headers={"Content-Disposition": f'{disposition}; filename="{quote(filename)}"'},
     )
 
@@ -3218,6 +3222,12 @@ def _serve_public_object(target: str, meta: dict, url_prefix: str = "/", asset_c
     if data is None:
         return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
     content_type = meta.get("content_type") or mimetypes.guess_type(target)[0] or "application/octet-stream"
+    # Correct a generic stored type from the extension: Chrome blocks PDFs
+    # served as octet-stream when X-Content-Type-Options: nosniff is set
+    # ("This page has been blocked by Chrome").
+    guessed_type = mimetypes.guess_type(target)[0]
+    if guessed_type and content_type in ("application/octet-stream", "binary/octet-stream"):
+        content_type = guessed_type
     is_html = "text/html" in content_type or target.lower().endswith((".html", ".htm"))
 
     if is_html:
