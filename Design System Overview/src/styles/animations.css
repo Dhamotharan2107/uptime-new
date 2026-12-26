@@ -222,6 +222,74 @@
   50% { transform: translateY(-4px); }
 }
 
+/* ── OpenTrack UI upgrade utilities ──────────────────────────────────────── */
+
+@keyframes gradientPan {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-gradient-x {
+  background-size: 200% auto;
+  animation: gradientPan 7s ease infinite;
+}
+
+/* Shine sweep for primary (gradient) buttons — answers the hover action. */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.35) 50%, transparent 60%);
+  transform: translateX(-130%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.btn-shine:hover::after {
+  transform: translateX(130%);
+}
+
+/* Frosted panel with a soft inner top-light — used by the app shell. */
+.glass-panel {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--card) 92%, transparent) 0%,
+    color-mix(in srgb, var(--card) 78%, rgba(249, 115, 22, 0.05)) 100%
+  );
+  backdrop-filter: saturate(170%) blur(22px);
+  -webkit-backdrop-filter: saturate(170%) blur(22px);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* 1px ember→indigo hairline for card tops / bar edges. */
+.gradient-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(249, 115, 22, 0.65), rgba(99, 102, 241, 0.65), transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gradient-x,
+  .float-animation,
+  .aurora-shift,
+  .marquee-track,
+  .orbit-slow,
+  .glow-pulse {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   background:
     radial-gradient(900px 520px at 12% -4%, rgba(239, 68, 68, 0.1), transparent 60%),

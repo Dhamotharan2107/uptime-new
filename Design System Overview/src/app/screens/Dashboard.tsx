@@ -121,15 +121,16 @@ export default function Dashboard() {
     <div className="relative min-h-screen overflow-x-hidden bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-foreground lg:ml-72 lg:pb-12">
       {/* ambient glow */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/10 blur-[120px]" />
-        <div className="absolute right-0 top-1/4 h-80 w-80 rounded-full bg-indigo-500/10 blur-[130px]" />
+        <div className="aurora-shift absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/10 blur-[120px]" />
+        <div className="aurora-shift absolute right-0 top-1/4 h-80 w-80 rounded-full bg-indigo-500/10 blur-[130px]" style={{ animationDelay: '4s' }} />
+        <div className="aurora-shift absolute -bottom-32 left-1/3 h-80 w-80 rounded-full bg-pink-500/10 blur-[130px]" style={{ animationDelay: '8s' }} />
       </div>
 
       <div className="relative mx-auto w-full max-w-6xl px-4 pt-7 sm:px-6 sm:pt-9 lg:px-10 lg:pt-10">
         {/* Header */}
         <header className="mb-6 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3.5">
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl gradient-brand text-lg font-black text-white shadow-glow">
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl gradient-brand text-lg font-black text-white shadow-glow ring-2 ring-primary/25 ring-offset-2 ring-offset-background">
               {initial}
               <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-background bg-success" />
             </div>
@@ -152,12 +153,14 @@ export default function Dashboard() {
         {/* Hero bento */}
         <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
           {/* Security score */}
-          <section className="relative overflow-hidden rounded-[28px] border border-border bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
+          <section className="relative overflow-hidden rounded-[28px] border border-border bg-card p-5 shadow-[var(--shadow-card)] transition-colors hover:border-primary/20 sm:p-6">
+            <span className="pointer-events-none absolute inset-x-8 top-0 gradient-hairline" />
             <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/15 blur-[70px]" />
             <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-indigo-500/10 blur-[70px]" />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="relative mx-auto h-36 w-36 shrink-0 sm:mx-0">
-                <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+                <div className="absolute inset-5 rounded-full bg-primary/25 blur-2xl" aria-hidden />
+                <svg viewBox="0 0 120 120" className="relative h-full w-full -rotate-90 [filter:drop-shadow(0_0_10px_rgba(249,115,22,0.45))]">
                   <circle cx="60" cy="60" r="52" fill="none" strokeWidth="9" className="stroke-secondary" />
                   <circle
                     cx="60"
@@ -180,7 +183,7 @@ export default function Dashboard() {
                   </defs>
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-4xl font-black leading-none tabular-nums">{score}</div>
+                  <div className="text-gradient-brand animate-gradient-x text-4xl font-black leading-none tabular-nums">{score}</div>
                   <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Score</div>
                 </div>
               </div>
@@ -199,7 +202,7 @@ export default function Dashboard() {
                 <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
                   <button
                     onClick={() => navigate('/vault')}
-                    className="inline-flex items-center gap-1.5 rounded-xl gradient-brand px-3.5 py-2 text-xs font-bold text-white shadow-glow transition-all hover:-translate-y-0.5"
+                    className="btn-shine inline-flex items-center gap-1.5 rounded-xl gradient-brand px-3.5 py-2 text-xs font-bold text-white shadow-glow transition-all hover:-translate-y-0.5"
                   >
                     Open vault
                     <ArrowUpRight size={13} />
@@ -224,10 +227,11 @@ export default function Dashboard() {
                 <button
                   key={s.label}
                   onClick={() => navigate(s.path)}
-                  className="group flex flex-col justify-between rounded-[24px] border border-border bg-card p-4 text-left shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-primary/30"
+                  className="group relative flex flex-col justify-between overflow-hidden rounded-[24px] border border-border bg-card p-4 text-left shadow-[var(--shadow-card)] transition-all hover:-translate-y-1 hover:border-primary/30 hover:shadow-glow"
                 >
+                  <span className="pointer-events-none absolute inset-x-5 top-0 gradient-hairline opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                   <div className="flex items-center justify-between">
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${s.tile} ${s.tone}`}>
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-110 ${s.tile} ${s.tone}`}>
                       <Icon size={17} />
                     </span>
                     <ChevronRight size={15} className="text-muted-foreground/60 transition-transform group-hover:translate-x-0.5" />
@@ -261,10 +265,11 @@ export default function Dashboard() {
                   <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${a.color} text-white shadow-sm transition-transform group-hover:scale-105`}>
                     <Icon size={17} />
                   </span>
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-bold text-foreground">{a.label}</span>
                     <span className="block truncate text-[10px] font-medium text-muted-foreground">{a.desc}</span>
                   </span>
+                  <ArrowUpRight size={14} className="ml-auto shrink-0 text-muted-foreground opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100" />
                 </button>
               );
             })}

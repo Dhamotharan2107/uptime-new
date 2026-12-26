@@ -118,7 +118,8 @@ export default function Profile() {
         <section className="rounded-[18px] border border-white/10 bg-card/80 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-medium text-foreground">Profile</h1>
+              <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">Profile</h1>
+              <span className="mt-2 block h-1 w-12 rounded-full gradient-brand" />
               <p className="text-sm text-muted">Your identity and live security score.</p>
             </div>
             <div className="flex gap-2">

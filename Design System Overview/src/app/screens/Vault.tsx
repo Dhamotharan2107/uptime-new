@@ -394,7 +394,8 @@ export default function Vault() {
       <div className="mx-auto w-full max-w-6xl px-4 pb-4 pt-7 sm:px-6 sm:pt-9 lg:px-10 lg:pt-10">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h1 className="text-xl font-black tracking-tight">Vault</h1>
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Vault</h1>
+            <span className="mt-2 block h-1 w-12 rounded-full gradient-brand" />
             <p className="text-xs text-muted-foreground mt-0.5">{items.length} {items.length === 1 ? 'entry' : 'entries'}</p>
           </div>
           <div className="flex items-center gap-2">

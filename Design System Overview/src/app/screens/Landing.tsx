@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   ArrowRight,
@@ -122,6 +123,14 @@ const ticker = ['HTTP', 'SSL', 'TCP', 'UDP', 'DNS', 'PING', 'HEARTBEAT', 'TELEGR
 
 export default function Landing() {
   const navigate = useNavigate();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
@@ -134,7 +143,7 @@ export default function Landing() {
       </div>
 
       {/* ── Header ── */}
-      <header className="sticky top-0 z-40 glass">
+      <header className={`sticky top-0 z-40 glass transition-shadow duration-300 ${scrolled ? 'shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)]' : ''}`}>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 md:px-8">
           <a href="#top" className="flex items-center gap-3">
             <span className="relative flex h-10 w-10 shrink-0 items-center justify-center">
@@ -186,7 +195,7 @@ export default function Landing() {
             <h1 className="max-w-2xl text-[2.65rem] font-black leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[4.25rem]">
               Watch everything.
               <br />
-              <span className="text-gradient-brand">Miss nothing.</span>
+              <span className="text-gradient-brand animate-gradient-x">Miss nothing.</span>
             </h1>
 
             <p className="max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
@@ -200,7 +209,7 @@ export default function Landing() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={() => navigate('/register')}
-                className="group inline-flex items-center gap-2 rounded-2xl gradient-brand px-6 py-3.5 text-sm font-bold text-white shadow-glow transition-all hover:-translate-y-0.5"
+                className="btn-shine group inline-flex items-center gap-2 rounded-2xl gradient-brand px-6 py-3.5 text-sm font-bold text-white shadow-glow transition-all hover:-translate-y-0.5"
               >
                 Start free — it takes seconds
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
@@ -427,7 +436,7 @@ export default function Landing() {
                 >
                   <div className={`pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-gradient-to-br ${f.accent} opacity-10 blur-3xl transition-opacity group-hover:opacity-25`} />
                   <div className="relative flex items-start justify-between gap-4">
-                    <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${f.accent} text-white shadow-lg`}>
+                    <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${f.accent} text-white shadow-lg transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110`}>
                       <Icon size={22} />
                     </div>
                     <span className="rounded-full border border-border bg-secondary/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
@@ -498,7 +507,7 @@ export default function Landing() {
               </ul>
               <button
                 onClick={() => navigate('/register')}
-                className="group mt-8 inline-flex items-center gap-2 rounded-2xl gradient-brand px-5 py-3 text-sm font-bold text-white shadow-glow transition-all hover:-translate-y-0.5"
+                className="btn-shine group mt-8 inline-flex items-center gap-2 rounded-2xl gradient-brand px-5 py-3 text-sm font-bold text-white shadow-glow transition-all hover:-translate-y-0.5"
               >
                 Open your bucket
                 <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
@@ -617,7 +626,7 @@ export default function Landing() {
               </p>
               <button
                 onClick={() => navigate('/register')}
-                className="mt-7 inline-flex items-center gap-2 rounded-2xl gradient-brand px-5 py-3 text-sm font-bold text-white shadow-glow transition-all hover:-translate-y-0.5"
+                className="btn-shine mt-7 inline-flex items-center gap-2 rounded-2xl gradient-brand px-5 py-3 text-sm font-bold text-white shadow-glow transition-all hover:-translate-y-0.5"
               >
                 Try it free
                 <ArrowRight size={15} />

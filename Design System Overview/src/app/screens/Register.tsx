@@ -76,7 +76,7 @@ export default function Register() {
               <h1 className="text-4xl font-black leading-[1.05] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
                 Start your
                 <br />
-                <span className="text-gradient-brand">workspace.</span>
+                <span className="text-gradient-brand animate-gradient-x">workspace.</span>
               </h1>
               <p className="max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
                 Create an account to keep your credential vault, authenticator codes, uptime monitors and
@@ -206,7 +206,7 @@ export default function Register() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl gradient-brand px-4 py-4 text-sm font-extrabold text-white shadow-glow transition-all hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
+                  className="btn-shine group inline-flex w-full items-center justify-center gap-2 rounded-2xl gradient-brand px-4 py-4 text-sm font-extrabold text-white shadow-glow transition-all hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
                 >
                   {loading ? 'Creating account...' : 'Create account'}
                   {!loading && <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />}
