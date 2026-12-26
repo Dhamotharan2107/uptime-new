@@ -1,6 +1,5 @@
 import {
   FolderOpen,
-  Globe,
   Home,
   Lock,
   Settings as SettingsIcon,
@@ -18,7 +17,6 @@ const navItems = [
   { path: '/vault', icon: Lock, label: 'Vault' },
   { path: '/authenticator', icon: ShieldCheck, label: '2FA' },
   { path: '/storage', icon: FolderOpen, label: 'Storage' },
-  { path: '/websites', icon: Globe, label: 'Websites' },
   { path: '/settings', icon: SettingsIcon, label: 'Settings' },
 ];
 
