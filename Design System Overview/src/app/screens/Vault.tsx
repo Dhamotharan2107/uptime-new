@@ -388,10 +388,10 @@ export default function Vault() {
   const selectedTypeInfo = selected ? (TYPES.find(t => t.id === getType(selected.category)) || TYPES[0]) : TYPES[0];
 
   return (
-    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground">
+    <div className="min-h-screen bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-foreground overflow-x-clip lg:ml-72 lg:pb-12">
 
       {/* ── Header ── */}
-      <div className="px-5 pt-12 md:pt-8 pb-3">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-4 pt-7 sm:px-6 sm:pt-9 lg:px-10 lg:pt-10">
         <div className="flex items-center justify-between mb-3">
           <div>
             <h1 className="text-xl font-black tracking-tight">Vault</h1>
@@ -447,10 +447,10 @@ export default function Vault() {
       </div>
 
       {/* ── Main content ── */}
-      <div className="px-4 pt-4 md:grid md:grid-cols-[1fr_380px] md:gap-5 md:items-start">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-2 sm:px-6 lg:px-10 xl:grid xl:grid-cols-[1fr_380px] xl:items-start xl:gap-6">
 
         {/* Left: list */}
-        <div className="space-y-2.5 md:order-1">
+        <div className="min-w-0 space-y-2.5">
 
           {loading && (
             <div className="space-y-2.5">
@@ -461,7 +461,7 @@ export default function Vault() {
           )}
 
           {!loading && selectedItems.length > 0 && (
-            <div className="sticky top-[154px] z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/20 bg-card/95 p-3 shadow-lg backdrop-blur">
+            <div className="sticky top-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/20 bg-card/95 p-3 shadow-lg backdrop-blur">
               <span className="mr-auto text-xs font-bold text-foreground">{selectedItems.length} selected</span>
               <button
                 onClick={() => downloadTxt(selectedItems, `vault-${selectedItems.length}-items.txt`)}
@@ -591,10 +591,10 @@ export default function Vault() {
         </div>
 
         {/* Right: detail panel — desktop only */}
-        <div className="hidden md:block md:order-2 md:sticky md:top-4">
+        <div className="hidden xl:sticky xl:top-6 xl:order-2 xl:block">
 
           {selected && (
-            <div className="rounded-3xl overflow-hidden shadow-[0_12px_48px_rgba(0,0,0,0.18)] mb-3 md:mb-0 animate-[fadeIn_0.2s_ease-out]">
+            <div className="rounded-3xl overflow-hidden shadow-[0_12px_48px_rgba(0,0,0,0.18)] mb-0 animate-[fadeIn_0.2s_ease-out]">
               {/* Gradient header */}
               <div className={`relative px-5 pt-6 pb-7 ${selectedTypeInfo.gradient} overflow-hidden`}>
                 <div className="absolute -right-6 -bottom-6 opacity-[0.08]">
@@ -744,7 +744,7 @@ export default function Vault() {
 
           {/* Desktop empty state */}
           {!selected && (
-            <div className="hidden md:flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-border bg-card/50 py-20 text-center">
+            <div className="hidden xl:flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-border bg-card/50 py-20 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/10 to-purple-600/5 ring-1 ring-violet-400/20 mb-4">
                 <Lock size={28} className="text-muted-foreground/40" />
               </div>
@@ -757,7 +757,7 @@ export default function Vault() {
 
       {/* ── Mobile detail sheet ── */}
       {selected && (
-        <div className="md:hidden fixed inset-0 z-[150] flex items-end bg-black/60 backdrop-blur-sm" onClick={() => { setSelectedId(null); setShowDetailSecret(false); }}>
+        <div className="xl:hidden fixed inset-0 z-[150] flex items-end bg-black/60 backdrop-blur-sm" onClick={() => { setSelectedId(null); setShowDetailSecret(false); }}>
           <div
             className="w-full max-h-[88vh] overflow-y-auto animate-[sheetUp_0.4s_cubic-bezier(0.32,0.72,0,1)] rounded-t-[32px] bg-card shadow-2xl"
             onClick={e => e.stopPropagation()}

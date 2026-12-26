@@ -117,14 +117,14 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background pb-32 text-foreground md:ml-72 md:pb-10">
+    <div className="relative min-h-screen overflow-x-hidden bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-foreground lg:ml-72 lg:pb-12">
       {/* ambient glow */}
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/10 blur-[120px]" />
         <div className="absolute right-0 top-1/4 h-80 w-80 rounded-full bg-indigo-500/10 blur-[130px]" />
       </div>
 
-      <div className="relative mx-auto max-w-6xl px-4 pt-8 sm:px-6 md:pt-10">
+      <div className="relative mx-auto w-full max-w-6xl px-4 pt-7 sm:px-6 sm:pt-9 lg:px-10 lg:pt-10">
         {/* Header */}
         <header className="mb-6 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3.5">
@@ -149,7 +149,7 @@ export default function Dashboard() {
         </header>
 
         {/* Hero bento */}
-        <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
           {/* Security score */}
           <section className="relative overflow-hidden rounded-[28px] border border-border bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
             <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/15 blur-[70px]" />
@@ -248,7 +248,7 @@ export default function Dashboard() {
             <Zap size={13} className="text-primary" />
             <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Quick actions</span>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
             {quickActions.map((a) => {
               const Icon = a.icon;
               return (
@@ -271,7 +271,7 @@ export default function Dashboard() {
         </section>
 
         {/* Lower grid */}
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="mt-4 grid gap-4 xl:grid-cols-2">
           {/* Security overview */}
           {summary && (
             <section className="rounded-[24px] border border-border bg-card p-5 shadow-[var(--shadow-card)]">

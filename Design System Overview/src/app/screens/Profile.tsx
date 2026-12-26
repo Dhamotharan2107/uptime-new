@@ -113,8 +113,8 @@ export default function Profile() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 md:ml-64">
-      <div className="space-y-6 p-4 sm:p-6">
+    <div className="min-h-screen bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:ml-72 lg:pb-12">
+      <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
         <section className="rounded-[18px] border border-white/10 bg-card/80 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
           <div className="flex items-center justify-between gap-4">
             <div>

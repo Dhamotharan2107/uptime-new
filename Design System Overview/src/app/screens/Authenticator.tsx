@@ -354,7 +354,7 @@ export default function Authenticator() {
 
   // ─── RENDER ─────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-background pb-32 md:pb-8 md:ml-64 text-foreground overflow-x-hidden" onClick={closeFab}>
+    <div className="min-h-screen bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-foreground overflow-x-hidden lg:ml-72 lg:pb-12" onClick={closeFab}>
       {/* Offline badge */}
       {isOffline && (
         <div className="fixed top-0 left-0 right-0 z-[600] flex items-center justify-center gap-2 bg-[#FFB020]/90 backdrop-blur-md py-2 text-sm font-semibold text-black">
@@ -369,7 +369,7 @@ export default function Authenticator() {
         ))}
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 pt-6 pb-8">
+      <div className="mx-auto w-full max-w-4xl px-4 pb-8 pt-7 sm:px-6 lg:px-10 lg:pt-10">
         {/* ─── Header ─── */}
         <div className="flex items-center justify-between mb-6">
           <div>
@@ -592,7 +592,7 @@ export default function Authenticator() {
       </div>
 
       {/* ─── Desktop FAB ─── */}
-      <div className="hidden md:block fixed bottom-8 right-8 z-40">
+      <div className="fixed bottom-10 right-10 z-40 hidden lg:block">
         {fabOpen && (
           <div className="absolute bottom-16 right-0 space-y-2 min-w-[200px]">
             {[
@@ -626,7 +626,7 @@ export default function Authenticator() {
       </div>
 
       {/* ─── Mobile FAB ─── */}
-      <div className="md:hidden fixed right-5 bottom-24 z-40">
+      <div className="fixed bottom-24 right-5 z-40 lg:hidden">
         <button
           onClick={() => { setShowAddSheet(true); setShowManual(false); }}
           className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#6D4AFF] to-[#8B5CF6] text-white shadow-xl shadow-[#6D4AFF]/30 hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200"

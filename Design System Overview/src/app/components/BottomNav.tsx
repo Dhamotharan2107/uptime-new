@@ -35,7 +35,9 @@ export default function BottomNav() {
   return (
     <>
       {/* ── Desktop Sidebar ── */}
-      <aside className="hidden md:flex fixed left-0 top-0 h-full w-72 flex-col border-r border-border bg-card/80 backdrop-blur-2xl z-50">
+      <aside className="fixed inset-y-0 left-0 z-50 hidden w-72 flex-col overflow-y-auto overflow-x-hidden border-r border-border bg-card/80 backdrop-blur-2xl lg:flex">
+        <span className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-primary/40 to-transparent" />
+        <span className="pointer-events-none absolute -left-24 top-20 h-56 w-56 rounded-full bg-primary/10 blur-[90px]" />
         {/* Brand */}
         <div className="px-5 pt-6 pb-5">
           <button onClick={() => navigate('/dashboard')} className="flex w-full items-center gap-3 rounded-2xl text-left">
@@ -129,7 +131,7 @@ export default function BottomNav() {
       </aside>
 
       {/* ── Mobile bottom tab bar ── */}
-      <nav className="fixed bottom-0 left-0 right-0 z-[100] px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-[100] px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden">
         <div className="mx-auto flex max-w-md items-stretch justify-between gap-0.5 rounded-[26px] border border-border bg-card/85 px-1.5 py-1.5 shadow-[0_-8px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl">
           {navItems.map((item) => {
             const Icon = item.icon;

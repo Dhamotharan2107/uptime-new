@@ -84,13 +84,13 @@ export default function Settings() {
   const ThemeIcon = theme === 'light' ? Sun : theme === 'amoled' ? Monitor : Moon;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background pb-32 text-foreground md:ml-72 md:pb-10">
+    <div className="relative min-h-screen overflow-x-hidden bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-foreground lg:ml-72 lg:pb-12">
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/15 blur-[110px]" />
         <div className="absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-indigo-500/10 blur-[110px]" />
       </div>
 
-      <div className="relative mx-auto max-w-2xl px-4 pt-9 sm:px-6 md:pt-10">
+      <div className="relative mx-auto w-full max-w-3xl px-4 pt-8 sm:px-6 sm:pt-10 lg:px-10">
         {/* Header */}
         <div className="mb-7 flex items-center justify-between gap-4">
           <div>
