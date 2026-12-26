@@ -1,6 +1,5 @@
 import { Link, useNavigate } from 'react-router';
 import {
-  Activity,
   ArrowRight,
   Bell,
   CheckCircle2,
@@ -52,13 +51,6 @@ const features = [
     text: 'One-tap TOTP codes right beside your credentials. No separate app needed.',
     tag: 'Authenticator',
     accent: 'from-[#8b5cf6] to-[#ec4899]',
-  },
-  {
-    icon: Activity,
-    title: 'Security score & activity',
-    text: 'A live posture score plus a full audit trail of every account action.',
-    tag: 'Insights',
-    accent: 'from-[#ec4899] to-[#f97316]',
   },
   {
     icon: Code2,

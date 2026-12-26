@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Activity,
   AlertTriangle,
   ArrowUpRight,
   Bell,
@@ -13,6 +12,7 @@ import {
   ShieldCheck,
   ShieldPlus,
   Sparkles,
+  UserRound,
   Zap,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -96,7 +96,7 @@ export default function Dashboard() {
   const quickActions = [
     { label: 'Add password', desc: 'New vault entry', icon: KeyRound, color: 'from-[#ef4444] to-[#f97316]', path: '/vault' },
     { label: 'Add 2FA', desc: 'Scan a QR code', icon: ShieldPlus, color: 'from-[#6366f1] to-[#8b5cf6]', path: '/authenticator' },
-    { label: 'View activity', desc: 'Recent events', icon: Activity, color: 'from-[#8b5cf6] to-[#ec4899]', path: '/activity' },
+    { label: 'Profile', desc: 'Account & security', icon: UserRound, color: 'from-[#8b5cf6] to-[#ec4899]', path: '/profile' },
     { label: 'Settings', desc: 'Theme & alerts', icon: SettingsIcon, color: 'from-[#f59e0b] to-[#f97316]', path: '/settings' },
   ];
 
@@ -204,11 +204,11 @@ export default function Dashboard() {
                     <ArrowUpRight size={13} />
                   </button>
                   <button
-                    onClick={() => navigate('/activity')}
+                    onClick={() => navigate('/settings')}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-bold text-foreground transition-colors hover:bg-secondary/70"
                   >
-                    <Activity size={13} />
-                    Activity
+                    <SettingsIcon size={13} />
+                    Settings
                   </button>
                 </div>
               </div>
@@ -277,7 +277,7 @@ export default function Dashboard() {
             <section className="rounded-[24px] border border-border bg-card p-5 shadow-[var(--shadow-card)]">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Activity size={14} className="text-primary" />
+                  <ShieldCheck size={14} className="text-primary" />
                   <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Security overview</span>
                 </div>
                 <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold text-muted-foreground">

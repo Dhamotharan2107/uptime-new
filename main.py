@@ -398,10 +398,6 @@ async def analytics_page():
 async def lock_page():
     return _frontend_response()
 
-@app.get("/activity")
-async def activity_page():
-    return _frontend_response()
-
 @app.get("/settings")
 async def settings_page():
     return _frontend_response()
@@ -454,15 +450,6 @@ async def security_alerts(user=Depends(get_current_user)):
     if not alerts:
         alerts.append({"type": "success", "title": "Security baseline looks good", "detail": "No critical issues found in the latest scan"})
     return alerts
-
-@app.get("/api/activity")
-async def activity_feed(user=Depends(get_current_user)):
-    async with _DB() as db:
-        audits = await db.fetchall(
-            "SELECT action, detail, created_at FROM audit_log WHERE user_id=? ORDER BY id DESC LIMIT 100",
-            [user["id"]]
-        )
-    return audits[:100]
 
 @app.get("/api/security/health")
 async def health_score(user=Depends(get_current_user)):

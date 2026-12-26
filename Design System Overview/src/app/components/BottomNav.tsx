@@ -4,7 +4,6 @@ import {
   Settings as SettingsIcon,
   ShieldCheck,
   LogOut,
-  Activity,
   Sparkles,
 } from 'lucide-react';
 import logoUrl from '../../assets/logoData';
@@ -15,7 +14,6 @@ const navItems = [
   { path: '/dashboard', icon: Home, label: 'Home' },
   { path: '/vault', icon: Lock, label: 'Vault' },
   { path: '/authenticator', icon: ShieldCheck, label: '2FA' },
-  { path: '/activity', icon: Activity, label: 'Activity' },
   { path: '/settings', icon: SettingsIcon, label: 'Settings' },
 ];
 

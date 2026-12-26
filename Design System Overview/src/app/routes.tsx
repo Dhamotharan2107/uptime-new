@@ -7,7 +7,6 @@ import Register from "./screens/Register";
 import Dashboard from "./screens/Dashboard";
 import Vault from "./screens/Vault";
 import Authenticator from "./screens/Authenticator";
-import Activity from "./screens/Activity";
 import Settings from "./screens/Settings";
 import Profile from "./screens/Profile";
 import LockScreen from "./screens/LockScreen";
@@ -55,10 +54,6 @@ export const router = createBrowserRouter([
     element: <ProtectedRoute><Authenticator /></ProtectedRoute>,
   },
   {
-    path: "/activity",
-    element: <ProtectedRoute><Activity /></ProtectedRoute>,
-  },
-  {
     path: "/settings",
     element: <ProtectedRoute><Settings /></ProtectedRoute>,
   },
@@ -69,5 +64,6 @@ export const router = createBrowserRouter([
   // Features removed: keep old bookmarks landing somewhere useful.
   { path: "/notes", element: <Navigate to="/dashboard" replace /> },
   { path: "/daily", element: <Navigate to="/dashboard" replace /> },
+  { path: "/activity", element: <Navigate to="/dashboard" replace /> },
   { path: "*", element: <Navigate to="/" replace /> },
 ]);
