@@ -168,16 +168,40 @@ export default function Storage() {
     setUploading(true);
     setNotice('');
     setError('');
+    // Vercel rejects request bodies over ~4.5 MB at the edge (403) before the
+    // function runs, so upload one file per request instead of one big batch.
+    const EDGE_LIMIT = 4_200_000;
+    let uploaded = 0;
+    const errors: string[] = [];
     try {
-      const form = new FormData();
-      form.append('path', path);
-      const rels = picked.map((f) => (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name);
-      picked.forEach((f) => form.append('files', f));
-      form.append('relative_paths', JSON.stringify(rels));
-      const res = await fetch('/api/storage/upload', { method: 'POST', body: form });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || 'Upload failed');
-      setNotice(`Uploaded ${data.uploaded ?? picked.length} file${picked.length === 1 ? '' : 's'}`);
+      for (let i = 0; i < picked.length; i += 1) {
+        const file = picked[i];
+        const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+        if (file.size > EDGE_LIMIT) {
+          errors.push(`“${rel}” is ${formatSize(file.size)} — over the ~4.5 MB per-request limit on Vercel. Upload a smaller/compressed version.`);
+          continue;
+        }
+        setNotice(`Uploading ${i + 1} of ${picked.length}: ${rel}`);
+        const form = new FormData();
+        form.append('path', path);
+        form.append('files', file);
+        form.append('relative_paths', JSON.stringify([rel]));
+        const res = await fetch('/api/storage/upload', { method: 'POST', body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detail = data.detail || (res.status === 403 || res.status === 413
+            ? 'The server rejected the upload (request too large for the hosting limit). Try a smaller file.'
+            : `Upload failed (HTTP ${res.status})`);
+          errors.push(`“${rel}”: ${detail}`);
+          continue;
+        }
+        const first = (data.results || [])[0];
+        if (first?.ok) uploaded += 1;
+        else errors.push(`“${rel}”: ${first?.error || 'Storage returned an error'}`);
+      }
+      if (uploaded > 0 && errors.length === 0) setNotice(`Uploaded ${uploaded} file${uploaded === 1 ? '' : 's'}`);
+      else if (uploaded > 0) setNotice(`Uploaded ${uploaded} file${uploaded === 1 ? '' : 's'} — ${errors.length} failed: ${errors[0]}`);
+      else setError(errors[0] || 'Upload failed');
       await load(path);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed');
