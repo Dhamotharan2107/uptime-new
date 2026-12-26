@@ -8,6 +8,7 @@ import {
   Copy,
   Database,
   Download,
+  ExternalLink,
   Eye,
   File,
   FileText,
@@ -175,6 +176,8 @@ export default function Storage() {
     const DIRECT_LIMIT = 200 * 1024 * 1024;
     let uploaded = 0;
     const errors: string[] = [];
+    const publishedUrls: string[] = [];
+    const htmlTargets: string[] = [];
     try {
       for (let i = 0; i < picked.length; i += 1) {
         const file = picked[i];
@@ -199,6 +202,7 @@ export default function Storage() {
             if (putRes.ok) {
               uploaded += 1;
               done = true;
+              if (/\.(html?|htm)$/i.test(rel)) htmlTargets.push(targetRel);
             } else {
               presignFailed = true;
               presignStatus = putRes.status;
@@ -233,7 +237,10 @@ export default function Storage() {
             continue;
           }
           const first = (data.results || [])[0];
-          if (first?.ok) uploaded += 1;
+          if (first?.ok) {
+            uploaded += 1;
+            (data.published || []).forEach((p: { url: string }) => publishedUrls.push(`${window.location.origin}${p.url}`));
+          }
           else errors.push(presignFailed
             ? `“${rel}”: bucket rejected the direct upload (HTTP ${presignStatus}); fallback error: ${first?.error || 'Storage returned an error'}`
             : `“${rel}”: ${first?.error || 'Storage returned an error'}`);
@@ -241,9 +248,26 @@ export default function Storage() {
           errors.push(`“${rel}”: ${err instanceof Error ? err.message : 'Upload failed'}`);
         }
       }
-      if (uploaded > 0 && errors.length === 0) setNotice(`Uploaded ${uploaded} file${uploaded === 1 ? '' : 's'}`);
-      else if (uploaded > 0) setNotice(`Uploaded ${uploaded} file${uploaded === 1 ? '' : 's'} — ${errors.length} failed: ${errors[0]}`);
-      else setError(errors[0] || 'Upload failed');
+      // Direct-uploaded HTML: ask the server to publish it as a website
+      // (once per html target, after all files in the batch have landed).
+      for (const target of [...new Set(htmlTargets)]) {
+        try {
+          const apRes = await fetch('/api/storage/autopublish', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: target }),
+          });
+          const apData = await apRes.json().catch(() => ({}));
+          (apData.published || []).forEach((p: { url: string }) => publishedUrls.push(`${window.location.origin}${p.url}`));
+        } catch {
+          // Non-fatal: the file is uploaded; publishing can be retried from Websites.
+        }
+      }
+      const uniquePublished = [...new Set(publishedUrls)];
+      const liveSuffix = uniquePublished.length ? ` • Website live: ${uniquePublished[0]}` : '';
+      if (uploaded > 0 && errors.length === 0) setNotice(`Uploaded ${uploaded} file${uploaded === 1 ? '' : 's'}${liveSuffix}`);
+      else if (uploaded > 0) setNotice(`Uploaded ${uploaded} file${uploaded === 1 ? '' : 's'} — ${errors.length} failed: ${errors[0]}${liveSuffix}`);
+      else setError(`${errors[0] || 'Upload failed'}${liveSuffix}`);
       await load(path);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed');
@@ -304,7 +328,9 @@ export default function Storage() {
   };
 
   const publicLink = (entry: Entry) => {
-    if (entry.path.startsWith('websites/') && root) {
+    // Root public link: /<username>/<path> — HTML renders as a website,
+    // PNG/PDF/etc. open inline in the browser (no download, no login).
+    if (root) {
       return `${window.location.origin}/${root}/${entry.path.split('/').map(encodeURIComponent).join('/')}`;
     }
     return `${window.location.origin}/api/storage/download?path=${encodeURIComponent(entry.path)}`;
@@ -483,7 +509,7 @@ export default function Storage() {
           ) : (
             <div className="space-y-2">
               <p className="px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{results.length} result{results.length === 1 ? '' : 's'} for “{query}”</p>
-              {results.map((f) => <FileRow key={f.path} entry={f} folder={false} onOpen={() => openEntry(f, false)} onCopy={() => { copyText(publicLink(f)); setNotice('Link copied'); }} />)}
+              {results.map((f) => <FileRow key={f.path} entry={f} onOpen={() => openEntry(f, false)} onView={() => window.open(publicLink(f), '_blank', 'noopener')} onCopy={() => { copyText(publicLink(f)); setNotice('Share link copied — anyone with it can view the file'); }} />)}
             </div>
           )
         ) : folders.length === 0 && files.length === 0 ? (
@@ -494,7 +520,7 @@ export default function Storage() {
               <EntryRow key={f.path} entry={f} folder onOpen={() => goTo(f.path)} onRename={() => { setRenameTarget(f); setRenameName(f.name); }} onDelete={() => setDeleteTarget({ entry: f, folder: true })} iconBtn={iconBtn} />
             ))}
             {files.map((f) => (
-              <EntryRow key={f.path} entry={f} folder={false} onOpen={() => openEntry(f, false)} onDownload={() => { window.location.href = `/api/storage/download?path=${encodeURIComponent(f.path)}`; }} onCopy={() => { copyText(publicLink(f)); setNotice('Link copied'); }} onRename={() => { setRenameTarget(f); setRenameName(f.name); }} onDelete={() => setDeleteTarget({ entry: f, folder: false })} iconBtn={iconBtn} />
+              <EntryRow key={f.path} entry={f} folder={false} onOpen={() => openEntry(f, false)} onView={() => window.open(publicLink(f), '_blank', 'noopener')} onDownload={() => { window.location.href = `/api/storage/download?path=${encodeURIComponent(f.path)}`; }} onCopy={() => { copyText(publicLink(f)); setNotice('Share link copied — anyone with it can view the file'); }} onRename={() => { setRenameTarget(f); setRenameName(f.name); }} onDelete={() => setDeleteTarget({ entry: f, folder: false })} iconBtn={iconBtn} />
             ))}
           </div>
         ) : (
@@ -522,8 +548,9 @@ export default function Storage() {
                     <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">{formatSize(f.size)} · {formatTime(f.last_modified)}</div>
                   </button>
                   <div className="mt-3 flex items-center gap-1 border-t border-border/70 pt-2.5">
+                    <button className={iconBtn} title="View in browser (share link)" onClick={() => window.open(publicLink(f), '_blank', 'noopener')}><ExternalLink size={14} /></button>
                     <button className={iconBtn} title="Download" onClick={() => { window.location.href = `/api/storage/download?path=${encodeURIComponent(f.path)}`; }}><Download size={14} /></button>
-                    <button className={iconBtn} title="Copy link" onClick={() => { copyText(publicLink(f)); setNotice('Link copied'); }}><Copy size={14} /></button>
+                    <button className={iconBtn} title="Copy share link" onClick={() => { copyText(publicLink(f)); setNotice('Share link copied — anyone with it can view the file'); }}><Copy size={14} /></button>
                     <button className={iconBtn} title="Rename" onClick={() => { setRenameTarget(f); setRenameName(f.name); }}><Pencil size={14} /></button>
                     <button className={`${iconBtn} hover:bg-destructive/10 hover:text-destructive`} title="Delete" onClick={() => setDeleteTarget({ entry: f, folder: false })}><Trash2 size={14} /></button>
                   </div>
@@ -608,7 +635,7 @@ export default function Storage() {
   );
 }
 
-function FileRow({ entry, onOpen, onCopy }: { entry: Entry; onOpen: () => void; onCopy: () => void }) {
+function FileRow({ entry, onOpen, onView, onCopy }: { entry: Entry; onOpen: () => void; onView?: () => void; onCopy: () => void }) {
   const { Icon, tone } = fileKind(entry);
   return (
     <button onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left shadow-sm transition-all hover:border-primary/30">
@@ -618,17 +645,19 @@ function FileRow({ entry, onOpen, onCopy }: { entry: Entry; onOpen: () => void; 
         <span className="block truncate text-[11px] text-muted-foreground">{entry.path}</span>
       </span>
       <span className="hidden shrink-0 text-[11px] font-medium text-muted-foreground sm:block">{formatSize(entry.size)}</span>
-      <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onCopy(); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground" title="Copy link"><Copy size={14} /></span>
+      {onView && <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onView(); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground" title="View in browser (share link)"><ExternalLink size={14} /></span>}
+      <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onCopy(); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground" title="Copy share link"><Copy size={14} /></span>
     </button>
   );
 }
 
 function EntryRow({
-  entry, folder, onOpen, onDownload, onCopy, onRename, onDelete, iconBtn,
+  entry, folder, onOpen, onView, onDownload, onCopy, onRename, onDelete, iconBtn,
 }: {
   entry: Entry;
   folder: boolean;
   onOpen: () => void;
+  onView?: () => void;
   onDownload?: () => void;
   onCopy?: () => void;
   onRename: () => void;
@@ -648,8 +677,9 @@ function EntryRow({
         {folder ? <ChevronRight size={15} className="shrink-0 text-muted-foreground/70" /> : <Eye size={15} className="shrink-0 text-muted-foreground/70" />}
       </button>
       <div className="flex shrink-0 items-center gap-0.5">
+        {!folder && onView && <button className={iconBtn} title="View in browser (share link)" onClick={onView}><ExternalLink size={14} /></button>}
         {!folder && onDownload && <button className={iconBtn} title="Download" onClick={onDownload}><Download size={14} /></button>}
-        {!folder && onCopy && <button className={iconBtn} title="Copy link" onClick={onCopy}><Copy size={14} /></button>}
+        {!folder && onCopy && <button className={iconBtn} title="Copy share link" onClick={onCopy}><Copy size={14} /></button>}
         <button className={iconBtn} title="Rename" onClick={onRename}><Pencil size={14} /></button>
         <button className={`${iconBtn} hover:bg-destructive/10 hover:text-destructive`} title="Delete" onClick={onDelete}><Trash2 size={14} /></button>
       </div>

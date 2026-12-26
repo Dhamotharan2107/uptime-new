@@ -2964,6 +2964,73 @@ async def storage_presign(path: str = "", content_type: str = "", user=Depends(g
     return {"ok": True, "url": url, "path": rel}
 
 
+def _publish_html_paths(user: dict, uploaded_rels) -> list:
+    """Auto-publish uploaded HTML as websites (OpenHTML behaviour).
+
+    - ``<folder>/index.html`` (incl. folder uploads) → whole folder copied to
+      ``websites/<folder>/``
+    - any other ``.html`` file → copied to ``websites/<stem>/index.html``
+    - files already under ``websites/`` are reported as-is; ``private/`` and
+      non-HTML uploads are skipped.
+    Returns published entries [{name, path, url}] with root-style URLs.
+    """
+    root = _user_root(user)
+    uploaded = [_safe_rel(r) for r in (uploaded_rels or []) if _safe_rel(r)]
+    if not uploaded:
+        return []
+    published, seen = [], set()
+
+    def _record(name, url_path, url):
+        if name not in seen:
+            seen.add(name)
+            published.append({"name": name, "path": url_path, "url": url})
+
+    for rel in uploaded:
+        if not rel.lower().endswith((".html", ".htm")):
+            continue
+        parts = rel.split("/")
+        if parts[0] == "private":
+            continue
+        base = parts[-1].lower()
+
+        if parts[0] == "websites":
+            if base in ("index.html", "index.htm") and len(parts) >= 3:
+                _record(parts[1], f"websites/{parts[1]}", f"/{root}/websites/{quote(parts[1], safe='/')}/")
+            elif len(parts) == 2:
+                stem = parts[-1].rsplit(".", 1)[0]
+                _record(stem, rel, f"/{root}/{quote(rel, safe='/')}")
+            continue
+
+        # Decide site name + which uploaded files to copy where.
+        if base in ("index.html", "index.htm") and len(parts) >= 2:
+            site_root = "/".join(parts[:-1])
+            site_name = parts[-2]
+            sources = [r for r in uploaded if r == rel or r.startswith(site_root + "/")]
+            dst_map = {r: r[len(site_root) + 1:] for r in sources}
+        elif base in ("index.html", "index.htm"):
+            site_name, site_root = "site", ""
+            sources = [r for r in uploaded if "/" not in r]
+            dst_map = {r: r.rsplit("/", 1)[-1] for r in sources}
+        else:
+            site_name = parts[-1].rsplit(".", 1)[0]
+            sources = [rel]
+            dst_map = {rel: "index.html"}
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", site_name or ""):
+            site_name = re.sub(r"[^A-Za-z0-9._-]+", "-", site_name or "").strip("-._") or "site"
+        if site_name in seen:
+            continue
+        for src_rel in sources:
+            try:
+                objstore.copy_object(
+                    _resolve_user_path(user, src_rel),
+                    _resolve_user_path(user, f"websites/{site_name}/{dst_map[src_rel]}"),
+                )
+            except Exception:
+                pass
+        _record(site_name, f"websites/{site_name}", f"/{root}/websites/{quote(site_name, safe='/')}/")
+    return published
+
+
 @app.post("/api/storage/upload")
 async def storage_upload(
     files: list[UploadFile] = File(...),
@@ -2999,9 +3066,30 @@ async def storage_upload(
         except Exception as e:
             results.append({"name": name_rel, "ok": False, "error": str(e)})
     ok_count = sum(1 for r in results if r["ok"])
+    published = _publish_html_paths(user, [r["path"] for r in results if r.get("ok") and r.get("path")]) if ok_count else []
     if ok_count:
         await audit_log(user["id"], "storage.upload", f"{ok_count} file(s) -> {folder_rel or '/'}")
-    return {"ok": ok_count > 0, "results": results, "uploaded": ok_count}
+        if published:
+            await audit_log(user["id"], "website.autopublish", ", ".join(p["name"] for p in published))
+    return {"ok": ok_count > 0, "results": results, "uploaded": ok_count, "published": published}
+
+
+@app.post("/api/storage/autopublish")
+async def storage_autopublish(request: Request, user=Depends(get_current_user)):
+    """Publish already-uploaded HTML (used after direct-to-bucket PUTs)."""
+    data = await request.json()
+    rel = _safe_rel(data.get("path", ""))
+    if not rel:
+        return JSONResponse({"ok": False, "detail": "Path is required"}, status_code=400)
+    logical = _resolve_user_path(user, rel)
+    if objstore.stat(logical):
+        rels = [rel]
+    else:
+        rels = [_rel_to_root(user, o["path"]) for o in objstore.list_all(logical, max_keys=10000)]
+    published = _publish_html_paths(user, rels)
+    if published:
+        await audit_log(user["id"], "website.autopublish", ", ".join(p["name"] for p in published))
+    return {"ok": True, "published": published}
 
 
 @app.post("/api/storage/folder")
