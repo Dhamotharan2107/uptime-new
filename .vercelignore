@@ -1,0 +1,30 @@
+# Local databases and snapshots — never ship user data to a build
+*.db
+*.db-wal
+*.db-shm
+db.json
+b2_july_backups/
+authenticator-backup-*.json
+
+# Secrets — must come from Vercel environment variables
+bucket.txt
+.env
+.env.*
+!.env-example
+
+# Python / tooling
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Frontend sources are not needed at runtime; `Design System Overview/dist` is
+# committed and served by the app.
+Design System Overview/node_modules/
+Design System Overview/src/
+Design System Overview/public/
+Design System Overview/guidelines/
+
+# Browser extension build artifacts
+browser-extension/
