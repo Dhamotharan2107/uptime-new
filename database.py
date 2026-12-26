@@ -1,4 +1,4 @@
-from db import _DB, DRIVER
+from db import _DB, DRIVER, DBUnavailable
 from auth import hash_password
 
 PK = "INTEGER PRIMARY KEY AUTOINCREMENT" if DRIVER == "sqlite" else "SERIAL PRIMARY KEY"
@@ -29,6 +29,26 @@ async def _ensure_column(db, table, col, typ):
         await db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
     except Exception as e:
         print(f"Migration warning: Could not add column {col} to {table} table: {e}")
+
+async def schema_ready():
+    """Cheap probe used on serverless cold starts.
+
+    Returns True when the core tables already exist, so the full init/migration
+    DDL can be skipped. On Vercel every new instance runs startup concurrently,
+    and replaying dozens of DDL statements there wastes connections and time.
+    """
+    try:
+        async with _DB() as db:
+            for table in ("users", "vault", "authenticator", "audit_log", "share_links", "portfolio_visits"):
+                await db.fetchone(f"SELECT 1 FROM {table} LIMIT 1")
+        return True
+    except DBUnavailable:
+        # Database is busy/unreachable: not a missing-schema signal. Let the
+        # caller skip DDL instead of piling more connection attempts on top.
+        raise
+    except Exception:
+        return False
+
 
 async def init_db():
     print(f"[DB] Initializing database with driver: {DRIVER}")

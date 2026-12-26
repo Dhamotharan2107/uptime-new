@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useRef } from 'react';
 import { Camera, Mail, User, Calendar, Shield, LogOut, Edit2, RefreshCw, Sparkles, Upload } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BottomNav from '../components/BottomNav';
+import { fetchMe } from '../lib/me';
 
 type Summary = {
   score: number;
@@ -38,12 +39,11 @@ export default function Profile() {
     const load = async () => {
       try {
         setLoading(true);
-        const [meRes, summaryRes] = await Promise.all([
-          fetch('/api/me'),
+        const [me, summaryRes] = await Promise.all([
+          fetchMe(),
           fetch('/api/security/summary'),
         ]);
-        if (meRes.ok) {
-          const me = await meRes.json();
+        if (me) {
           if (!alive) return;
           setName(me.username || name);
           setEmail(me.email || email);

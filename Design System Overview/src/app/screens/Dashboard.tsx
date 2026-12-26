@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BottomNav from '../components/BottomNav';
+import { fetchMe } from '../lib/me';
 
 type Summary = {
   score: number;
@@ -54,10 +55,9 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/me')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d?.username) setUserName(d.username); })
-      .catch(() => {});
+    let alive = true;
+    fetchMe().then((d) => { if (alive && d?.username) setUserName(d.username); });
+    return () => { alive = false; };
   }, []);
 
   const load = async (spin = true) => {

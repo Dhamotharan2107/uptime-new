@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import BottomNav from '../components/BottomNav';
 import { useTheme } from '../context/ThemeContext';
+import { fetchMe } from '../lib/me';
 
 type BotInfo = {
   enabled?: boolean;
@@ -38,18 +39,17 @@ export default function Settings() {
     try {
       setError('');
       setSaving(true);
-      const [settingsRes, botRes, meRes] = await Promise.all([
+      const [settingsRes, botRes, me] = await Promise.all([
         fetch('/api/settings'),
         fetch('/api/bot-info'),
-        fetch('/api/me'),
+        fetchMe(),
       ]);
       if (!settingsRes.ok || !botRes.ok) {
         throw new Error('Unable to load settings');
       }
       const settingsJson = await settingsRes.json();
       const botJson = await botRes.json();
-      if (meRes.ok) {
-        const me = await meRes.json();
+      if (me?.username) {
         setUserName(me.username || '');
       }
       setTelegramChatId(settingsJson.telegram_chat_id || '');

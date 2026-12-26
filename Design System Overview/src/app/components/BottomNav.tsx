@@ -9,6 +9,7 @@ import {
 import logoUrl from '../../assets/logoData';
 import { useNavigate, useLocation } from 'react-router';
 import { useEffect, useState } from 'react';
+import { fetchMe } from '../lib/me';
 
 const navItems = [
   { path: '/dashboard', icon: Home, label: 'Home' },
@@ -23,10 +24,9 @@ export default function BottomNav() {
   const [userName, setUserName] = useState('');
 
   useEffect(() => {
-    fetch('/api/me')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d?.username) setUserName(d.username); })
-      .catch(() => {});
+    let alive = true;
+    fetchMe().then((d) => { if (alive && d?.username) setUserName(d.username); });
+    return () => { alive = false; };
   }, []);
 
   const activePath = location.pathname;

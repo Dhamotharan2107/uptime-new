@@ -15,11 +15,11 @@ from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from database import init_db
+from database import init_db, schema_ready
 from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw, try_refresh_token
 from monitors import send_telegram, notify_all
 from captcha import generate as gen_captcha
-from db import _DB, DRIVER
+from db import _DB, DRIVER, DBUnavailable, IS_SERVERLESS
 from backup import backup_to_b2
 from portfolio import init_portfolio, ensure_api_key, rotate_api_key, user_for_key, rate_limited, client_meta
 import pyotp, qrcode, io
@@ -58,6 +58,31 @@ async def portfolio_cors(request: Request, call_next):
     resp.headers["Access-Control-Max-Age"] = "86400"
     return resp
 
+@app.exception_handler(DBUnavailable)
+async def _db_unavailable_handler(request: Request, exc: DBUnavailable):
+    """Return a clean, retryable 503 instead of a 500 stack trace when Postgres
+    is momentarily out of connection slots or unreachable."""
+    return JSONResponse(
+        {"ok": False, "detail": "The database is temporarily busy. Please try again in a few seconds."},
+        status_code=503,
+        headers={"Retry-After": "3"},
+    )
+
+try:
+    from asyncpg.exceptions import TooManyConnectionsError as _PgTooManyConnections
+except Exception:  # asyncpg is optional for sqlite-only installs
+    _PgTooManyConnections = None
+
+if _PgTooManyConnections is not None:
+    @app.exception_handler(_PgTooManyConnections)
+    async def _pg_too_many_connections_handler(request: Request, exc: Exception):
+        return JSONResponse(
+            {"ok": False, "detail": "The database is temporarily busy. Please try again in a few seconds."},
+            status_code=503,
+            headers={"Retry-After": "3"},
+        )
+
+
 @app.on_event("startup")
 async def startup():
     global STARTUP_ERROR
@@ -67,8 +92,25 @@ async def startup():
     # module is discarded and every request dies with a confusing
     # "cannot import name 'vc_handler'" error. Keep serving and expose the
     # real reason via /api/health instead.
-    if os.getenv("SKIP_INIT_DB", "").strip().lower() in ("1", "true", "yes"):
-        print("[startup] SKIP_INIT_DB set — skipping schema init")
+    skip_init = os.getenv("SKIP_INIT_DB", "").strip().lower() in ("1", "true", "yes")
+    force_init = os.getenv("FORCE_INIT_DB", "").strip().lower() in ("1", "true", "yes")
+    if IS_SERVERLESS and not skip_init and not force_init:
+        # Serverless cold starts are frequent and concurrent: replaying the full
+        # DDL/migration script on every instance hammers Postgres (and can
+        # exhaust its connection slots). Only bootstrap when tables are missing.
+        try:
+            if await schema_ready():
+                skip_init = True
+                print("[startup] schema already present — skipping migrations on cold start (set FORCE_INIT_DB=1 to force)")
+        except DBUnavailable as e:
+            # Don't pile a full DDL run on top of an exhausted/busy database.
+            skip_init = True
+            STARTUP_ERROR = f"DBUnavailable: {e}"
+            print(f"[startup] database busy during schema probe ({e}) — skipping init for now")
+        except Exception as e:
+            print(f"[startup] schema probe failed: {e}")
+    if skip_init:
+        print("[startup] schema init skipped")
     else:
         try:
             await init_db()
@@ -2798,6 +2840,21 @@ async def portfolio_delete_visit(visit_id: int, user=Depends(get_current_user)):
         )
         await db.commit()
     return {"ok": True}
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    # Serve the brand icon instead of letting /favicon.ico fall through to the
+    # SPA catch-all (which made every browser favicon request spin up the app).
+    for candidate in (
+        FRONTEND_DIST / "favicon.ico",
+        FRONTEND_DIST / "logo.png",
+        BASE_DIR / "static" / "logo.png",
+        BASE_DIR / "logo.png",
+    ):
+        if candidate.is_file():
+            return FileResponse(str(candidate), headers={"Cache-Control": "public, max-age=86400"})
+    return Response(status_code=204)
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
