@@ -1,4 +1,4 @@
-import bcrypt, os
+import bcrypt, hashlib, os, time
 from jose import jwt
 from datetime import datetime, timedelta, timezone
 from fastapi import Depends, HTTPException, Cookie
@@ -52,6 +52,13 @@ def verify_pin_unlock(token: str, user_id: int) -> bool:
     except:
         return False
 
+try:
+    _USER_CACHE_TTL = max(0, int(float(os.getenv("USER_CACHE_TTL", "30") or 30)))
+except (TypeError, ValueError):
+    _USER_CACHE_TTL = 30
+_user_cache: dict = {}
+
+
 async def get_current_user_raw(token: Optional[str] = Cookie(None)):
     if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -61,10 +68,24 @@ async def get_current_user_raw(token: Optional[str] = Cookie(None)):
         username = payload.get("username")
     except:
         raise HTTPException(status_code=401, detail="Invalid token")
+    # Short-lived per-instance cache: page loads fire many authenticated calls
+    # and each one otherwise costs a Postgres connection + SELECT. On
+    # serverless this is the difference between saturating a small Postgres
+    # plan and barely touching it. TTL is brief; role/disabled changes apply
+    # within USER_CACHE_TTL seconds.
+    cache_key = hashlib.sha256(token.encode()).hexdigest()
+    if _USER_CACHE_TTL:
+        hit = _user_cache.get(cache_key)
+        if hit and hit[0] > time.monotonic():
+            return dict(hit[1])
     async with _DB() as db:
         user = await db.fetchone("SELECT * FROM users WHERE id=?", [user_id])
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
+    if _USER_CACHE_TTL:
+        _user_cache[cache_key] = (time.monotonic() + _USER_CACHE_TTL, dict(user))
+        if len(_user_cache) > 512:
+            _user_cache.clear()
     return user
 
 async def get_current_user(token: Optional[str] = Cookie(None), pin_unlock: Optional[str] = Cookie(None)):

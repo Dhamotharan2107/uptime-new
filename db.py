@@ -63,8 +63,17 @@ def _env_float(name, default):
 
 
 POOL_MIN = _env_int("DB_POOL_MIN", 0 if IS_SERVERLESS else 1)
-POOL_MAX = max(1, POOL_MIN, _env_int("DB_POOL_MAX", 2 if IS_SERVERLESS else 10))
-POOL_IDLE_SECONDS = _env_float("DB_POOL_IDLE_SECONDS", 15.0 if IS_SERVERLESS else 300.0)
+_REQUESTED_POOL_MAX = _env_int("DB_POOL_MAX", 1 if IS_SERVERLESS else 10)
+# Hard cap on serverless: Vercel creates many concurrent instances, each with
+# its own pool — a per-instance max above 1 multiplied by instance count is
+# what exhausts small Postgres plans (Aiven hobby ≈ 22 usable slots).
+POOL_MAX = max(1, POOL_MIN, min(_REQUESTED_POOL_MAX, 1)) if IS_SERVERLESS else max(1, POOL_MIN, _REQUESTED_POOL_MAX)
+POOL_IDLE_SECONDS = _env_float("DB_POOL_IDLE_SECONDS", 5.0 if IS_SERVERLESS else 300.0)
+if IS_SERVERLESS:
+    POOL_IDLE_SECONDS = min(POOL_IDLE_SECONDS, 10.0)
+# When Postgres reports "too many connections", keep retrying until this
+# deadline — slots free up constantly as other instances idle out (≤10s).
+BUSY_WAIT_SECONDS = _env_float("DB_BUSY_WAIT_SECONDS", 12.0 if IS_SERVERLESS else 3.0)
 CONNECT_TIMEOUT = _env_float("DB_CONNECT_TIMEOUT", 8.0)
 ACQUIRE_TIMEOUT = _env_float("DB_ACQUIRE_TIMEOUT", 10.0)
 COMMAND_TIMEOUT = _env_float("DB_COMMAND_TIMEOUT", 30.0)
@@ -288,7 +297,10 @@ class _DB:
             return self
 
         last_exc = None
-        for attempt in range(CONNECT_RETRIES + 1):
+        loop = asyncio.get_running_loop()
+        busy_deadline = loop.time() + BUSY_WAIT_SECONDS
+        attempt = 0
+        while True:
             try:
                 pool = await get_pool()
                 if DRIVER == "postgres":
@@ -304,12 +316,18 @@ class _DB:
             except Exception as e:
                 last_exc = e
                 if type(e).__name__ == "TooManyConnectionsError":
-                    # Free this instance's idle/held slots before retrying.
+                    # Free this instance's slots, then wait for others to idle out.
                     await close_pool()
+                    if loop.time() < busy_deadline:
+                        delay = min(1.0, 0.3 * (attempt + 1)) + random.uniform(0, 0.2)
+                        print(f"[DB] {DRIVER} busy (too many connections); waiting {delay:.2f}s for a slot")
+                        await asyncio.sleep(delay)
+                        continue
                 if not _is_transient_db_error(e) or attempt >= CONNECT_RETRIES:
                     break
                 delay = min(2.0, 0.25 * (2 ** attempt)) + random.uniform(0, 0.15)
                 print(f"[DB] {DRIVER} acquire attempt {attempt + 1} failed ({type(e).__name__}: {e}); retrying in {delay:.2f}s")
+                attempt += 1
                 await asyncio.sleep(delay)
         print(f"[DB] {DRIVER} connection error: {last_exc}")
         raise DBUnavailable(str(last_exc)) from last_exc
