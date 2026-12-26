@@ -33,9 +33,22 @@ LOCAL_DIR = Path(os.getenv("LOCAL_STORAGE_DIR", "static/uploads"))
 _client = None
 
 
+def _aws_keys() -> tuple[str, str]:
+    """(access key, secret) for the bucket.
+
+    ``HF_*`` names are preferred: ``AWS_*`` are also injected by Vercel as
+    system runtime credentials, which can shadow user-set values there.
+    """
+    return (
+        (os.getenv("HF_ACCESS_KEY_ID") or os.getenv("AWS_ACCESS_KEY_ID") or "").strip(),
+        (os.getenv("HF_SECRET_ACCESS_KEY") or os.getenv("AWS_SECRET_ACCESS_KEY") or "").strip(),
+    )
+
+
 def backend() -> str:
     """Return ``"s3"`` when S3 credentials are present, otherwise ``"local"``."""
-    has_keys = bool(os.getenv("AWS_ACCESS_KEY_ID") and os.getenv("AWS_SECRET_ACCESS_KEY"))
+    access_key, secret_key = _aws_keys()
+    has_keys = bool(access_key and secret_key)
     if S3_BUCKET and S3_ENDPOINT_URL and has_keys:
         return "s3"
     if S3_BUCKET and has_keys and not S3_ENDPOINT_URL:
@@ -72,6 +85,11 @@ def client():
     }
     if S3_ENDPOINT_URL:
         kwargs["endpoint_url"] = S3_ENDPOINT_URL
+    access_key, secret_key = _aws_keys()
+    if access_key and secret_key:
+        # Explicit credentials win over anything the host injects via AWS_*.
+        kwargs["aws_access_key_id"] = access_key
+        kwargs["aws_secret_access_key"] = secret_key
     _client = boto3.client("s3", **kwargs)
     return _client
 
