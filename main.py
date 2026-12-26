@@ -2949,6 +2949,21 @@ async def storage_search(q: str = "", user=Depends(get_current_user)):
     return {"ok": True, "results": results}
 
 
+@app.get("/api/storage/presign")
+async def storage_presign(path: str = "", content_type: str = "", user=Depends(get_current_user)):
+    """Signed PUT URL for direct browser→bucket upload.
+
+    The browser then PUTs the file straight to the HF bucket (which answers
+    CORS ``*``), so uploads never hit the function's body-size limit.
+    """
+    rel = _safe_rel(path)
+    if not rel:
+        return JSONResponse({"ok": False, "detail": "Path is required"}, status_code=400)
+    logical = _resolve_user_path(user, rel)
+    url = objstore.presign_put(logical, content_type=content_type or None)
+    return {"ok": True, "url": url, "path": rel}
+
+
 @app.post("/api/storage/upload")
 async def storage_upload(
     files: list[UploadFile] = File(...),

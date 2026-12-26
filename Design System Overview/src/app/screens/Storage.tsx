@@ -168,36 +168,78 @@ export default function Storage() {
     setUploading(true);
     setNotice('');
     setError('');
-    // Vercel rejects request bodies over ~4.5 MB at the edge (403) before the
-    // function runs, so upload one file per request instead of one big batch.
-    const EDGE_LIMIT = 4_200_000;
+    // Preferred path: presigned PUT straight from the browser to the bucket
+    // (bypasses the function's ~4.5 MB body limit entirely). Falls back to
+    // the multipart endpoint when presigning is unavailable (local backend).
+    const FUNCTION_LIMIT = 4_200_000;
+    const DIRECT_LIMIT = 200 * 1024 * 1024;
     let uploaded = 0;
     const errors: string[] = [];
     try {
       for (let i = 0; i < picked.length; i += 1) {
         const file = picked[i];
         const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
-        if (file.size > EDGE_LIMIT) {
-          errors.push(`“${rel}” is ${formatSize(file.size)} — over the ~4.5 MB per-request limit on Vercel. Upload a smaller/compressed version.`);
-          continue;
-        }
+        const targetRel = path ? `${path}/${rel}` : rel;
         setNotice(`Uploading ${i + 1} of ${picked.length}: ${rel}`);
-        const form = new FormData();
-        form.append('path', path);
-        form.append('files', file);
-        form.append('relative_paths', JSON.stringify([rel]));
-        const res = await fetch('/api/storage/upload', { method: 'POST', body: form });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const detail = data.detail || (res.status === 403 || res.status === 413
-            ? 'The server rejected the upload (request too large for the hosting limit). Try a smaller file.'
-            : `Upload failed (HTTP ${res.status})`);
-          errors.push(`“${rel}”: ${detail}`);
+        let done = false;
+        let presignFailed = false;
+        let presignStatus = 0;
+
+        // 1) Direct-to-bucket presigned PUT.
+        try {
+          const ct = file.type || 'application/octet-stream';
+          const presRes = await fetch(`/api/storage/presign?path=${encodeURIComponent(targetRel)}&content_type=${encodeURIComponent(ct)}`);
+          const pres = presRes.ok ? await presRes.json().catch(() => ({})) : {};
+          if (pres.url) {
+            if (file.size > DIRECT_LIMIT) {
+              errors.push(`“${rel}” is ${formatSize(file.size)} — over the 200 MB direct-upload limit.`);
+              continue;
+            }
+            const putRes = await fetch(pres.url, { method: 'PUT', body: file, headers: { 'Content-Type': ct } });
+            if (putRes.ok) {
+              uploaded += 1;
+              done = true;
+            } else {
+              presignFailed = true;
+              presignStatus = putRes.status;
+            }
+          }
+        } catch {
+          // Presign unavailable (e.g. local backend) — fall through to POST.
+        }
+        if (done) continue;
+        if (presignFailed && file.size > FUNCTION_LIMIT) {
+          errors.push(`“${rel}”: bucket rejected the direct upload (HTTP ${presignStatus}). Check the HF keys in Vercel env.`);
           continue;
         }
-        const first = (data.results || [])[0];
-        if (first?.ok) uploaded += 1;
-        else errors.push(`“${rel}”: ${first?.error || 'Storage returned an error'}`);
+
+        // 2) Fallback: multipart POST through the function (one file at a time).
+        if (file.size > FUNCTION_LIMIT) {
+          errors.push(`“${rel}” is ${formatSize(file.size)} — over the ~4.5 MB function limit and direct upload is unavailable.`);
+          continue;
+        }
+        try {
+          const form = new FormData();
+          form.append('path', path);
+          form.append('files', file);
+          form.append('relative_paths', JSON.stringify([rel]));
+          const res = await fetch('/api/storage/upload', { method: 'POST', body: form });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const detail = data.detail || `Upload failed (HTTP ${res.status})`;
+            errors.push(presignFailed
+              ? `“${rel}”: bucket rejected the direct upload (HTTP ${presignStatus}) and the fallback failed (${detail}). Check the HF keys in Vercel env.`
+              : `“${rel}”: ${detail}`);
+            continue;
+          }
+          const first = (data.results || [])[0];
+          if (first?.ok) uploaded += 1;
+          else errors.push(presignFailed
+            ? `“${rel}”: bucket rejected the direct upload (HTTP ${presignStatus}); fallback error: ${first?.error || 'Storage returned an error'}`
+            : `“${rel}”: ${first?.error || 'Storage returned an error'}`);
+        } catch (err) {
+          errors.push(`“${rel}”: ${err instanceof Error ? err.message : 'Upload failed'}`);
+        }
       }
       if (uploaded > 0 && errors.length === 0) setNotice(`Uploaded ${uploaded} file${uploaded === 1 ? '' : 's'}`);
       else if (uploaded > 0) setNotice(`Uploaded ${uploaded} file${uploaded === 1 ? '' : 's'} — ${errors.length} failed: ${errors[0]}`);
@@ -283,9 +325,11 @@ export default function Storage() {
 
   const segments = path ? path.split('/') : [];
   const shownFiles = results ?? files;
-  const backendLabel = storageInfo.backend === 's3'
-    ? `${storageInfo.bucket || 'S3 bucket'} · HF`
-    : 'Local disk';
+  const backendLabel = !storageInfo.backend
+    ? 'Loading bucket…'
+    : storageInfo.backend === 's3'
+      ? `${storageInfo.bucket || 'S3 bucket'} · HF`
+      : 'Local disk';
 
   const iconBtn = 'flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground';
 

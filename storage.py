@@ -386,6 +386,26 @@ def move_object(src: str, dst: str) -> None:
     delete(src)
 
 
+def presign_put(key: str, content_type: Optional[str] = None, expires: int = 900) -> Optional[str]:
+    """Presigned PUT URL for direct browser→bucket uploads (S3 backend only).
+
+    Bypasses the hosting function's request-body limits (Vercel caps bodies
+    at ~4.5 MB) and keeps large uploads off the function entirely. Returns
+    ``None`` on the local backend, where the multipart endpoint is used.
+    """
+    if backend() != "s3":
+        return None
+    return client().generate_presigned_url(
+        "put_object",
+        Params={
+            "Bucket": S3_BUCKET,
+            "Key": _key(key.lstrip("/")),
+            "ContentType": content_type or _content_type(key),
+        },
+        ExpiresIn=expires,
+    )
+
+
 def make_folder(prefix: str) -> str:
     """Create an (empty) folder via a ``.keep`` placeholder object."""
     prefix = prefix.strip("/")
