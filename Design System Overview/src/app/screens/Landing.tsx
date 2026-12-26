@@ -64,7 +64,7 @@ const features = [
   {
     icon: Globe,
     title: 'Publish websites instantly',
-    text: 'Drop an index.html in websites/ and it is live at a public /w/ link. No build step, no redeploy.',
+    text: 'Drop an index.html in websites/ and it is live at a public link like /you/mysite/. No build step, no redeploy.',
     tag: 'Websites',
     accent: 'from-[#ec4899] to-[#f97316]',
   },
@@ -336,7 +336,7 @@ export default function Landing() {
                     </div>
                     <div className="min-w-0">
                       <div className="truncate text-[13px] font-bold">Websites</div>
-                      <div className="truncate text-[10px] font-medium text-muted-foreground">Live at /w/… links</div>
+                      <div className="truncate text-[10px] font-medium text-muted-foreground">Live at /you/… links</div>
                     </div>
                   </div>
                 </div>
@@ -478,7 +478,7 @@ export default function Landing() {
               <ul className="mt-6 space-y-3.5">
                 {[
                   { icon: FolderOpen, title: 'Browse, upload & search', text: 'Drag-and-drop files or whole folders into your Hugging Face bucket, organised per user.' },
-                  { icon: Globe, title: 'index.html = live website', text: 'Any folder under websites/ with an index.html gets a public /w/ link — with CSS, JS and images just working.' },
+                  { icon: Globe, title: 'index.html = live website', text: 'Any folder under websites/ with an index.html gets a public link like /you/websites/mysite/ — CSS, JS and images just working.' },
                   { icon: ShieldCheck, title: 'Private by default, public by choice', text: 'Storage stays behind your login. Published sites run sandboxed, so their scripts can’t touch your session.' },
                   { icon: Bot, title: 'MCP server for AI clients', text: 'Opencode, Claude Code, Cursor and VS Code can list, read, upload and publish through /api/mcp — OAuth 2.1 or a personal token.' },
                 ].map((row) => {
@@ -540,7 +540,7 @@ export default function Landing() {
                   })}
                   <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-3">
                     <Globe size={16} className="shrink-0 text-emerald-500" />
-                    <span className="min-w-0 flex-1 truncate font-mono text-[11px] font-bold text-emerald-500">/w/you/websites/mysite/</span>
+                    <span className="min-w-0 flex-1 truncate font-mono text-[11px] font-bold text-emerald-500">/you/websites/mysite/</span>
                     <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wide text-white">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> Live
                     </span>

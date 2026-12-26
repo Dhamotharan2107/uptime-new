@@ -305,7 +305,7 @@ export default function Storage() {
 
   const publicLink = (entry: Entry) => {
     if (entry.path.startsWith('websites/') && root) {
-      return `${window.location.origin}/w/${root}/${entry.path.split('/').map(encodeURIComponent).join('/')}`;
+      return `${window.location.origin}/${root}/${entry.path.split('/').map(encodeURIComponent).join('/')}`;
     }
     return `${window.location.origin}/api/storage/download?path=${encodeURIComponent(entry.path)}`;
   };

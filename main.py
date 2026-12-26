@@ -3096,7 +3096,7 @@ def _websites_payload(user: dict) -> list:
                     "files": 1,
                     "size": obj["size"],
                     "updated_at": obj["last_modified"],
-                    "url": f"/w/{root}/websites/{quote(rel, safe='/')}",
+                    "url": f"/{root}/websites/{quote(rel, safe='/')}",
                 }
             continue
         folder = rel.split("/", 1)[0]
@@ -3116,7 +3116,7 @@ def _websites_payload(user: dict) -> list:
             site["updated_at"] = obj["last_modified"]
         if "/" not in rel[len(folder) + 1:] and rel.lower().endswith(("index.html", "index.htm")):
             site["has_index"] = True
-            site["url"] = f"/w/{root}/websites/{quote(folder, safe='/')}/"
+            site["url"] = f"/{root}/websites/{quote(folder, safe='/')}/"
     return sorted(sites.values(), key=lambda s: s["name"].lower())
 
 
@@ -3149,7 +3149,7 @@ async def website_create(request: Request, user=Depends(get_current_user)):
     objstore.put(key, html.encode(), content_type="text/html; charset=utf-8", cache_control="public, max-age=60")
     await audit_log(user["id"], "website.create", raw)
     return {"ok": True, "site": {"name": raw, "path": f"websites/{raw}", "kind": "site", "has_index": True,
-                                 "files": 1, "size": len(html), "updated_at": "", "url": f"/w/{root}/websites/{quote(raw, safe='/')}/"}}
+                                 "files": 1, "size": len(html), "updated_at": "", "url": f"/{root}/websites/{quote(raw, safe='/')}/"}}
 
 
 @app.delete("/api/websites")
@@ -3188,6 +3188,7 @@ async def public_website(full_path: str):
 
     Only keys under <username>/websites/ are reachable, HTML runs in a
     sandboxed opaque origin, and folders resolve to their index.html.
+    Kept for existing /w/… links; new share links use /<username>/… (below).
     """
     rel = _safe_rel(full_path)
     parts = rel.split("/") if rel else []
@@ -3206,9 +3207,13 @@ async def public_website(full_path: str):
                 break
     if not meta:
         return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
+    return _serve_public_object(target, meta, url_prefix="/w/")
+
+
+def _serve_public_object(target: str, meta: dict, url_prefix: str = "/", asset_cache: str = "public, max-age=31536000, immutable"):
+    """Serve one bucket object publicly (shared by /w/… and /<username>/…)."""
     if (meta.get("size") or 0) > 32 * 1024 * 1024:
         return JSONResponse({"ok": False, "detail": "File too large"}, status_code=413)
-
     data = objstore.get(target)
     if data is None:
         return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
@@ -3220,7 +3225,7 @@ async def public_website(full_path: str):
         folder = "/".join(target.split("/")[:-1])
         text = re.sub(
             r'(src|href)=(["\'])/(?!w/|api/|assets/|static/)([^"\']*)\2',
-            lambda m: f'{m.group(1)}={m.group(2)}/w/{folder}/{m.group(3)}{m.group(2)}',
+            lambda m: f'{m.group(1)}={m.group(2)}{url_prefix}{folder}/{m.group(3)}{m.group(2)}',
             text,
         )
         idx = text.lower().rfind("</body>")
@@ -3232,11 +3237,25 @@ async def public_website(full_path: str):
             "Referrer-Policy": "no-referrer",
         })
 
-    return Response(data, media_type=content_type, headers={
-        "Cache-Control": "public, max-age=31536000, immutable",
+    headers = {
+        "Cache-Control": asset_cache,
         "Access-Control-Allow-Origin": "*",
         "X-Content-Type-Options": "nosniff",
-    })
+    }
+    renderable = (
+        content_type.startswith(("image/", "video/", "audio/", "text/plain"))
+        or content_type == "application/pdf"
+    )
+    if not renderable:
+        headers["Content-Disposition"] = f'attachment; filename="{quote(target.rsplit("/", 1)[-1])}"'
+    return Response(data, media_type=content_type, headers=headers)
+
+
+_RESERVED_FIRST_SEGMENTS = {
+    "api", "static", "assets", "w", "share", "oauth", "login", "register",
+    "dashboard", "vault", "authenticator", "storage", "websites", "settings",
+    "profile", "lock", "portfolio", "analytics", "notes", "daily", "activity",
+}
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -3386,6 +3405,44 @@ async def mcp_revoke_connection(grant_id: str, user=Depends(get_current_user)):
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
 async def api_not_found(rest: str):
     return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
+
+
+@app.get("/{username}/{rest:path}", include_in_schema=False)
+async def public_user_file(username: str, rest: str, request: Request):
+    """Root public links: /<username>/<folder>/<file> — OpenHTML style.
+
+    e.g. /dhamotharan/websites/mysite/index.html renders as a live website,
+    /dhamotharan/docs/photo.png and resume.pdf open inline in the browser.
+    Folders resolve to index.html. Files under <username>/private/ and any
+    __appdata keys are never served. Unknown paths fall through to the SPA.
+
+    Defined AFTER all /api/* routes (including the JSON 404 catch-all) and
+    immediately before the SPA catch-all so it can never shadow app routes.
+    """
+    if username in _RESERVED_FIRST_SEGMENTS:
+        return _frontend_response(request)
+    user_seg = _safe_rel(username)
+    rel = _safe_rel(rest)
+    if not user_seg or "/" in user_seg or not rel:
+        return _frontend_response(request)
+    logical = f"{user_seg}/{rel}"
+    parts = logical.split("/")
+    if "__appdata" in parts or (len(parts) > 1 and parts[1] == "private"):
+        return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
+
+    meta = objstore.stat(logical)
+    target = logical
+    if meta is None:
+        for index_name in ("index.html", "index.htm"):
+            candidate = f"{logical}/{index_name}"
+            if objstore.exists(candidate):
+                if not request.url.path.endswith("/"):
+                    return RedirectResponse(f"/{logical}/", status_code=302)
+                target, meta = candidate, objstore.stat(candidate)
+                break
+    if not meta:
+        return _frontend_response(request)
+    return _serve_public_object(target, meta, url_prefix="/", asset_cache="public, max-age=3600")
 
 
 @app.get("/{full_path:path}")

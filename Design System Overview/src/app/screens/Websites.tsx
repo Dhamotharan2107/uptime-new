@@ -293,7 +293,7 @@ export default function Websites() {
             <input value={createTitle} onChange={(e) => setCreateTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && createSite()} placeholder="My Awesome Site" className="mt-2 w-full rounded-xl border border-border bg-secondary/50 px-3.5 py-2.5 text-sm outline-none focus:border-primary/40" />
             <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
               <Copy size={12} className="mt-0.5 shrink-0 text-primary" />
-              You’ll get <code className="font-mono">/w/…/websites/{createName.trim() || '…'}/</code> — a public link anyone can open.
+              You’ll get <code className="font-mono">/yourname/websites/{createName.trim() || '…'}/</code> — a public link anyone can open. Any file also works like <code className="font-mono">/yourname/docs/resume.pdf</code>.
             </p>
             <div className="mt-5 flex gap-2">
               <button onClick={() => setCreateOpen(false)} className="flex-1 rounded-xl border border-border bg-secondary py-2.5 text-sm font-bold">Cancel</button>

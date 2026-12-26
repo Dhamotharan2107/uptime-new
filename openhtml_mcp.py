@@ -896,7 +896,7 @@ class _Workspace:
 
     def url(self, key: str, rel: str) -> str:
         if rel.startswith("websites/"):
-            return f"{self.issuer}/w/{quote(key, safe='/')}"
+            return f"{self.issuer}/{quote(key, safe='/')}"
         return f"{self.issuer}/api/storage/download?path={quote(rel, safe='/')}"
 
 
@@ -979,7 +979,7 @@ async def _call_tool(ctx: dict, name: str, args: dict, issuer: str) -> dict:
                     if rel.lower().endswith((".html", ".htm")):
                         sites[rel] = {"name": rel.rsplit(".", 1)[0], "path": f"websites/{rel}", "kind": "page",
                                       "hasIndex": True, "files": 1, "size": obj["size"],
-                                      "url": f"{issuer}/w/{quote(obj['path'], safe='/')}"}
+                                      "url": f"{issuer}/{quote(obj['path'], safe='/')}"}
                     continue
                 folder = rel.split("/", 1)[0]
                 site = sites.setdefault(folder, {"name": folder, "path": f"websites/{folder}", "kind": "site",
@@ -988,7 +988,7 @@ async def _call_tool(ctx: dict, name: str, args: dict, issuer: str) -> dict:
                 site["size"] += obj["size"]
                 if "/" not in rel[len(folder) + 1:] and rel.lower().endswith(("index.html", "index.htm")):
                     site["hasIndex"] = True
-                    site["url"] = f"{issuer}/w/{quote(prefix + '/' + folder, safe='/')}/"
+                    site["url"] = f"{issuer}/{quote(prefix + '/' + folder, safe='/')}/"
             return _ok({"sites": list(sites.values())})
 
         if name == "upload_file":
@@ -1028,7 +1028,7 @@ async def _call_tool(ctx: dict, name: str, args: dict, issuer: str) -> dict:
             key = f"{ws.root}/websites/{raw}/index.html"
             objstore.put(key, html.encode(), content_type="text/html; charset=utf-8", cache_control="public, max-age=60")
             return _ok({"created": True, "name": raw, "path": f"websites/{raw}",
-                        "url": f"{issuer}/w/{quote(ws.root + '/websites/' + raw, safe='/')}/"})
+                        "url": f"{issuer}/{quote(ws.root + '/websites/' + raw, safe='/')}/"})
 
         if name == "move_file":
             if not args.get("from") or not args.get("to"):
@@ -1146,7 +1146,7 @@ async def handle_rpc(payload, ctx: dict, issuer: str):
                     f"OpenHTML MCP server — connected as {ctx.get('actor')}. "
                     f"Files are scoped to your OpenTrack workspace root (bucket prefix: {ctx['user'].get('username')}/). "
                     "All tool paths are relative to that workspace root (e.g. 'websites/mysite/index.html'). "
-                    "Call list_files first to see what exists. Published websites get a public URL at /w/…"
+                    "Call list_files first to see what exists. Published websites get a public URL at /<username>/websites/<site>/."
                 ),
             })
         if method == "ping":
