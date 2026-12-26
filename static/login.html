@@ -445,7 +445,11 @@
                     successDiv.textContent = 'Login successful — opening your workspace…';
                     successDiv.classList.add('show');
                     submitLabel.textContent = 'Welcome back!';
-                    setTimeout(() => { window.location.href = '/dashboard'; }, 500);
+                    // Honour a safe ?next= return path (e.g. OAuth consent for MCP),
+                    // rejecting anything that is not a plain same-origin path.
+                    const nextParam = new URLSearchParams(location.search).get('next') || '';
+                    const safeNext = (/^\/(?!\/)[^\s\\]*$/.test(nextParam) && !nextParam.startsWith('/api/')) ? nextParam : '/dashboard';
+                    setTimeout(() => { window.location.href = safeNext; }, 500);
                 } else {
                     showError(data.error || 'Login failed');
                     submitBtn.disabled = false;

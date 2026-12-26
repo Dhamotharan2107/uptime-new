@@ -7,6 +7,8 @@ import Register from "./screens/Register";
 import Dashboard from "./screens/Dashboard";
 import Vault from "./screens/Vault";
 import Authenticator from "./screens/Authenticator";
+import Storage from "./screens/Storage";
+import Websites from "./screens/Websites";
 import Settings from "./screens/Settings";
 import Profile from "./screens/Profile";
 import LockScreen from "./screens/LockScreen";
@@ -52,6 +54,14 @@ export const router = createBrowserRouter([
   {
     path: "/authenticator",
     element: <ProtectedRoute><Authenticator /></ProtectedRoute>,
+  },
+  {
+    path: "/storage",
+    element: <ProtectedRoute><Storage /></ProtectedRoute>,
+  },
+  {
+    path: "/websites",
+    element: <ProtectedRoute><Websites /></ProtectedRoute>,
   },
   {
     path: "/settings",

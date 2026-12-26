@@ -1,4 +1,6 @@
 import {
+  FolderOpen,
+  Globe,
   Home,
   Lock,
   Settings as SettingsIcon,
@@ -15,6 +17,8 @@ const navItems = [
   { path: '/dashboard', icon: Home, label: 'Home' },
   { path: '/vault', icon: Lock, label: 'Vault' },
   { path: '/authenticator', icon: ShieldCheck, label: '2FA' },
+  { path: '/storage', icon: FolderOpen, label: 'Storage' },
+  { path: '/websites', icon: Globe, label: 'Websites' },
   { path: '/settings', icon: SettingsIcon, label: 'Settings' },
 ];
 
@@ -47,7 +51,7 @@ export default function BottomNav() {
             </span>
             <span className="min-w-0">
               <span className="block text-[15px] font-extrabold tracking-tight text-foreground">OpenTrack</span>
-              <span className="block text-[11px] font-medium text-muted-foreground">Uptime &amp; security workspace</span>
+              <span className="block text-[11px] font-medium text-muted-foreground">Uptime, security &amp; files</span>
             </span>
           </button>
         </div>
@@ -132,7 +136,7 @@ export default function BottomNav() {
 
       {/* ── Mobile bottom tab bar ── */}
       <nav className="fixed bottom-0 left-0 right-0 z-[100] px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden">
-        <div className="mx-auto flex max-w-md items-stretch justify-between gap-0.5 rounded-[26px] border border-border bg-card/85 px-1.5 py-1.5 shadow-[0_-8px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl">
+        <div className="mx-auto flex max-w-lg items-stretch justify-between gap-0.5 rounded-[26px] border border-border bg-card/85 px-1.5 py-1.5 shadow-[0_-8px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activePath === item.path || (item.path !== '/dashboard' && activePath.startsWith(item.path));

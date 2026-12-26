@@ -18,8 +18,11 @@ from __future__ import annotations
 
 import mimetypes
 import os
+import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote
 
 S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL", "").strip()
 S3_BUCKET = os.getenv("S3_BUCKET", "").strip()
@@ -186,6 +189,185 @@ def find(prefix: str, suffixes=(".png", ".jpg", ".jpeg", ".gif", ".webp")) -> Op
         if candidate.is_file():
             return f"{prefix}{suffix}"
     return None
+
+
+def _iso(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    try:
+        return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    except Exception:
+        return str(value)
+
+
+def _logical(full_key: str) -> str:
+    """Strip the configured S3 prefix off a physical key."""
+    if S3_PREFIX and full_key.startswith(S3_PREFIX + "/"):
+        return full_key[len(S3_PREFIX) + 1:]
+    return full_key
+
+
+def _local_path(key: str) -> Path:
+    path = (LOCAL_DIR / key.lstrip("/")).resolve()
+    root = LOCAL_DIR.resolve()
+    if path != root and root not in path.parents:
+        raise ValueError("path escapes storage root")
+    return path
+
+
+def list_objects(prefix: str = "", delimiter: str = "/") -> dict:
+    """List one level: sub-folders (from common prefixes) + direct files.
+
+    Paths returned are logical (the configured S3 prefix is stripped off).
+    """
+    prefix = prefix.strip("/")
+    folders, files = [], []
+    seen = set()
+    if backend() == "s3":
+        full = _key(prefix)
+        search = full + "/" if full else ""
+        paginator = client().get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=S3_BUCKET, Prefix=search, Delimiter=delimiter):
+            for cp in page.get("CommonPrefixes", []) or []:
+                full_path = cp.get("Prefix", "")
+                name = full_path[len(search):].strip("/")
+                if name and name not in seen:
+                    seen.add(name)
+                    folders.append({"name": name, "path": _logical(full_path.rstrip("/"))})
+            for obj in page.get("Contents", []) or []:
+                full_path = obj.get("Key", "")
+                if full_path == search:
+                    continue
+                rel = full_path[len(search):]
+                if not rel or "/" in rel or rel == ".keep":
+                    continue
+                files.append({
+                    "name": rel,
+                    "path": _logical(full_path),
+                    "size": obj.get("Size", 0) or 0,
+                    "last_modified": _iso(obj.get("LastModified")),
+                    "content_type": _content_type(full_path),
+                })
+        return {"folders": folders, "files": files}
+
+    base = _local_path(prefix) if prefix else LOCAL_DIR
+    if base.is_dir():
+        for entry in sorted(base.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
+            if entry.name == ".keep":
+                continue
+            rel = f"{prefix}/{entry.name}" if prefix else entry.name
+            if entry.is_dir():
+                folders.append({"name": entry.name, "path": rel})
+            elif entry.is_file():
+                st = entry.stat()
+                files.append({
+                    "name": entry.name,
+                    "path": rel,
+                    "size": st.st_size,
+                    "last_modified": _iso(datetime.fromtimestamp(st.st_mtime, timezone.utc)),
+                    "content_type": _content_type(entry.name),
+                })
+    return {"folders": folders, "files": files}
+
+
+def list_all(prefix: str = "", max_keys: int = 5000) -> list:
+    """Recursively list every real file under ``prefix`` (placeholders skipped)."""
+    prefix = prefix.strip("/")
+    out = []
+    if backend() == "s3":
+        full = _key(prefix)
+        search = full + "/" if full else ""
+        paginator = client().get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=S3_BUCKET, Prefix=search):
+            for obj in page.get("Contents", []) or []:
+                full_path = obj.get("Key", "")
+                if full_path.endswith("/.keep") or full_path == search:
+                    continue
+                out.append({
+                    "path": _logical(full_path),
+                    "name": full_path.rsplit("/", 1)[-1],
+                    "size": obj.get("Size", 0) or 0,
+                    "last_modified": _iso(obj.get("LastModified")),
+                    "content_type": _content_type(full_path),
+                })
+                if len(out) >= max_keys:
+                    return out
+        return out
+
+    base = _local_path(prefix) if prefix else LOCAL_DIR
+    if base.is_dir():
+        for p in sorted(base.rglob("*")):
+            if p.is_file() and p.name != ".keep":
+                rel = p.relative_to(LOCAL_DIR).as_posix()
+                st = p.stat()
+                out.append({
+                    "path": rel,
+                    "name": p.name,
+                    "size": st.st_size,
+                    "last_modified": _iso(datetime.fromtimestamp(st.st_mtime, timezone.utc)),
+                    "content_type": _content_type(p.name),
+                })
+                if len(out) >= max_keys:
+                    break
+    return out
+
+
+def stat(key: str) -> Optional[dict]:
+    """Metadata for one object, or ``None`` when it does not exist."""
+    key = key.lstrip("/")
+    if backend() == "s3":
+        try:
+            head = client().head_object(Bucket=S3_BUCKET, Key=_key(key))
+        except Exception:
+            return None
+        return {
+            "path": key,
+            "size": head.get("ContentLength", 0) or 0,
+            "content_type": head.get("ContentType") or _content_type(key),
+            "last_modified": _iso(head.get("LastModified")),
+            "etag": (head.get("ETag") or "").strip('"'),
+        }
+    try:
+        path = _local_path(key)
+    except ValueError:
+        return None
+    if not path.is_file():
+        return None
+    st = path.stat()
+    return {
+        "path": key,
+        "size": st.st_size,
+        "content_type": _content_type(key),
+        "last_modified": _iso(datetime.fromtimestamp(st.st_mtime, timezone.utc)),
+        "etag": "",
+    }
+
+
+def copy_object(src: str, dst: str) -> None:
+    src, dst = src.lstrip("/"), dst.lstrip("/")
+    if backend() == "s3":
+        client().copy_object(
+            Bucket=S3_BUCKET,
+            Key=_key(dst),
+            CopySource=f"{S3_BUCKET}/{quote(_key(src), safe='/')}",
+        )
+        return
+    target = _local_path(dst)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(_local_path(src), target)
+
+
+def move_object(src: str, dst: str) -> None:
+    copy_object(src, dst)
+    delete(src)
+
+
+def make_folder(prefix: str) -> str:
+    """Create an (empty) folder via a ``.keep`` placeholder object."""
+    prefix = prefix.strip("/")
+    return put(f"{prefix}/.keep", b"", content_type="application/octet-stream")
 
 
 def describe() -> dict:

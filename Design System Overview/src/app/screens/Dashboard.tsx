@@ -5,6 +5,8 @@ import {
   Bell,
   ChevronRight,
   Database,
+  FolderOpen,
+  Globe,
   KeyRound,
   RefreshCw,
   ServerCrash,
@@ -12,7 +14,6 @@ import {
   ShieldCheck,
   ShieldPlus,
   Sparkles,
-  UserRound,
   Zap,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -96,8 +97,8 @@ export default function Dashboard() {
   const quickActions = [
     { label: 'Add password', desc: 'New vault entry', icon: KeyRound, color: 'from-[#ef4444] to-[#f97316]', path: '/vault' },
     { label: 'Add 2FA', desc: 'Scan a QR code', icon: ShieldPlus, color: 'from-[#6366f1] to-[#8b5cf6]', path: '/authenticator' },
-    { label: 'Profile', desc: 'Account & security', icon: UserRound, color: 'from-[#8b5cf6] to-[#ec4899]', path: '/profile' },
-    { label: 'Settings', desc: 'Theme & alerts', icon: SettingsIcon, color: 'from-[#f59e0b] to-[#f97316]', path: '/settings' },
+    { label: 'Storage', desc: 'Your bucket files', icon: FolderOpen, color: 'from-[#0ea5e9] to-[#6366f1]', path: '/storage' },
+    { label: 'Websites', desc: 'Published sites', icon: Globe, color: 'from-[#8b5cf6] to-[#ec4899]', path: '/websites' },
   ];
 
   const vaultHealth = summary && summary.vault_entries > 0

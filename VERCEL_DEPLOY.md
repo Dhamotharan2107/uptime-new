@@ -89,9 +89,11 @@ Re-runs are safe: rows are upserted on `id`.
 | `S3_ENDPOINT_URL` | `https://opentrack.s3.hf.co` | |
 | `S3_BUCKET` | `D-aws` | |
 | `S3_REGION` | `us-east-1` | |
-| `S3_PREFIX` | `opentrack` | Prefix for backups + avatars. |
-| `AWS_ACCESS_KEY_ID` | your key | |
+| `S3_PREFIX` | `opentrack` | Prepended to every key; Storage/Websites live under `opentrack/<username>/`. |
+| `AWS_ACCESS_KEY_ID` | your key | Hugging Face bucket key — also powers Storage &amp; Websites. |
 | `AWS_SECRET_ACCESS_KEY` | your secret | |
+| `MCP_OAUTH_SECRET` | optional | Signs MCP OAuth access tokens (defaults to `JWT_SECRET:mcp-oauth`). |
+| `MCP_AUTH_TOKEN` + `MCP_USERNAME` | optional | Legacy static MCP bearer token acting as that user. |
 | `RUN_WORKERS` | `0` | Serverless: no background loops. |
 | `CRON_SECRET` | random string | Vercel Cron sends it automatically as `Authorization: Bearer …`. |
 | `TELEGRAM_BOT_TOKEN` | optional | For alerts and scheduled messages. |

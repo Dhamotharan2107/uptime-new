@@ -4,11 +4,11 @@ try:
 except Exception:
     pass
 
-from fastapi import FastAPI, Request, Depends, HTTPException, Response, UploadFile, File
+from fastapi import FastAPI, Request, Depends, HTTPException, Response, UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.responses import JSONResponse, HTMLResponse
-import asyncio, os, json, base64, secrets, string, hashlib, httpx, uuid, re, csv, io as csv_io, traceback
+import asyncio, os, json, base64, secrets, string, hashlib, httpx, uuid, re, csv, io as csv_io, traceback, mimetypes
 from pathlib import Path
 from datetime import datetime, UTC, timedelta
 from cryptography.fernet import Fernet
@@ -22,6 +22,8 @@ from captcha import generate as gen_captcha
 from db import _DB, DRIVER, DBUnavailable, IS_SERVERLESS
 from backup import backup_to_b2
 from portfolio import init_portfolio, ensure_api_key, rotate_api_key, user_for_key, rate_limited, client_meta
+import storage as objstore
+import openhtml_mcp as mcpmod
 import pyotp, qrcode, io
 from urllib.parse import quote
 
@@ -170,7 +172,9 @@ async def health_check():
             "driver": DRIVER,
             "database": "uptime.db" if DRIVER == "sqlite" else "postgresql",
             "workers": "off" if os.getenv("RUN_WORKERS", "1").strip().lower() in ("0", "false", "no") else "on",
-            "users_count": result["count"] if result else 0
+            "users_count": result["count"] if result else 0,
+            "storage": objstore.describe(),
+            "mcp": {"endpoint": "/api/mcp", "tools": len(mcpmod.TOOLS)},
         }
     except Exception as e:
         return {
@@ -447,6 +451,22 @@ async def settings_page():
 @app.get("/profile")
 async def profile_page():
     return _frontend_response()
+
+@app.get("/storage")
+async def storage_page():
+    return _frontend_response()
+
+@app.get("/websites")
+async def websites_page():
+    return _frontend_response()
+
+@app.get("/oauth/authorize", include_in_schema=False)
+async def oauth_authorize_page(request: Request):
+    return await mcpmod.authorize_page(request)
+
+@app.post("/oauth/authorize", include_in_schema=False)
+async def oauth_authorize_consent(request: Request):
+    return await mcpmod.authorize_consent(request)
 
 @app.get("/portfolio")
 async def portfolio_page():
@@ -2842,6 +2862,368 @@ async def portfolio_delete_visit(visit_id: int, user=Depends(get_current_user)):
     return {"ok": True}
 
 
+# ── Storage & Websites (OpenHTML in UptimeWatch) ────────────────────────────
+# One bucket, two experiences, both scoped to <username>/ inside it:
+#   Storage  – private file manager for everything under your root.
+#   Websites – folders under websites/ with an index.html get a public,
+#              sandboxed URL at /w/<username>/websites/<site>/ (OpenHTML style).
+
+STORAGE_MAX_UPLOAD_BYTES = max(1, int(os.getenv("STORAGE_MAX_UPLOAD_MB", "25") or 25)) * 1024 * 1024
+
+
+def _safe_rel(p: str = "") -> str:
+    parts = []
+    for seg in str(p or "").replace("\\", "/").split("/"):
+        seg = seg.strip()
+        if seg and seg not in (".", ".."):
+            parts.append(seg)
+    return "/".join(parts)
+
+
+def _user_root(user: dict) -> str:
+    return _safe_rel(user.get("username") or "") or str(user.get("id"))
+
+
+def _resolve_user_path(user: dict, rel: str = "") -> str:
+    root = _user_root(user)
+    clean = _safe_rel(rel)
+    return f"{root}/{clean}" if clean else root
+
+
+def _rel_to_root(user: dict, logical: str) -> str:
+    root = _user_root(user)
+    logical = logical.strip("/")
+    if logical == root:
+        return ""
+    return logical[len(root) + 1:] if logical.startswith(root + "/") else logical
+
+
+def _storage_view(user: dict, item: dict) -> dict:
+    return {**item, "path": _rel_to_root(user, item.get("path", ""))}
+
+
+@app.get("/api/storage")
+async def storage_list(path: str = "", user=Depends(get_current_user)):
+    rel = _safe_rel(path)
+    logical = _resolve_user_path(user, rel)
+    try:
+        listing = objstore.list_objects(logical)
+    except Exception as e:
+        return JSONResponse({"ok": False, "detail": f"Storage unavailable: {e}"}, status_code=503)
+    return {
+        "ok": True,
+        "path": rel,
+        "root": _user_root(user),
+        "folders": [_storage_view(user, f) for f in listing["folders"]],
+        "files": [_storage_view(user, f) for f in listing["files"]],
+        "storage": objstore.describe(),
+    }
+
+
+@app.get("/api/storage/stats")
+async def storage_stats(user=Depends(get_current_user)):
+    try:
+        objects = objstore.list_all(_user_root(user), max_keys=10000)
+    except Exception as e:
+        return JSONResponse({"ok": False, "detail": f"Storage unavailable: {e}"}, status_code=503)
+    folders = {o["path"].rsplit("/", 1)[0] for o in objects if "/" in o["path"]}
+    return {
+        "ok": True,
+        "files": len(objects),
+        "folders": len(folders),
+        "size": sum(o["size"] for o in objects),
+        "storage": objstore.describe(),
+    }
+
+
+@app.get("/api/storage/search")
+async def storage_search(q: str = "", user=Depends(get_current_user)):
+    needle = (q or "").strip().lower()
+    if not needle:
+        return {"ok": True, "results": []}
+    try:
+        objects = objstore.list_all(_user_root(user), max_keys=10000)
+    except Exception as e:
+        return JSONResponse({"ok": False, "detail": f"Storage unavailable: {e}"}, status_code=503)
+    results = [_storage_view(user, o) for o in objects if needle in o["path"].lower()][:100]
+    return {"ok": True, "results": results}
+
+
+@app.post("/api/storage/upload")
+async def storage_upload(
+    files: list[UploadFile] = File(...),
+    path: str = Form(""),
+    relative_paths: str = Form("[]"),
+    user=Depends(get_current_user),
+):
+    try:
+        rel_paths = json.loads(relative_paths or "[]")
+        if not isinstance(rel_paths, list):
+            rel_paths = []
+    except Exception:
+        rel_paths = []
+    folder_rel = _safe_rel(path)
+    results = []
+    for idx, upload in enumerate(files):
+        raw_name = rel_paths[idx] if idx < len(rel_paths) and rel_paths[idx] else upload.filename or ""
+        name_rel = _safe_rel(raw_name)
+        if not name_rel:
+            results.append({"name": upload.filename or "", "ok": False, "error": "Empty file name"})
+            continue
+        data = await upload.read()
+        if len(data) > STORAGE_MAX_UPLOAD_BYTES:
+            return JSONResponse(
+                {"ok": False, "detail": f"'{name_rel}' exceeds the {STORAGE_MAX_UPLOAD_BYTES // (1024 * 1024)} MB upload limit"},
+                status_code=413,
+            )
+        target_rel = f"{folder_rel}/{name_rel}" if folder_rel else name_rel
+        logical = _resolve_user_path(user, target_rel)
+        try:
+            objstore.put(logical, data, content_type=upload.content_type or None)
+            results.append({"name": name_rel, "path": target_rel, "ok": True, "size": len(data)})
+        except Exception as e:
+            results.append({"name": name_rel, "ok": False, "error": str(e)})
+    ok_count = sum(1 for r in results if r["ok"])
+    if ok_count:
+        await audit_log(user["id"], "storage.upload", f"{ok_count} file(s) -> {folder_rel or '/'}")
+    return {"ok": ok_count > 0, "results": results, "uploaded": ok_count}
+
+
+@app.post("/api/storage/folder")
+async def storage_create_folder(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    rel = _safe_rel(data.get("path", ""))
+    if not rel:
+        return JSONResponse({"ok": False, "detail": "Folder name is required"}, status_code=400)
+    logical = _resolve_user_path(user, rel)
+    objstore.make_folder(logical)
+    await audit_log(user["id"], "storage.mkdir", rel)
+    return {"ok": True, "path": rel}
+
+
+@app.post("/api/storage/rename")
+async def storage_rename(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    src_rel, dst_rel = _safe_rel(data.get("from", "")), _safe_rel(data.get("to", ""))
+    if not src_rel or not dst_rel or src_rel == dst_rel:
+        return JSONResponse({"ok": False, "detail": "Invalid rename"}, status_code=400)
+    src = _resolve_user_path(user, src_rel)
+    dst = _resolve_user_path(user, dst_rel)
+    if objstore.stat(src):
+        objstore.move_object(src, dst)
+    else:
+        objects = objstore.list_all(src, max_keys=10000)
+        if not objects and not objstore.list_objects(src)["folders"]:
+            return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
+        for obj in objects:
+            suffix = obj["path"][len(src):].lstrip("/")
+            objstore.copy_object(obj["path"], f"{dst}/{suffix}" if suffix else dst)
+        objstore.delete_prefix(src)
+        objstore.make_folder(dst)
+    await audit_log(user["id"], "storage.rename", f"{src_rel} -> {dst_rel}")
+    return {"ok": True, "path": dst_rel}
+
+
+@app.delete("/api/storage")
+async def storage_delete(path: str = "", user=Depends(get_current_user)):
+    rel = _safe_rel(path)
+    if not rel:
+        return JSONResponse({"ok": False, "detail": "Cannot delete the workspace root"}, status_code=400)
+    logical = _resolve_user_path(user, rel)
+    removed = 0
+    if objstore.stat(logical):
+        objstore.delete(logical)
+        removed = 1
+    else:
+        removed = objstore.delete_prefix(logical)
+    await audit_log(user["id"], "storage.delete", rel)
+    return {"ok": True, "deleted": removed, "path": rel}
+
+
+@app.get("/api/storage/download")
+async def storage_download(path: str = "", inline: str = "", user=Depends(get_current_user)):
+    rel = _safe_rel(path)
+    if not rel:
+        return JSONResponse({"ok": False, "detail": "Path is required"}, status_code=400)
+    logical = _resolve_user_path(user, rel)
+    meta = objstore.stat(logical)
+    if not meta:
+        return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
+    data = objstore.get(logical)
+    if data is None:
+        return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
+    filename = rel.rsplit("/", 1)[-1]
+    disposition = "inline" if inline else "attachment"
+    return Response(
+        data,
+        media_type=meta.get("content_type") or mimetypes.guess_type(filename)[0] or "application/octet-stream",
+        headers={"Content-Disposition": f'{disposition}; filename="{quote(filename)}"'},
+    )
+
+
+def _websites_payload(user: dict) -> list:
+    root = _user_root(user)
+    prefix = f"{root}/websites"
+    try:
+        objects = objstore.list_all(prefix, max_keys=10000)
+    except Exception:
+        return []
+    sites: dict[str, dict] = {}
+    for obj in objects:
+        rel = obj["path"][len(prefix) + 1:] if obj["path"].startswith(prefix + "/") else obj["path"]
+        if "/" not in rel:
+            if rel.lower().endswith((".html", ".htm")):
+                sites[rel] = {
+                    "name": rel.rsplit(".", 1)[0],
+                    "path": f"websites/{rel}",
+                    "kind": "page",
+                    "has_index": True,
+                    "files": 1,
+                    "size": obj["size"],
+                    "updated_at": obj["last_modified"],
+                    "url": f"/w/{root}/websites/{quote(rel, safe='/')}",
+                }
+            continue
+        folder = rel.split("/", 1)[0]
+        site = sites.setdefault(folder, {
+            "name": folder,
+            "path": f"websites/{folder}",
+            "kind": "site",
+            "has_index": False,
+            "files": 0,
+            "size": 0,
+            "updated_at": "",
+            "url": None,
+        })
+        site["files"] += 1
+        site["size"] += obj["size"]
+        if obj["last_modified"] > site["updated_at"]:
+            site["updated_at"] = obj["last_modified"]
+        if "/" not in rel[len(folder) + 1:] and rel.lower().endswith(("index.html", "index.htm")):
+            site["has_index"] = True
+            site["url"] = f"/w/{root}/websites/{quote(folder, safe='/')}/"
+    return sorted(sites.values(), key=lambda s: s["name"].lower())
+
+
+@app.get("/api/websites")
+async def websites_list(user=Depends(get_current_user)):
+    return {"ok": True, "sites": _websites_payload(user), "storage": objstore.describe()}
+
+
+@app.post("/api/websites")
+async def website_create(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    raw = _safe_rel(data.get("name", "")).split("/")[0].strip().strip(".")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", raw or ""):
+        return JSONResponse({"ok": False, "detail": "Use letters, numbers, dashes or underscores for the site name"}, status_code=400)
+    root = _user_root(user)
+    title = (data.get("title") or raw).strip()[:80] or raw
+    html = (
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n"
+        f"<title>{title}</title>\n"
+        "<style>body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0a0c11;color:#f5f6fa;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px}"
+        ".card{max-width:560px}.badge{display:inline-block;padding:6px 12px;border-radius:999px;background:linear-gradient(90deg,#ef4444,#f97316,#f59e0b);color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}"
+        "h1{font-size:clamp(2rem,6vw,3.5rem);line-height:1.05;margin:18px 0 12px}p{color:#a7adbb;line-height:1.7}</style>\n"
+        f"</head>\n<body>\n<main class=\"card\">\n<span class=\"badge\">Published with OpenTrack</span>\n"
+        f"<h1>{title}</h1>\n<p>This page lives in your bucket under <code>websites/{raw}/</code>.<br />"
+        "Upload your own <code>index.html</code>, CSS and assets from Storage to make it yours.</p>\n"
+        "</main>\n</body>\n</html>\n"
+    )
+    key = f"{root}/websites/{raw}/index.html"
+    objstore.put(key, html.encode(), content_type="text/html; charset=utf-8", cache_control="public, max-age=60")
+    await audit_log(user["id"], "website.create", raw)
+    return {"ok": True, "site": {"name": raw, "path": f"websites/{raw}", "kind": "site", "has_index": True,
+                                 "files": 1, "size": len(html), "updated_at": "", "url": f"/w/{root}/websites/{quote(raw, safe='/')}/"}}
+
+
+@app.delete("/api/websites")
+async def website_delete(path: str = "", user=Depends(get_current_user)):
+    rel = _safe_rel(path)
+    root = _user_root(user)
+    if not rel.startswith("websites/") or rel == "websites":
+        return JSONResponse({"ok": False, "detail": "Invalid website path"}, status_code=400)
+    logical = _resolve_user_path(user, rel)
+    if objstore.stat(logical):
+        objstore.delete(logical)
+        removed = 1
+    else:
+        removed = objstore.delete_prefix(logical)
+    await audit_log(user["id"], "website.delete", rel)
+    return {"ok": True, "deleted": removed, "path": rel}
+
+
+_PUBLIC_FOOTER = (
+    '<div style="position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#0b0d12;'
+    'color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 13px;'
+    'font:600 12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)">'
+    '<span style="color:#fb7185;font-weight:800">OpenTrack</span> '
+    '<span style="opacity:.6">· OpenHTML</span></div>'
+)
+_PUBLIC_CSP = (
+    "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; "
+    "object-src 'none'; base-uri 'self'; frame-ancestors *; "
+    "sandbox allow-scripts allow-modals allow-popups allow-forms allow-downloads"
+)
+
+
+@app.get("/w/{full_path:path}", include_in_schema=False)
+async def public_website(full_path: str):
+    """Public (no-login) viewer for published sites — the OpenHTML core.
+
+    Only keys under <username>/websites/ are reachable, HTML runs in a
+    sandboxed opaque origin, and folders resolve to their index.html.
+    """
+    rel = _safe_rel(full_path)
+    parts = rel.split("/") if rel else []
+    if len(parts) < 3 or parts[1] != "websites" or "__appdata" in parts:
+        return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
+
+    meta = objstore.stat(rel)
+    target = rel
+    if meta is None:
+        for index_name in ("index.html", "index.htm"):
+            candidate = f"{rel}/{index_name}"
+            if objstore.exists(candidate):
+                if not full_path.endswith("/"):
+                    return RedirectResponse(f"/w/{rel}/", status_code=302)
+                target, meta = candidate, objstore.stat(candidate)
+                break
+    if not meta:
+        return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
+    if (meta.get("size") or 0) > 32 * 1024 * 1024:
+        return JSONResponse({"ok": False, "detail": "File too large"}, status_code=413)
+
+    data = objstore.get(target)
+    if data is None:
+        return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
+    content_type = meta.get("content_type") or mimetypes.guess_type(target)[0] or "application/octet-stream"
+    is_html = "text/html" in content_type or target.lower().endswith((".html", ".htm"))
+
+    if is_html:
+        text = data.decode("utf-8", errors="replace")
+        folder = "/".join(target.split("/")[:-1])
+        text = re.sub(
+            r'(src|href)=(["\'])/(?!w/|api/|assets/|static/)([^"\']*)\2',
+            lambda m: f'{m.group(1)}={m.group(2)}/w/{folder}/{m.group(3)}{m.group(2)}',
+            text,
+        )
+        idx = text.lower().rfind("</body>")
+        text = text[:idx] + _PUBLIC_FOOTER + text[idx:] if idx >= 0 else text + _PUBLIC_FOOTER
+        return HTMLResponse(text, headers={
+            "Content-Security-Policy": _PUBLIC_CSP,
+            "Cache-Control": "public, max-age=60",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+        })
+
+    return Response(data, media_type=content_type, headers={
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "Access-Control-Allow-Origin": "*",
+        "X-Content-Type-Options": "nosniff",
+    })
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
     # Serve the brand icon instead of letting /favicon.ico fall through to the
@@ -2855,6 +3237,135 @@ async def favicon():
         if candidate.is_file():
             return FileResponse(str(candidate), headers={"Cache-Control": "public, max-age=86400"})
     return Response(status_code=204)
+
+
+# ── MCP server + OAuth 2.1 (OpenHTML) ─────────────────────────────────────────
+
+def _mcp_cors(resp):
+    for key, value in mcpmod.CORS_HEADERS.items():
+        resp.headers[key] = value
+    return resp
+
+
+@app.get("/.well-known/oauth-protected-resource", include_in_schema=False)
+@app.get("/.well-known/oauth-protected-resource/{rest:path}", include_in_schema=False)
+async def mcp_protected_resource(request: Request):
+    return _mcp_cors(JSONResponse(mcpmod.protected_resource_metadata(mcpmod.issuer_for(request))))
+
+
+@app.get("/.well-known/oauth-authorization-server", include_in_schema=False)
+@app.get("/.well-known/openid-configuration", include_in_schema=False)
+async def mcp_authorization_server(request: Request):
+    return _mcp_cors(JSONResponse(mcpmod.authorization_server_metadata(mcpmod.issuer_for(request))))
+
+
+@app.post("/api/oauth/register", include_in_schema=False)
+async def mcp_oauth_register(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    status, payload = await mcpmod.register_client(body or {})
+    return _mcp_cors(JSONResponse(payload, status_code=status))
+
+
+@app.post("/api/oauth/token", include_in_schema=False)
+async def mcp_oauth_token(request: Request):
+    return _mcp_cors(await mcpmod.token_endpoint(request))
+
+
+@app.post("/api/oauth/revoke", include_in_schema=False)
+async def mcp_oauth_revoke(request: Request):
+    return _mcp_cors(await mcpmod.revoke_endpoint(request))
+
+
+@app.api_route("/api/mcp", methods=["GET", "POST", "DELETE", "OPTIONS"], include_in_schema=False)
+async def mcp_endpoint(request: Request):
+    if request.method == "OPTIONS":
+        return _mcp_cors(Response(status_code=204))
+    if request.method == "GET":
+        return _mcp_cors(JSONResponse(
+            {"error": "method_not_allowed", "detail": "This stateless MCP server accepts POST (JSON-RPC)."},
+            status_code=405, headers={"Allow": "POST, DELETE, OPTIONS"}))
+    if request.method == "DELETE":
+        return _mcp_cors(Response(status_code=200))
+
+    ctx, auth_error = await mcpmod.resolve_auth(request)
+    if auth_error is not None:
+        return _mcp_cors(auth_error)
+    issuer = mcpmod.issuer_for(request)
+    try:
+        payload = await request.json()
+    except Exception:
+        return _mcp_cors(JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}, status_code=400))
+    if isinstance(payload, list):
+        results = []
+        for item in payload:
+            res = await mcpmod.handle_rpc(item, ctx, issuer)
+            if res is not None:
+                results.append(res)
+        if not results:
+            return _mcp_cors(Response(status_code=202))
+        return _mcp_cors(JSONResponse(results))
+    res = await mcpmod.handle_rpc(payload, ctx, issuer)
+    if res is None:
+        return _mcp_cors(Response(status_code=202))
+    return _mcp_cors(JSONResponse(res))
+
+
+@app.get("/api/mcp/info")
+async def mcp_info(request: Request, user=Depends(get_current_user)):
+    issuer = mcpmod.issuer_for(request)
+    await mcpmod.ensure_tables()
+    return {
+        "ok": True,
+        "endpoint": f"{issuer}/api/mcp",
+        "issuer": issuer,
+        "resource": f"{issuer}/api/mcp",
+        "authorization_server": f"{issuer}/.well-known/oauth-authorization-server",
+        "protected_resource": f"{issuer}/.well-known/oauth-protected-resource",
+        "scopes": [{"id": s, "label": mcpmod.SCOPE_LABELS[s][0], "description": mcpmod.SCOPE_LABELS[s][1]} for s in mcpmod.SCOPES],
+        "tools": mcpmod.tools_catalog(),
+        "storage": objstore.describe(),
+    }
+
+
+@app.post("/api/mcp/tokens")
+async def mcp_create_token(request: Request, user=Depends(get_current_user)):
+    data = await request.json()
+    record, full_token = await mcpmod.create_api_token(user, data.get("name") or "MCP token", data.get("scopes"))
+    await audit_log(user["id"], "mcp.token.create", record.get("name") or "")
+    return {"ok": True, "token": full_token, "record": {
+        "id": record.get("id"), "name": record.get("name"), "prefix": record.get("token_prefix"),
+        "scopes": mcpmod._normalize_scopes(record.get("scope") or ""), "created_at": record.get("created_at"),
+    }}
+
+
+@app.get("/api/mcp/tokens")
+async def mcp_list_tokens(user=Depends(get_current_user)):
+    return {"ok": True, "tokens": await mcpmod.list_api_tokens(user["id"])}
+
+
+@app.delete("/api/mcp/tokens/{token_id}")
+async def mcp_revoke_token(token_id: int, user=Depends(get_current_user)):
+    ok = await mcpmod.revoke_api_token(user["id"], token_id)
+    if ok:
+        await audit_log(user["id"], "mcp.token.revoke", str(token_id))
+    return {"ok": ok}
+
+
+@app.get("/api/mcp/connections")
+async def mcp_list_connections(user=Depends(get_current_user)):
+    return {"ok": True, "connections": await mcpmod.list_grants(user["id"])}
+
+
+@app.delete("/api/mcp/connections/{grant_id}")
+async def mcp_revoke_connection(grant_id: str, user=Depends(get_current_user)):
+    ok = await mcpmod.revoke_grant(user["id"], grant_id)
+    if ok:
+        await audit_log(user["id"], "mcp.connection.revoke", grant_id)
+    return {"ok": ok}
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])

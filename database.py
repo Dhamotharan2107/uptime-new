@@ -52,6 +52,13 @@ async def schema_ready():
 
 async def init_db():
     print(f"[DB] Initializing database with driver: {DRIVER}")
+    # MCP / OAuth / workspace-task tables (also lazily ensured at runtime).
+    try:
+        import openhtml_mcp as _mcp
+
+        await _mcp.ensure_tables()
+    except Exception as e:
+        print(f"[DB] MCP table init warning: {e}")
     async with _DB() as db:
         if DRIVER == "mysql":
             try:
