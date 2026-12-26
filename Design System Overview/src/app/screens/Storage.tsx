@@ -354,7 +354,7 @@ export default function Storage() {
   const backendLabel = !storageInfo.backend
     ? 'Loading bucket…'
     : storageInfo.backend === 's3'
-      ? `${storageInfo.bucket || 'S3 bucket'} · HF`
+      ? 'OpenTrack bucket'
       : 'Local disk';
 
   const iconBtn = 'flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground';

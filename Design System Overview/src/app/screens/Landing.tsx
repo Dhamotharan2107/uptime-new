@@ -516,7 +516,7 @@ export default function Landing() {
                     <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" />
                   </div>
                   <div className="mx-auto flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 font-mono text-[10px] font-semibold text-muted-foreground">
-                    HF bucket · D-aws · /storage
+                    HF bucket · OpenTrack bucket · /storage
                   </div>
                   <div className="w-10" />
                 </div>
