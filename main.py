@@ -752,7 +752,7 @@ async def create_share_link(vid: int, request: Request, user=Depends(get_current
     return {"ok": True, "url": f"/share/{token}", "expires_at": _ts(expires)}
 
 @app.get("/share/{token}")
-async def public_share(token: str, user: dict = Depends(get_current_user)):
+async def public_share(token: str, request: Request = None):
     async with _DB() as db:
         row = await db.fetchone("""
             SELECT s.*, v.name, v.url, v.username, v.password, v.api_key, v.api_token, v.secret_key, v.notes, v.category
@@ -1478,7 +1478,7 @@ async def reset_password(request: Request):
     return {"ok": True}
 
 @app.get("/share/{token}")
-async def public_share(token: str, user: dict = Depends(get_current_user)):
+async def public_share(token: str, request: Request = None):
     async with _DB() as db:
         row = await db.fetchone("""
             SELECT s.*, v.name, v.url, v.username, v.password, v.api_key, v.api_token, v.secret_key, v.notes, v.category
