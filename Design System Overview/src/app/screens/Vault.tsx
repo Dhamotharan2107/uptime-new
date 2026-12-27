@@ -43,7 +43,7 @@ function SiteFaviconWhite({ type }: { url?: string; type: VaultType }) {
 }
 
 function StrengthDot({ score }: { score: number }) {
-  const color = score >= 80 ? '#22c55e' : score >= 60 ? '#3b82f6' : score >= 40 ? '#f59e0b' : '#ef4444';
+  const color = score >= 80 ? '#22c55e' : score >= 60 ? '#3b82f6' : score >= 40 ? '#a78bfa' : '#06b6d4';
   return (
     <span className="inline-flex items-center gap-1">
       <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />

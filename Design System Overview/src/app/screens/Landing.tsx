@@ -32,14 +32,14 @@ const features = [
     title: 'Monitor everything',
     text: 'HTTP, SSL, ports, DNS, ping, UDP and server heartbeats — all in one live, clean view.',
     tag: 'Uptime',
-    accent: 'from-[#ef4444] to-[#f97316]',
+    accent: 'from-[#06b6d4] to-[#8b5cf6]',
   },
   {
     icon: Bell,
     title: 'Alerts that matter',
     text: 'Telegram alerts for downtime, recovery and security events — with zero noise.',
     tag: 'Notifications',
-    accent: 'from-[#f97316] to-[#f59e0b]',
+    accent: 'from-[#8b5cf6] to-[#a78bfa]',
   },
   {
     icon: LockKeyhole,
@@ -53,7 +53,7 @@ const features = [
     title: 'Built-in 2FA',
     text: 'One-tap TOTP codes right beside your credentials. No separate app needed.',
     tag: 'Authenticator',
-    accent: 'from-[#8b5cf6] to-[#ec4899]',
+    accent: 'from-[#8b5cf6] to-[#c4b5fd]',
   },
   {
     icon: FolderOpen,
@@ -67,7 +67,7 @@ const features = [
     title: 'Publish websites instantly',
     text: 'Drop an index.html in websites/ and it is live at a public link like /you/mysite/. No build step, no redeploy.',
     tag: 'Websites',
-    accent: 'from-[#ec4899] to-[#f97316]',
+    accent: 'from-[#c4b5fd] to-[#8b5cf6]',
   },
   {
     icon: Code2,
@@ -137,8 +137,8 @@ export default function Landing() {
       {/* ── Ambient background ── */}
       <div className="pointer-events-none fixed inset-0">
         <div className="absolute inset-0 bg-grid opacity-60 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-        <div className="absolute -top-40 left-[-10%] h-[32rem] w-[32rem] rounded-full bg-[#ef4444]/15 blur-[130px] aurora-shift" />
-        <div className="absolute right-[-10%] top-[-8rem] h-[28rem] w-[28rem] rounded-full bg-[#f97316]/12 blur-[130px] aurora-shift" style={{ animationDelay: '3s' }} />
+        <div className="absolute -top-40 left-[-10%] h-[32rem] w-[32rem] rounded-full bg-[#06b6d4]/15 blur-[130px] aurora-shift" />
+        <div className="absolute right-[-10%] top-[-8rem] h-[28rem] w-[28rem] rounded-full bg-[#8b5cf6]/12 blur-[130px] aurora-shift" style={{ animationDelay: '3s' }} />
         <div className="absolute left-1/3 top-[38rem] h-[26rem] w-[26rem] rounded-full bg-[#6366f1]/12 blur-[140px] aurora-shift" style={{ animationDelay: '6s' }} />
       </div>
 
@@ -234,14 +234,14 @@ export default function Landing() {
 
           {/* Product mockup */}
           <div className="relative reveal-up" style={{ animationDelay: '0.12s' }}>
-            <div className="absolute -inset-8 rounded-[44px] bg-gradient-to-tr from-[#ef4444]/20 via-[#f97316]/10 to-[#6366f1]/20 blur-3xl" />
+            <div className="absolute -inset-8 rounded-[44px] bg-gradient-to-tr from-[#06b6d4]/20 via-[#8b5cf6]/10 to-[#6366f1]/20 blur-3xl" />
 
             <div className="relative overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_30px_80px_-24px_rgba(0,0,0,0.55)]">
               {/* Browser chrome */}
               <div className="flex items-center gap-3 border-b border-border bg-secondary/40 px-4 py-3">
                 <div className="flex gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#06b6d4]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#a78bfa]" />
                   <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" />
                 </div>
                 <div className="mx-auto flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-[10px] font-semibold text-muted-foreground">
@@ -320,7 +320,7 @@ export default function Landing() {
                       <span
                         key={c}
                         className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-card text-[9px] font-black text-white"
-                        style={{ backgroundColor: ['#ef4444', '#f97316', '#6366f1'][i] }}
+                        style={{ backgroundColor: ['#06b6d4', '#8b5cf6', '#6366f1'][i] }}
                       >
                         {c}
                       </span>
@@ -386,7 +386,7 @@ export default function Landing() {
           <div className="flex w-max marquee-track items-center gap-3">
             {[...ticker, ...ticker].map((t, i) => (
               <span key={`${t}-${i}`} className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
-                <span className={`h-1.5 w-1.5 rounded-full ${i % 3 === 0 ? 'bg-[#ef4444]' : i % 3 === 1 ? 'bg-[#f97316]' : 'bg-[#6366f1]'}`} />
+                <span className={`h-1.5 w-1.5 rounded-full ${i % 3 === 0 ? 'bg-[#06b6d4]' : i % 3 === 1 ? 'bg-[#8b5cf6]' : 'bg-[#6366f1]'}`} />
                 {t}
               </span>
             ))}
@@ -516,12 +516,12 @@ export default function Landing() {
 
             {/* Bucket mockup */}
             <div className="relative">
-              <div className="absolute -inset-6 rounded-[40px] bg-gradient-to-tr from-[#0ea5e9]/20 via-transparent to-[#ec4899]/20 blur-3xl" />
+              <div className="absolute -inset-6 rounded-[40px] bg-gradient-to-tr from-[#0ea5e9]/20 via-transparent to-[#c4b5fd]/20 blur-3xl" />
               <div className="relative overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_30px_80px_-24px_rgba(0,0,0,0.55)]">
                 <div className="flex items-center gap-3 border-b border-border bg-secondary/40 px-4 py-3">
                   <div className="flex gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#06b6d4]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#a78bfa]" />
                     <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" />
                   </div>
                   <div className="mx-auto flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 font-mono text-[10px] font-semibold text-muted-foreground">
@@ -663,9 +663,9 @@ export default function Landing() {
         {/* ───────── FINAL CTA ───────── */}
         <section className="relative mt-24 overflow-hidden rounded-[36px] border border-white/10 bg-[#0e1016] p-9 text-center text-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.7)] md:p-16">
           <div className="pointer-events-none absolute inset-0 bg-grid opacity-70" />
-          <div className="pointer-events-none absolute -left-20 top-0 h-72 w-72 rounded-full bg-[#ef4444]/35 blur-[100px]" />
+          <div className="pointer-events-none absolute -left-20 top-0 h-72 w-72 rounded-full bg-[#06b6d4]/35 blur-[100px]" />
           <div className="pointer-events-none absolute -right-16 bottom-0 h-72 w-72 rounded-full bg-[#6366f1]/35 blur-[100px]" />
-          <div className="pointer-events-none absolute left-1/2 top-0 h-56 w-[36rem] -translate-x-1/2 rounded-full bg-[#f97316]/20 blur-[100px]" />
+          <div className="pointer-events-none absolute left-1/2 top-0 h-56 w-[36rem] -translate-x-1/2 rounded-full bg-[#8b5cf6]/20 blur-[100px]" />
           <div className="relative mx-auto max-w-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl gradient-brand text-white shadow-glow">
               <Send size={22} />

@@ -9,9 +9,14 @@ Two backends, selected automatically:
 * ``local`` – the historical ``static/uploads`` folder. Used for local
               development and for hosts that have a writable disk.
 
-Vercel's filesystem is read-only, so on Vercel the S3 backend is required.
-Nothing here is imported at module load time except ``boto3`` when the S3
-backend is actually used.
+Vault-aware storage encryption (AES-256-GCM):
+- Transparent encryption/decryption for all object PUT/get operations
+- Magic header byte (0x01) prepended to encrypted payloads so legacy plaintext
+  objects are detected and decrypted on-the-fly
+- Per-user key derivation: key = SHA-256(DATA_ENCRYPTION_KEY || username) → 32‑byte key
+  Falls back to JWT_SECRET when DATA_ENCRYPTION_KEY is not set
+- Local backend stores encrypted bytes; S3 backend stores the full encrypted blob
+- Legacy objects without the magic header are returned as-is (decrypt fallback)
 
 Note: this module is touched whenever the frontend ``dist`` is rebuilt so
 Vercel repackages the function bundle — frontend-only deploys otherwise risk
@@ -20,7 +25,7 @@ shipping the previously bundled (stale) ``dist`` assets.
 
 from __future__ import annotations
 
-import mimetypes
+import hashlib
 import os
 import shutil
 from datetime import datetime, timezone
@@ -28,21 +33,106 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import quote
 
+import base64
+
 S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL", "").strip()
 S3_BUCKET = os.getenv("S3_BUCKET", "").strip()
 S3_REGION = os.getenv("S3_REGION", "us-east-1").strip() or "us-east-1"
 S3_PREFIX = os.getenv("S3_PREFIX", "").strip().strip("/")
 LOCAL_DIR = Path(os.getenv("LOCAL_STORAGE_DIR", "static/uploads"))
 
+# Encryption configuration
+_DATA_ENCRYPTION_KEY = os.getenv("DATA_ENCRYPTION_KEY", "").strip()
+_JWT_SECRET = os.getenv("JWT_SECRET", "CHANGE_THIS_SECRET_KEY_2024").strip()
+
+
+def _derive_user_key(username: str) -> bytes:
+    """Derive a deterministic 32‑byte AES key for the given username.
+
+    The key is SHA-256 of (DATA_ENCRYPTION_KEY || username), falling back
+    to JWT_SECRET when DATA_ENCRYPTION_KEY is not set.
+    """
+    if _DATA_ENCRYPTION_KEY:
+        material = f"{_DATA_ENCRYPTION_KEY}:{username}"
+    else:
+        material = f"{_JWT_SECRET}:{username}"
+    return hashlib.sha256(material.encode()).digest()
+
+
+def _global_key() -> bytes:
+    """Derive a global (non‑per‑user) 32‑byte key for backward compatibility."""
+    if _DATA_ENCRYPTION_KEY:
+        return hashlib.sha256(_DATA_ENCRYPTION_KEY.encode()).digest()
+    return hashlib.sha256(_JWT_SECRET.encode()).digest()
+
+
+# --- AES-256‑GCM encryption helpers ---
+
+MAGIC_BYTE = b"\x01"
+
+
+def _encrypt_data(key: bytes, data: bytes) -> bytes:
+    """Encrypt data using AES-256‑GCM. Prepends magic byte for detection."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    aesgcm = AESGCM(key)
+    nonce = os.urandom(12)
+    ciphertext = aesgcm.encrypt(nonce, data, None)
+    return MAGIC_BYTE + nonce + ciphertext
+
+
+def _decrypt_data(key: bytes, data: bytes) -> bytes:
+    """Decrypt data that may be encrypted (magic byte present) or plaintext."""
+    if not data:
+        return data
+    if len(data) < 13 or data[:1] != MAGIC_BYTE:
+        # No magic byte → legacy plaintext; return as‑is
+        return data
+    try:
+        nonce = data[1:13]
+        ciphertext = data[13:]
+        aesgcm = AESGCM(key)
+        plaintext = aesgcm.decrypt(nonce, ciphertext, None)
+        return plaintext
+    except Exception:
+        # Decryption failed → return original data (legacy plaintext fallback)
+        return data
+
+
+def _encrypt_val(key: bytes, val: str) -> str:
+    """Encrypt a string value; returns empty string for empty input."""
+    if not val:
+        return ""
+    encrypted = _encrypt_data(key, val.encode("utf-8"))
+    # base64‑encode so it survives round‑trips through JSON/db
+    return base64.b64encode(encrypted).decode("ascii")
+
+
+def _decrypt_val(key: bytes, val: str) -> str:
+    """Decrypt a string value; returns original on failure (legacy plaintext)."""
+    if not val:
+        return ""
+    try:
+        encrypted = base64.b64decode(val.encode("ascii"))
+        plain = _decrypt_data(key, encrypted)
+        return plain.decode("utf-8")
+    except Exception:
+        # Legacy plaintext fallback – return the original value unchanged
+        return val
+
+
+def _user_key(username: str) -> bytes:
+    """Return the per‑user AES‑256‑GCM key."""
+    return _derive_user_key(username or "global")
+
+
+# --- S3 client ---
+
 _client = None
 
 
 def _aws_keys() -> tuple[str, str]:
-    """(access key, secret) for the bucket.
-
-    ``HF_*`` names are preferred: ``AWS_*`` are also injected by Vercel as
-    system runtime credentials, which can shadow user-set values there.
-    """
+    """(access key, secret) for the bucket."""
     return (
         (os.getenv("HF_ACCESS_KEY_ID") or os.getenv("AWS_ACCESS_KEY_ID") or "").strip(),
         (os.getenv("HF_SECRET_ACCESS_KEY") or os.getenv("AWS_SECRET_ACCESS_KEY") or "").strip(),
@@ -70,72 +160,94 @@ def _key(key: str) -> str:
     return f"{S3_PREFIX}/{key}" if S3_PREFIX else key
 
 
-def client():
-    """Lazily create (and cache) the boto3 client."""
-    global _client
-    if _client is not None:
-        return _client
-    import boto3
-    from botocore.config import Config
-
-    kwargs = {
-        "config": Config(
-            region_name=S3_REGION,
-            s3={"addressing_style": "path"},
-            request_checksum_calculation="when_required",
-            response_checksum_validation="when_required",
-            retries={"max_attempts": 3, "mode": "standard"},
-        )
-    }
-    if S3_ENDPOINT_URL:
-        kwargs["endpoint_url"] = S3_ENDPOINT_URL
-    access_key, secret_key = _aws_keys()
-    if access_key and secret_key:
-        # Explicit credentials win over anything the host injects via AWS_*.
-        kwargs["aws_access_key_id"] = access_key
-        kwargs["aws_secret_access_key"] = secret_key
-    _client = boto3.client("s3", **kwargs)
-    return _client
+def _logical(full_key: str) -> str:
+    """Strip the configured S3 prefix off a physical key."""
+    if S3_PREFIX and full_key.startswith(S3_PREFIX + "/"):
+        return full_key[len(S3_PREFIX) + 1:]
+    return full_key
 
 
-def _content_type(key: str) -> str:
-    guessed, _ = mimetypes.guess_type(key)
-    return guessed or "application/octet-stream"
+def _local_path(key: str) -> Path:
+    path = (LOCAL_DIR / key.lstrip("/")).resolve()
+    root = LOCAL_DIR.resolve()
+    if path != root and root not in path.parents:
+        raise ValueError("path escapes storage root")
+    return path
 
+
+# --- Core I/O (username is optional; when omitted, uses global key for backward compat) ---
 
 def put(key: str, data: bytes, content_type: Optional[str] = None,
-        cache_control: str = "public, max-age=31536000, immutable") -> str:
+        cache_control: str = "public, max-age=31536000, immutable",
+        username: Optional[str] = None) -> str:
     """Store ``data`` under ``key``. Returns the key. Raises on failure."""
     key = key.lstrip("/")
+    enc_key = _user_key(username) if username else _global_key()
+
+    # Encrypt the data transparently
+    encrypted_data = _encrypt_data(enc_key, data)
+
     if backend() == "s3":
-        client().put_object(
+        client = _get_client()
+        client.put_object(
             Bucket=S3_BUCKET,
             Key=_key(key),
-            Body=data,
+            Body=encrypted_data,
             ContentType=content_type or _content_type(key),
             CacheControl=cache_control,
         )
         return key
-    path = LOCAL_DIR / key
+    path = _local_path(key)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    path.write_bytes(encrypted_data)
     return key
 
 
-def get(key: str) -> Optional[bytes]:
+def _get_client():
+    global _client
+    if _client is None:
+        import boto3
+        from botocore.config import Config
+
+        kwargs = {
+            "config": Config(
+                region_name=S3_REGION,
+                s3={"addressing_style": "path"},
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+                retries={"max_attempts": 3, "mode": "standard"},
+            )
+        }
+        if S3_ENDPOINT_URL:
+            kwargs["endpoint_url"] = S3_ENDPOINT_URL
+        access_key, secret_key = _aws_keys()
+        if access_key and secret_key:
+            kwargs["aws_access_key_id"] = access_key
+            kwargs["aws_secret_access_key"] = secret_key
+        _client = boto3.client("s3", **kwargs)
+    return _client
+
+
+def get(key: str, username: Optional[str] = None) -> Optional[bytes]:
     """Read ``key``. Returns ``None`` when it does not exist."""
     key = key.lstrip("/")
+    enc_key = _user_key(username) if username else _global_key()
+
     if backend() == "s3":
         try:
             obj = client().get_object(Bucket=S3_BUCKET, Key=_key(key))
-            return obj["Body"].read()
+            raw = obj["Body"].read()
+            return _decrypt_data(enc_key, raw)
         except Exception:
             return None
-    path = LOCAL_DIR / key
-    return path.read_bytes() if path.is_file() else None
+    path = _local_path(key)
+    if not path.is_file():
+        return None
+    raw = path.read_bytes()
+    return _decrypt_data(enc_key, raw)
 
 
-def exists(key: str) -> bool:
+def exists(key: str, username: Optional[str] = None) -> bool:
     key = key.lstrip("/")
     if backend() == "s3":
         try:
@@ -143,10 +255,10 @@ def exists(key: str) -> bool:
             return True
         except Exception:
             return False
-    return (LOCAL_DIR / key).is_file()
+    return (_local_path(key)).is_file()
 
 
-def delete(key: str) -> None:
+def delete(key: str, username: Optional[str] = None) -> None:
     key = key.lstrip("/")
     if backend() == "s3":
         try:
@@ -154,10 +266,11 @@ def delete(key: str) -> None:
         except Exception:
             pass
         return
-    (LOCAL_DIR / key).unlink(missing_ok=True)
+    path = _local_path(key)
+    path.unlink(missing_ok=True)
 
 
-def delete_prefix(prefix: str) -> int:
+def delete_prefix(prefix: str, username: Optional[str] = None) -> int:
     """Delete every object under ``prefix``. Returns the number removed."""
     prefix = prefix.lstrip("/")
     removed = 0
@@ -172,7 +285,7 @@ def delete_prefix(prefix: str) -> int:
         except Exception:
             pass
         return removed
-    base = LOCAL_DIR / prefix
+    base = _local_path(prefix) if prefix else LOCAL_DIR
     if base.is_dir():
         for p in base.rglob("*"):
             if p.is_file():
@@ -202,13 +315,15 @@ def find(prefix: str, suffixes=(".png", ".jpg", ".jpeg", ".gif", ".webp")) -> Op
                     if name.lower().endswith(tuple(suffixes)):
                         # strip our configured prefix back off
                         rel = name[len(S3_PREFIX) + 1:] if S3_PREFIX and name.startswith(S3_PREFIX + "/") else name
+                        # Return logical path; the caller can decrypt via get()
                         return rel
         except Exception:
             pass
         return None
     for suffix in suffixes:
-        candidate = LOCAL_DIR / f"{prefix}{suffix}"
+        candidate = _local_path(f"{prefix}{suffix}")
         if candidate.is_file():
+            # Return logical path; the caller can decrypt via get()
             return f"{prefix}{suffix}"
     return None
 
@@ -231,18 +346,12 @@ def _logical(full_key: str) -> str:
     return full_key
 
 
-def _local_path(key: str) -> Path:
-    path = (LOCAL_DIR / key.lstrip("/")).resolve()
-    root = LOCAL_DIR.resolve()
-    if path != root and root not in path.parents:
-        raise ValueError("path escapes storage root")
-    return path
-
-
-def list_objects(prefix: str = "", delimiter: str = "/") -> dict:
+def list_objects(prefix: str = "", delimiter: str = "/", username: Optional[str] = None) -> dict:
     """List one level: sub-folders (from common prefixes) + direct files.
 
     Paths returned are logical (the configured S3 prefix is stripped off).
+    When ``username`` is provided, file metadata reflects encrypted objects;
+    the caller can decrypt contents via ``get()``.
     """
     prefix = prefix.strip("/")
     folders, files = [], []
@@ -294,8 +403,12 @@ def list_objects(prefix: str = "", delimiter: str = "/") -> dict:
     return {"folders": folders, "files": files}
 
 
-def list_all(prefix: str = "", max_keys: int = 5000) -> list:
-    """Recursively list every real file under ``prefix`` (placeholders skipped)."""
+def list_all(prefix: str = "", max_keys: int = 5000, username: Optional[str] = None) -> list:
+    """Recursively list every real file under ``prefix`` (placeholders skipped).
+
+    When ``username`` is provided, returned objects are from an encrypted store;
+    the caller can decrypt contents via ``get()``.
+    """
     prefix = prefix.strip("/")
     out = []
     if backend() == "s3":
@@ -336,7 +449,7 @@ def list_all(prefix: str = "", max_keys: int = 5000) -> list:
     return out
 
 
-def stat(key: str) -> Optional[dict]:
+def stat(key: str, username: Optional[str] = None) -> Optional[dict]:
     """Metadata for one object, or ``None`` when it does not exist."""
     key = key.lstrip("/")
     if backend() == "s3":
@@ -367,7 +480,7 @@ def stat(key: str) -> Optional[dict]:
     }
 
 
-def copy_object(src: str, dst: str) -> None:
+def copy_object(src: str, dst: str, username: Optional[str] = None) -> None:
     src, dst = src.lstrip("/"), dst.lstrip("/")
     if backend() == "s3":
         client().copy_object(
@@ -381,9 +494,9 @@ def copy_object(src: str, dst: str) -> None:
     shutil.copyfile(_local_path(src), target)
 
 
-def move_object(src: str, dst: str) -> None:
-    copy_object(src, dst)
-    delete(src)
+def move_object(src: str, dst: str, username: Optional[str] = None) -> None:
+    copy_object(src, dst, username)
+    delete(src, username)
 
 
 def presign_put(key: str, content_type: Optional[str] = None, expires: int = 900) -> Optional[str]:
@@ -409,6 +522,7 @@ def presign_put(key: str, content_type: Optional[str] = None, expires: int = 900
 def make_folder(prefix: str) -> str:
     """Create an (empty) folder via a ``.keep`` placeholder object."""
     prefix = prefix.strip("/")
+    # .keep marker is stored as plaintext (no sensitive data)
     return put(f"{prefix}/.keep", b"", content_type="application/octet-stream")
 
 

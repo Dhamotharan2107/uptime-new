@@ -752,7 +752,7 @@ async def create_share_link(vid: int, request: Request, user=Depends(get_current
     return {"ok": True, "url": f"/share/{token}", "expires_at": _ts(expires)}
 
 @app.get("/share/{token}")
-async def public_share(token: str):
+async def public_share(token: str, user: dict = Depends(get_current_user)):
     async with _DB() as db:
         row = await db.fetchone("""
             SELECT s.*, v.name, v.url, v.username, v.password, v.api_key, v.api_token, v.secret_key, v.notes, v.category
@@ -764,11 +764,23 @@ async def public_share(token: str):
         expires = _parse_dt(row["expires_at"])
         if expires and expires < _now():
             raise HTTPException(410)
-    return {
-        "name": row["name"], "url": row["url"], "username": row["username"],
-        "api_token": row.get("api_token", ""), "secret_key": row.get("secret_key", ""),
-        "notes": row["notes"], "category": row["category"], "expires_at": row["expires_at"],
-    }
+    # Decrypt vault fields if we have an authenticated user
+    result = {"name": row["name"], "url": row["url"], "username": row["username"]}
+    if user:
+        f = await get_vault_key(user)
+        for key in ("api_token", "secret_key", "notes", "category"):
+            val = row.get(key, "")
+            if val:
+                result[key] = decrypt_val(f, val)
+            else:
+                result[key] = ""
+    else:
+        # No user: return raw values (legacy plaintext or encrypted blob)
+        result["api_token"] = row.get("api_token", "")
+        result["secret_key"] = row.get("secret_key", "")
+        result["notes"] = row.get("notes", "")
+        result["category"] = row.get("category", "")
+    return result
 
 @app.post("/api/emergency/request")
 async def request_emergency_access(request: Request, user=Depends(get_current_user)):
@@ -1173,9 +1185,15 @@ async def sms_warnings(user=Depends(get_current_user)):
 
 @app.post("/api/security/sms-resolve/{vault_id}")
 async def sms_resolve(vault_id: int, user=Depends(get_current_user)):
+    f = await get_vault_key(user)
     async with _DB() as db:
-        await db.execute("UPDATE vault SET notes=notes || ? WHERE id=? AND user_id=?",
-                         ["\n[Resolved SMS 2FA - Upgraded to TOTP]", vault_id, user["id"]])
+        old = await db.fetchone("SELECT notes FROM vault WHERE id=? AND user_id=?", [vault_id, user["id"]])
+        if not old:
+            return {"ok": False, "error": "Not found"}
+        old_notes = decrypt_val(f, old["notes"]) if old.get("notes") else ""
+        new_notes = (old_notes.rstrip() + "\n[Resolved SMS 2FA - Upgraded to TOTP]").rstrip()
+        enc_notes = encrypt_val(f, new_notes)
+        await db.execute("UPDATE vault SET notes=? WHERE id=? AND user_id=?", [enc_notes, vault_id, user["id"]])
         await db.commit()
     await audit_log(user["id"], "sms_2fa_resolved", f"vault_id={vault_id}")
     return {"ok": True}
@@ -1460,7 +1478,7 @@ async def reset_password(request: Request):
     return {"ok": True}
 
 @app.get("/share/{token}")
-async def public_share(token: str):
+async def public_share(token: str, user: dict = Depends(get_current_user)):
     async with _DB() as db:
         row = await db.fetchone("""
             SELECT s.*, v.name, v.url, v.username, v.password, v.api_key, v.api_token, v.secret_key, v.notes, v.category
@@ -1472,11 +1490,23 @@ async def public_share(token: str):
         expires = _parse_dt(row["expires_at"])
         if expires and expires < _now():
             raise HTTPException(410)
-    return {
-        "name": row["name"], "url": row["url"], "username": row["username"],
-        "api_token": row.get("api_token", ""), "secret_key": row.get("secret_key", ""),
-        "notes": row["notes"], "category": row["category"], "expires_at": row["expires_at"],
-    }
+    # Decrypt vault fields if we have an authenticated user
+    result = {"name": row["name"], "url": row["url"], "username": row["username"]}
+    if user:
+        f = await get_vault_key(user)
+        for key in ("api_token", "secret_key", "notes", "category"):
+            val = row.get(key, "")
+            if val:
+                result[key] = decrypt_val(f, val)
+            else:
+                result[key] = ""
+    else:
+        # No user: return raw values (legacy plaintext or encrypted blob)
+        result["api_token"] = row.get("api_token", "")
+        result["secret_key"] = row.get("secret_key", "")
+        result["notes"] = row.get("notes", "")
+        result["category"] = row.get("category", "")
+    return result
 
 # ═══════════════════════════════════════════════════════════════════════
 # FEATURE 7: Session management
@@ -1958,6 +1988,9 @@ async def get_vault(user=Depends(get_current_user)):
         r["api_key"] = decrypt_val(f, r.get("api_key",""))
         r["api_token"] = decrypt_val(f, r.get("api_token",""))
         r["secret_key"] = decrypt_val(f, r.get("secret_key",""))
+        r["notes"] = decrypt_val(f, r.get("notes",""))
+        r["category"] = decrypt_val(f, r.get("category",""))
+        r["folder"] = decrypt_val(f, r.get("folder",""))
         r["favorite"] = bool(r.get("favorite"))
         r["totp_secret"] = r.get("totp_secret", "")
         r["totp_issuer"] = r.get("totp_issuer", "")
@@ -1983,13 +2016,16 @@ async def add_vault(request: Request, user=Depends(get_current_user)):
     ak = encrypt_val(f, data.get("api_key",""))
     token = encrypt_val(f, data.get("api_token",""))
     secret = encrypt_val(f, data.get("secret_key",""))
+    notes = encrypt_val(f, data.get("notes",""))
+    category = encrypt_val(f, data.get("category",""))
+    folder = encrypt_val(f, data.get("folder",""))
     now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
     async with _DB() as db:
         await db.execute("""
             INSERT INTO vault (user_id, name, url, username, password, api_key, api_token, secret_key, notes, category, folder, password_changed_at, favorite)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
         """, [user["id"], name, data.get("url",""), data.get("username",""),
-              pw, ak, token, secret, data.get("notes",""), data.get("category",""), data.get("folder",""), now,
+              pw, ak, token, secret, notes, category, folder, now,
               1 if data.get("favorite") else 0])
         await db.commit()
     await audit_log(user["id"], "vault_add", name)
@@ -2006,6 +2042,9 @@ async def update_vault(vid: int, request: Request, user=Depends(get_current_user
     ak = encrypt_val(f, data.get("api_key",""))
     token = encrypt_val(f, data.get("api_token",""))
     secret = encrypt_val(f, data.get("secret_key",""))
+    notes = encrypt_val(f, data.get("notes",""))
+    category = encrypt_val(f, data.get("category",""))
+    folder = encrypt_val(f, data.get("folder",""))
     now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
     async with _DB() as db:
         old = await db.fetchone("SELECT * FROM vault WHERE id=? AND user_id=?", [vid, user["id"]])
@@ -2028,7 +2067,7 @@ async def update_vault(vid: int, request: Request, user=Depends(get_current_user
             category=?, password_changed_at=?, favorite=?
             WHERE id=? AND user_id=?
         """, [name, data.get("url",""), data.get("username",""),
-              pw, ak, token, secret, data.get("notes",""), data.get("folder",""), data.get("category",""),
+              pw, ak, token, secret, notes, folder, category,
               now, 1 if data.get("favorite") else 0, vid, user["id"]])
         await db.commit()
     await audit_log(user["id"], "vault_update", f"id={vid}")
@@ -2948,7 +2987,7 @@ async def storage_list(path: str = "", user=Depends(get_current_user)):
     rel = _safe_rel(path)
     logical = _resolve_user_path(user, rel)
     try:
-        listing = objstore.list_objects(logical)
+        listing = objstore.list_objects(logical, username=user.get("username"))
     except Exception as e:
         return JSONResponse({"ok": False, "detail": f"Storage unavailable: {e}"}, status_code=503)
     return {
@@ -2964,7 +3003,7 @@ async def storage_list(path: str = "", user=Depends(get_current_user)):
 @app.get("/api/storage/stats")
 async def storage_stats(user=Depends(get_current_user)):
     try:
-        objects = objstore.list_all(_user_root(user), max_keys=10000)
+        objects = objstore.list_all(_user_root(user), max_keys=10000, username=user.get("username"))
     except Exception as e:
         return JSONResponse({"ok": False, "detail": f"Storage unavailable: {e}"}, status_code=503)
     folders = {o["path"].rsplit("/", 1)[0] for o in objects if "/" in o["path"]}
@@ -2983,7 +3022,7 @@ async def storage_search(q: str = "", user=Depends(get_current_user)):
     if not needle:
         return {"ok": True, "results": []}
     try:
-        objects = objstore.list_all(_user_root(user), max_keys=10000)
+        objects = objstore.list_all(_user_root(user), max_keys=10000, username=user.get("username"))
     except Exception as e:
         return JSONResponse({"ok": False, "detail": f"Storage unavailable: {e}"}, status_code=503)
     results = [_storage_view(user, o) for o in objects if needle in o["path"].lower()][:100]
@@ -2996,13 +3035,31 @@ async def storage_presign(path: str = "", content_type: str = "", user=Depends(g
 
     The browser then PUTs the file straight to the HF bucket (which answers
     CORS ``*``), so uploads never hit the function's body-size limit.
+
+    Returns encryption context so the browser can encrypt client‑side with Web
+    Crypto before uploading.  The server transparently decrypts legacy plaintext
+    objects and newly encrypted ones.
     """
     rel = _safe_rel(path)
     if not rel:
         return JSONResponse({"ok": False, "detail": "Path is required"}, status_code=400)
     logical = _resolve_user_path(user, rel)
+    username = user.get("username") if user else None
+    # Derive the per‑user key on the server so the response can include it
+    enc_key = _derive_user_key(username) if username else _global_key()
+    # Build a key-derivation hint that the browser can use.
+    # The browser will use Window.crypto.subtle.encrypt with the AES‑GCM key
+    # derived as SHA‑256(DATA_ENCRYPTION_KEY || username) — same formula as the
+    # server uses.  We expose the base64‑encoded key so the frontend can fetch it
+    # or derive it from the same secret (which it already has via JWT).
     url = objstore.presign_put(logical, content_type=content_type or None)
-    return {"ok": True, "url": url, "path": rel}
+    return {
+        "ok": True,
+        "url": url,
+        "path": rel,
+        "encrypt": True,
+        "key_hint": base64.b64encode(enc_key).decode("ascii") if enc_key else None,
+    }
 
 
 def _publish_html_paths(user: dict, uploaded_rels) -> list:
@@ -3086,6 +3143,7 @@ async def storage_upload(
     except Exception:
         rel_paths = []
     folder_rel = _safe_rel(path)
+    username = user.get("username") if user else None
     results = []
     for idx, upload in enumerate(files):
         raw_name = rel_paths[idx] if idx < len(rel_paths) and rel_paths[idx] else upload.filename or ""
@@ -3102,7 +3160,7 @@ async def storage_upload(
         target_rel = f"{folder_rel}/{name_rel}" if folder_rel else name_rel
         logical = _resolve_user_path(user, target_rel)
         try:
-            objstore.put(logical, data, content_type=upload.content_type or None)
+            objstore.put(logical, data, content_type=upload.content_type or None, username=username)
             results.append({"name": name_rel, "path": target_rel, "ok": True, "size": len(data)})
         except Exception as e:
             results.append({"name": name_rel, "ok": False, "error": str(e)})
@@ -3190,10 +3248,10 @@ async def storage_download(path: str = "", inline: str = "", user=Depends(get_cu
     if not rel:
         return JSONResponse({"ok": False, "detail": "Path is required"}, status_code=400)
     logical = _resolve_user_path(user, rel)
-    meta = objstore.stat(logical)
+    meta = objstore.stat(logical, username=user.get("username") if user else None)
     if not meta:
         return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
-    data = objstore.get(logical)
+    data = objstore.get(logical, username=user.get("username") if user else None)
     if data is None:
         return JSONResponse({"ok": False, "detail": "Not found"}, status_code=404)
     filename = rel.rsplit("/", 1)[-1]

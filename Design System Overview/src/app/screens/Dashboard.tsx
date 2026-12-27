@@ -95,10 +95,10 @@ export default function Dashboard() {
   ];
 
   const quickActions = [
-    { label: 'Add password', desc: 'New vault entry', icon: KeyRound, color: 'from-[#ef4444] to-[#f97316]', path: '/vault' },
+    { label: 'Add password', desc: 'New vault entry', icon: KeyRound, color: 'from-[#06b6d4] to-[#8b5cf6]', path: '/vault' },
     { label: 'Add 2FA', desc: 'Scan a QR code', icon: ShieldPlus, color: 'from-[#6366f1] to-[#8b5cf6]', path: '/authenticator' },
     { label: 'Storage', desc: 'Your bucket files', icon: FolderOpen, color: 'from-[#0ea5e9] to-[#6366f1]', path: '/storage' },
-    { label: 'Websites', desc: 'Published sites', icon: Globe, color: 'from-[#8b5cf6] to-[#ec4899]', path: '/websites' },
+    { label: 'Websites', desc: 'Published sites', icon: Globe, color: 'from-[#8b5cf6] to-[#c4b5fd]', path: '/websites' },
   ];
 
   const vaultHealth = summary && summary.vault_entries > 0
@@ -112,9 +112,9 @@ export default function Dashboard() {
     : 100;
 
   const healthBars = [
-    { label: 'Vault health', value: vaultHealth, color: 'from-[#ef4444] to-[#f97316]' },
+    { label: 'Vault health', value: vaultHealth, color: 'from-[#06b6d4] to-[#8b5cf6]' },
     { label: '2FA coverage', value: twoFaCoverage, color: 'from-[#6366f1] to-[#8b5cf6]' },
-    { label: 'Monitors online', value: monitorUptime, color: 'from-[#8b5cf6] to-[#ec4899]' },
+    { label: 'Monitors online', value: monitorUptime, color: 'from-[#8b5cf6] to-[#c4b5fd]' },
   ];
 
   return (
@@ -176,9 +176,9 @@ export default function Dashboard() {
                   />
                   <defs>
                     <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#ef4444" />
-                      <stop offset="52%" stopColor="#f97316" />
-                      <stop offset="100%" stopColor="#f59e0b" />
+                      <stop offset="0%" stopColor="#06b6d4" />
+                      <stop offset="52%" stopColor="#8b5cf6" />
+                      <stop offset="100%" stopColor="#a78bfa" />
                     </linearGradient>
                   </defs>
                 </svg>

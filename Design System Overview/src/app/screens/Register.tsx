@@ -48,9 +48,9 @@ export default function Register() {
     <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute inset-0 bg-grid opacity-50 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
-        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#f97316]/15 blur-[120px] aurora-shift" />
+        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#8b5cf6]/15 blur-[120px] aurora-shift" />
         <div className="absolute -right-24 top-1/3 h-96 w-96 rounded-full bg-[#6366f1]/15 blur-[130px] aurora-shift" style={{ animationDelay: '4s' }} />
-        <div className="absolute bottom-[-8rem] left-1/3 h-80 w-80 rounded-full bg-[#ef4444]/12 blur-[120px] aurora-shift" style={{ animationDelay: '7s' }} />
+        <div className="absolute bottom-[-8rem] left-1/3 h-80 w-80 rounded-full bg-[#06b6d4]/12 blur-[120px] aurora-shift" style={{ animationDelay: '7s' }} />
       </div>
 
       <div className="relative mx-auto flex min-h-screen max-w-6xl items-center px-5 py-10 md:px-8">
@@ -100,7 +100,7 @@ export default function Register() {
 
           {/* Register card */}
           <div className="relative reveal-up" style={{ animationDelay: '0.1s' }}>
-            <div className="absolute -inset-4 rounded-[36px] bg-gradient-to-tr from-[#f97316]/15 via-transparent to-[#6366f1]/15 blur-3xl" />
+            <div className="absolute -inset-4 rounded-[36px] bg-gradient-to-tr from-[#8b5cf6]/15 via-transparent to-[#6366f1]/15 blur-3xl" />
             <div className="relative rounded-[30px] border border-border bg-card/90 p-6 shadow-[0_30px_80px_-24px_rgba(0,0,0,0.5)] backdrop-blur-xl sm:p-8">
               <div className="mb-6">
                 <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">
