@@ -39,8 +39,29 @@ async def schema_ready():
     """
     try:
         async with _DB() as db:
-            for table in ("users", "vault", "authenticator", "audit_log", "share_links", "portfolio_visits"):
+            for table in ("users", "vault", "authenticator", "audit_log", "share_links", "portfolio_visits", "vault_history"):
                 await db.fetchone(f"SELECT 1 FROM {table} LIMIT 1")
+            # Also probe columns added by later migrations. If any are missing
+            # the full init_db() migration must run; otherwise v3 deployments
+            # stay stuck on an old schema because all core tables exist.
+            await db.fetchone(
+                "SELECT totp_secret, totp_issuer, folder, api_token, secret_key, category, favorite FROM vault LIMIT 1"
+            )
+            await db.fetchone("SELECT vault_id FROM authenticator LIMIT 1")
+            await db.fetchone("SELECT vault_key, master_pin_hash, master_pin_salt, pin_enabled, disabled FROM users LIMIT 1")
+            if DRIVER == "postgres":
+                # Older deployments created password_changed_at as TEXT with a
+                # DEFAULT ''. Writes pass a datetime for this column, so the
+                # migration must run or every vault save/update returns 500.
+                row = await db.fetchone(
+                    "SELECT data_type FROM information_schema.columns "
+                    "WHERE table_schema='public' AND table_name='vault' AND column_name='password_changed_at'"
+                )
+                if row and (row.get("data_type") or "").lower() not in (
+                    "timestamp without time zone",
+                    "timestamp with time zone",
+                ):
+                    return False
         return True
     except DBUnavailable:
         # Database is busy/unreachable: not a missing-schema signal. Let the
@@ -250,15 +271,15 @@ async def init_db():
                 await db.execute(
                     "ALTER TABLE vault ALTER COLUMN password_changed_at DROP DEFAULT"
                 )
-            except:
-                pass
+            except Exception as e:
+                print(f"[DB] password_changed_at drop default skipped: {e}")
             try:
                 await db.execute(
                     "ALTER TABLE vault ALTER COLUMN password_changed_at"
                     " TYPE TIMESTAMP USING NULLIF(password_changed_at, '')::TIMESTAMP"
                 )
-            except:
-                pass
+            except Exception as e:
+                print(f"[DB] password_changed_at retype skipped: {e}")
         elif DRIVER == "sqlite":
             pass
 

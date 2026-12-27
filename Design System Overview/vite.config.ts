@@ -55,18 +55,15 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff2}'],
-        runtimeCaching: [
-          {
-            urlPattern: /^\/api\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              expiration: { maxEntries: 50, maxAgeSeconds: 300 },
-              networkTimeoutSeconds: 10,
-            },
-          },
-        ],
+        // index.html must be precached because the NavigationRoute below
+        // binds app-shell navigations to it. Without it Workbox throws
+        // "non-precached-url :: index.html" on every page load.
+        globPatterns: ['**/*.{html,js,css,ico,png,svg,woff2}'],
+        navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        cleanupOutdatedCaches: true,
+        // Do not runtime-cache /api responses: they contain credentials,
+        // TOTP codes and auth cookies and must always be fetched live.
       },
     }),
   ],

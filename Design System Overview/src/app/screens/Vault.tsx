@@ -34,34 +34,12 @@ function getType(category?: string): VaultType {
 
 const EMPTY_FORM = { name: '', username: '', password: '', api_key: '', api_token: '', secret_key: '', url: '', notes: '', category: 'password' as VaultType, folder: '', favorite: false };
 
-function getFavicon(url?: string) {
-  if (!url) return null;
-  try {
-    const host = new URL(url.startsWith('http') ? url : `https://${url}`).hostname;
-    return `https://www.google.com/s2/favicons?sz=32&domain=${host}`;
-  } catch { return null; }
-}
-
-function SiteFaviconWhite({ url, type }: { url?: string; type: VaultType }) {
+function SiteFaviconWhite({ type }: { url?: string; type: VaultType }) {
   const typeInfo = TYPES.find(t => t.id === type) || TYPES[0];
   const Icon = typeInfo.icon;
-  const src = getFavicon(url);
-  if (!src) return <Icon size={18} className="text-white" />;
-  return (
-    <div className="relative flex items-center justify-center w-5 h-5">
-      <img
-        src={src}
-        alt=""
-        className="w-5 h-5 rounded-sm object-contain"
-        onError={e => {
-          const el = e.currentTarget as HTMLImageElement;
-          el.style.display = 'none';
-          const parent = el.parentElement;
-          if (parent) parent.innerHTML = `<span style="color:white;display:flex;align-items:center;justify-content:center;width:18px;height:18px"></span>`;
-        }}
-      />
-    </div>
-  );
+  // Render the vault-type icon locally instead of calling Google's favicon
+  // service: dead/internal domains returned 404s in the browser console.
+  return <Icon size={18} className="text-white" />;
 }
 
 function StrengthDot({ score }: { score: number }) {
@@ -415,6 +393,7 @@ export default function Vault() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search vault…"
+            autoComplete="off"
             className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-10 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/30 transition-all"
           />
           {search && (
@@ -929,6 +908,7 @@ export default function Vault() {
                   value={form.name}
                   onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                   placeholder="e.g. My Google Account"
+                  autoComplete="off"
                   className="w-full rounded-xl border border-border bg-secondary px-3.5 py-3 text-sm outline-none focus:border-primary transition-colors"
                 />
               </div>
@@ -939,6 +919,7 @@ export default function Vault() {
                   value={form.username}
                   onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
                   placeholder={form.category === 'database' ? 'postgres' : 'user@email.com'}
+                  autoComplete="off"
                   className="w-full rounded-xl border border-border bg-secondary px-3.5 py-3 text-sm outline-none focus:border-primary transition-colors"
                 />
               </div>
@@ -951,6 +932,7 @@ export default function Vault() {
                     onChange={e => {
                       setForm(f => ({ ...f, password: e.target.value }));
                     }}
+                    autoComplete="new-password"
                     placeholder={form.category === 'api_key' ? 'sk-...' : form.category === 'token' ? 'Bearer token…' : 'Password…'}
                     className="w-full rounded-xl border border-border bg-secondary px-3.5 py-3 pr-11 font-mono text-sm outline-none focus:border-primary transition-colors"
                   />
@@ -998,6 +980,7 @@ export default function Vault() {
                   type="text"
                   value={form.url}
                   onChange={e => setForm(f => ({ ...f, url: e.target.value }))}
+                  autoComplete="off"
                   placeholder={form.category === 'database' ? 'localhost:5432' : 'https://…'}
                   className="w-full rounded-xl border border-border bg-secondary px-3.5 py-3 text-sm outline-none focus:border-primary transition-colors"
                 />
@@ -1170,6 +1153,7 @@ export default function Vault() {
                     value={userSearch}
                     onChange={e => searchUsers(e.target.value)}
                     placeholder="Search by username…"
+                    autoComplete="off"
                     className="w-full rounded-2xl border border-border bg-secondary py-2.5 pl-9 pr-4 text-sm outline-none focus:border-primary transition-colors"
                   />
                 </div>

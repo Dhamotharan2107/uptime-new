@@ -13,6 +13,21 @@
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       <title>OpenTrack Manager</title>
       <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
+      <script>
+        // Capture the install prompt as early as possible (before the React
+        // bundle mounts) so the custom install banner never misses it. We do
+        // NOT call preventDefault() here: Chrome keeps its own install UI and
+        // stops logging "Banner not shown ... must call prompt()".
+        window.__opentrackInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', function (event) {
+          window.__opentrackInstallPrompt = event;
+          window.dispatchEvent(new Event('opentrack-installprompt'));
+        });
+        window.addEventListener('appinstalled', function () {
+          window.__opentrackInstallPrompt = null;
+          window.dispatchEvent(new Event('opentrack-installed'));
+        });
+      </script>
     </head>
 
     <body>

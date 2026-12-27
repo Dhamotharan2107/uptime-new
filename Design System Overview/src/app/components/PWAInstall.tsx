@@ -6,6 +6,8 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+type InstallWindow = Window & { __opentrackInstallPrompt?: BeforeInstallPromptEvent | null };
+
 const DISMISS_KEY = 'pwa-install-dismissed';
 
 function isIOS() {
@@ -14,6 +16,10 @@ function isIOS() {
 
 function isInStandaloneMode() {
   return (window.navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+}
+
+function currentPrompt(): BeforeInstallPromptEvent | null {
+  return (window as InstallWindow).__opentrackInstallPrompt || null;
 }
 
 export default function PWAInstall() {
@@ -31,13 +37,31 @@ export default function PWAInstall() {
       return;
     }
 
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    // Pick up an event captured by the inline script in index.html before
+    // React mounted, or wait for one that arrives later.
+    const sync = () => {
+      const prompt = currentPrompt();
+      if (!prompt) return;
+      setDeferredPrompt(prompt);
       setVisible(true);
     };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+
+    sync();
+
+    const onPrompt = () => sync();
+    const onInstalled = () => {
+      setVisible(false);
+      setDeferredPrompt(null);
+    };
+
+    window.addEventListener('opentrack-installprompt', onPrompt);
+    window.addEventListener('opentrack-installed', onInstalled);
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => {
+      window.removeEventListener('opentrack-installprompt', onPrompt);
+      window.removeEventListener('opentrack-installed', onInstalled);
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+    };
   }, []);
 
   const dismiss = () => {
@@ -46,11 +70,17 @@ export default function PWAInstall() {
   };
 
   const install = async () => {
-    if (!deferredPrompt) return;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') setVisible(false);
+    const promptEvent = deferredPrompt || currentPrompt();
+    if (!promptEvent) return;
+    try {
+      await promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      if (outcome === 'accepted') setVisible(false);
+    } catch {
+      // Prompt was already used or dismissed; the browser owns the UI now.
+    }
     setDeferredPrompt(null);
+    (window as InstallWindow).__opentrackInstallPrompt = null;
   };
 
   if (!visible) return null;

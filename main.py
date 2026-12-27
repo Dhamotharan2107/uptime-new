@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from database import init_db, schema_ready
-from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw, try_refresh_token
+from auth import SECRET, hash_password, verify_password, create_token, create_pin_unlock, verify_pin_unlock, get_current_user, get_current_user_raw, try_refresh_token, _user_cache
 from monitors import send_telegram, notify_all
 from captcha import generate as gen_captcha
 from db import _DB, DRIVER, DBUnavailable, IS_SERVERLESS
@@ -59,6 +59,35 @@ async def portfolio_cors(request: Request, call_next):
     resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Api-Key"
     resp.headers["Access-Control-Max-Age"] = "86400"
     return resp
+
+@app.middleware("http")
+async def retry_transient_db_busy(request: Request, call_next):
+    """Retry safe GET endpoints when the database is briefly busy.
+
+    A page load fires several authenticated callers at once; on serverless a
+    cold instance can momentarily hit the provider's connection limit and
+    return 503 (Retry-After: 3). For idempotent GET/HEAD API calls, retry
+    inside the same invocation before surfacing an error to the browser.
+    """
+    response = await call_next(request)
+    if request.method not in ("GET", "HEAD") or not request.url.path.startswith("/api/"):
+        return response
+    attempts = 0
+    while (
+        response.status_code == 503
+        and response.headers.get("retry-after")
+        and attempts < 2
+    ):
+        if hasattr(response, "body_iterator"):
+            try:
+                await response.body_iterator.aclose()
+            except Exception:
+                pass
+        attempts += 1
+        await asyncio.sleep(0.4 * attempts)
+        response = await call_next(request)
+    return response
+
 
 @app.exception_handler(DBUnavailable)
 async def _db_unavailable_handler(request: Request, exc: DBUnavailable):
@@ -477,7 +506,7 @@ async def security_summary(user=Depends(get_current_user)):
     async with _DB() as db:
         vault = await db.fetchall("SELECT * FROM vault WHERE user_id=?", [user["id"]])
         auths = await db.fetchall("SELECT * FROM authenticator WHERE user_id=?", [user["id"]])
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     for r in vault:
         r["password"] = decrypt_val(f, r.get("password",""))
         r["api_key"] = decrypt_val(f, r.get("api_key",""))
@@ -587,7 +616,7 @@ async def verify_backup_code(request: Request, user=Depends(get_current_user_raw
 
 @app.get("/api/security/export")
 async def export_backup(user=Depends(get_current_user)):
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     async with _DB() as db:
         vault = await db.fetchall("SELECT * FROM vault WHERE user_id=?", [user["id"]])
         auths = await db.fetchall("SELECT * FROM authenticator WHERE user_id=?", [user["id"]])
@@ -611,7 +640,7 @@ async def download_db(user=Depends(get_current_user)):
 @app.post("/api/security/import")
 async def import_backup(request: Request, user=Depends(get_current_user)):
     data = await request.json()
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     vault = data.get("vault", [])
     auths = data.get("authenticator", [])
     async with _DB() as db:
@@ -674,13 +703,13 @@ async def share_vault_to_user(vid: int, request: Request, user=Depends(get_curre
             return {"ok": False, "error": "User not found"}
         if target["id"] == user["id"]:
             return {"ok": False, "error": "Cannot share with yourself"}
-    f_src = get_vault_key(dict(user))
+    f_src = await get_vault_key(dict(user))
     password = decrypt_val(f_src, item.get("password", ""))
     api_key_val = decrypt_val(f_src, item.get("api_key", ""))
     api_token_val = decrypt_val(f_src, item.get("api_token", ""))
     secret_key_val = decrypt_val(f_src, item.get("secret_key", ""))
     target_dict = dict(target)
-    f_tgt = get_vault_key(target_dict)
+    f_tgt = await get_vault_key(target_dict)
     pw_enc = encrypt_val(f_tgt, password)
     ak_enc = encrypt_val(f_tgt, api_key_val)
     token_enc = encrypt_val(f_tgt, api_token_val)
@@ -967,7 +996,7 @@ async def update_clipboard_settings(request: Request, user=Depends(get_current_u
 async def password_health(user=Depends(get_current_user)):
     async with _DB() as db:
         vault = await db.fetchall("SELECT * FROM vault WHERE user_id=?", [user["id"]])
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     weak, reused, old, breached = [], [], [], []
     passwords = []
     for v in vault:
@@ -1758,7 +1787,7 @@ async def share_secure_password(vid: int, request: Request, user=Depends(get_cur
         item = await db.fetchone("SELECT * FROM vault WHERE id=? AND user_id=?", [vid, user["id"]])
         if not item:
             return {"ok": False, "error": "Not found"}
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     password = decrypt_val(f, item.get("password", ""))
     payload = {
         "name": item["name"], "url": item.get("url", ""), "username": item.get("username", ""),
@@ -1884,30 +1913,31 @@ function decrypt(){{
 }}
 </script></body></html>""")
 
-def get_vault_key(user):
+async def get_vault_key(user):
+    """Return the user's Fernet key, creating and persisting one if needed.
+
+    Persisting the key is awaited inside the current request instead of
+    spawned as a fire-and-forget task: on serverless the instance can freeze
+    right after the response, leaving a background task holding an extra
+    Postgres connection open.
+    """
     key = user.get("vault_key") or ""
-    if not key:
-        key = base64.urlsafe_b64encode(Fernet.generate_key()).decode()
-        async def save_key():
-            async with _DB() as db:
-                await db.execute("UPDATE users SET vault_key=? WHERE id=?", [key, user["id"]])
-                await db.commit()
-        import asyncio
-        asyncio.create_task(save_key())
-        user["vault_key"] = key
+    if key:
+        try:
+            return Fernet(base64.urlsafe_b64decode(key.encode()))
+        except Exception:
+            pass
+    k = Fernet.generate_key()
+    key = base64.urlsafe_b64encode(k).decode()
     try:
-        return Fernet(base64.urlsafe_b64decode(key.encode()))
-    except:
-        k = Fernet.generate_key()
-        key = base64.urlsafe_b64encode(k).decode()
-        async def save_key2():
-            async with _DB() as db:
-                await db.execute("UPDATE users SET vault_key=? WHERE id=?", [key, user["id"]])
-                await db.commit()
-        import asyncio
-        asyncio.create_task(save_key2())
-        user["vault_key"] = key
-        return Fernet(k)
+        async with _DB() as db:
+            await db.execute("UPDATE users SET vault_key=? WHERE id=?", [key, user["id"]])
+            await db.commit()
+    except Exception as e:
+        print(f"[vault] could not persist vault_key for user {user.get('id')}: {e}")
+    user["vault_key"] = key
+    _user_cache.clear()
+    return Fernet(k)
 
 def encrypt_val(f, val):
     if not val: return ""
@@ -1920,7 +1950,7 @@ def decrypt_val(f, val):
 
 @app.get("/api/vault")
 async def get_vault(user=Depends(get_current_user)):
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     async with _DB() as db:
         rows = await db.fetchall("SELECT * FROM vault WHERE user_id=? ORDER BY id DESC", [user["id"]])
     for r in rows:
@@ -1948,7 +1978,7 @@ async def add_vault(request: Request, user=Depends(get_current_user)):
     name = (data.get("name") or "").strip()
     if not name:
         return {"ok": False, "error": "Name required"}
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     pw = encrypt_val(f, data.get("password",""))
     ak = encrypt_val(f, data.get("api_key",""))
     token = encrypt_val(f, data.get("api_token",""))
@@ -1971,7 +2001,7 @@ async def update_vault(vid: int, request: Request, user=Depends(get_current_user
     name = (data.get("name") or "").strip()
     if not name:
         return {"ok": False, "error": "Name required"}
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     pw = encrypt_val(f, data.get("password",""))
     ak = encrypt_val(f, data.get("api_key",""))
     token = encrypt_val(f, data.get("api_token",""))
@@ -1983,10 +2013,16 @@ async def update_vault(vid: int, request: Request, user=Depends(get_current_user
             for field, new_val in [("password", pw), ("api_key", ak), ("api_token", token), ("secret_key", secret)]:
                 old_val = old.get(field, "")
                 if new_val and new_val != old_val:
-                    await db.execute(
-                        "INSERT INTO vault_history (user_id, vault_id, field, old_value, new_value) VALUES (?,?,?,?,?)",
-                        [user["id"], vid, field, old_val, new_val]
-                    )
+                    try:
+                        await db.execute(
+                            "INSERT INTO vault_history (user_id, vault_id, field, old_value, new_value) VALUES (?,?,?,?,?)",
+                            [user["id"], vid, field, old_val, new_val]
+                        )
+                    except Exception as e:
+                        # Older deployments skipped migrations on serverless
+                        # cold starts, so vault_history may not exist yet.
+                        # Never block saving a credential because of history.
+                        print(f"[vault] history insert skipped for vault {vid}: {e}")
         await db.execute("""
             UPDATE vault SET name=?, url=?, username=?, password=?, api_key=?, api_token=?, secret_key=?, notes=?, folder=?,
             category=?, password_changed_at=?, favorite=?
@@ -2000,12 +2036,17 @@ async def update_vault(vid: int, request: Request, user=Depends(get_current_user
 
 @app.delete("/api/vault/{vid}")
 async def delete_vault(vid: int, user=Depends(get_current_user)):
+    history_ok = True
     async with _DB() as db:
-        await db.execute("DELETE FROM vault_history WHERE vault_id=?", [vid])
+        try:
+            await db.execute("DELETE FROM vault_history WHERE vault_id=?", [vid])
+        except Exception as e:
+            history_ok = False
+            print(f"[vault] history cleanup skipped for vault {vid}: {e}")
         await db.execute("DELETE FROM vault WHERE id=? AND user_id=?", [vid, user["id"]])
         await db.commit()
     await audit_log(user["id"], "vault_delete", f"id={vid}")
-    return {"ok": True}
+    return {"ok": True, "history_cleaned": history_ok}
 
 @app.get("/api/vault/{vid}/history")
 async def vault_history(vid: int, user=Depends(get_current_user)):
@@ -2014,7 +2055,7 @@ async def vault_history(vid: int, user=Depends(get_current_user)):
             "SELECT * FROM vault_history WHERE vault_id=? AND user_id=? ORDER BY id DESC LIMIT 50",
             [vid, user["id"]]
         )
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     for r in rows:
         if r["field"] in ("password", "api_key", "api_token", "secret_key"):
             r["old_value"] = decrypt_val(f, r.get("old_value", ""))
@@ -2037,7 +2078,7 @@ async def restore_vault_history(vid: int, history_id: int, user=Depends(get_curr
         old_val = item.get(field, "")
         new_val = h["old_value"]
         if field in ("password", "api_key", "api_token", "secret_key"):
-            f = get_vault_key(user)
+            f = await get_vault_key(user)
             old_decrypted = decrypt_val(f, old_val)
             new_encrypted = encrypt_val(f, decrypt_val(f, new_val))
             await db.execute(
@@ -2406,7 +2447,7 @@ async def delete_webauthn_credential(cid: int, user=Depends(get_current_user)):
 async def import_bitwarden(request: Request, user=Depends(get_current_user)):
     data = await request.json()
     items = data.get("items", [])
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     imported = 0
     async with _DB() as db:
         for item in items:
@@ -2448,7 +2489,7 @@ async def _import_csv_passwords(request: Request, user, source: str):
     content = await file.read()
     text = content.decode("utf-8", errors="replace")
     reader = csv.DictReader(csv_io.StringIO(text))
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     imported = 0
     async with _DB() as db:
         for row in reader:
@@ -2496,7 +2537,7 @@ async def import_onepassword(request: Request, user=Depends(get_current_user)):
         data = json.loads(text)
     except:
         return {"ok": False, "error": "Invalid JSON. Export a 1Password 1pux file or use the CSV import."}
-    f = get_vault_key(user)
+    f = await get_vault_key(user)
     imported = 0
     items = []
     if isinstance(data, dict):
